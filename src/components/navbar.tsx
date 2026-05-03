@@ -36,7 +36,6 @@ export function Navbar() {
 
   const authenticatedLinks = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Profile", href: "/profile", icon: User },
   ];
 
   return (
@@ -77,7 +76,7 @@ export function Navbar() {
                     Dashboard
                   </Button>
                 </Link>
-                <Link href="/profile">
+                <Link href="/dashboard">
                   <div className="h-9 w-9 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 font-bold border-2 border-white shadow-sm cursor-pointer hover:scale-105 transition-all">
                     {user.email?.charAt(0).toUpperCase()}
                   </div>

@@ -347,8 +347,36 @@ export default function CreateListingPage() {
 
                 <div className="grid md:grid-cols-2 gap-10">
                   <div className="space-y-4">
+                    <Label className="text-sm font-bold text-slate-700">Room Type</Label>
+                    <Select value={formData.roomType} onValueChange={(val) => handleChange("roomType", val)}>
+                      <SelectTrigger className="h-12 rounded-xl">
+                        <SelectValue placeholder="Select room type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="private">Private Room</SelectItem>
+                        <SelectItem value="shared">Shared Room</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-4">
+                    <Label className="text-sm font-bold text-slate-700">Furnishing State</Label>
+                    <Select value={formData.furnishing} onValueChange={(val) => handleChange("furnishing", val)}>
+                      <SelectTrigger className="h-12 rounded-xl">
+                        <SelectValue placeholder="Select furnishing" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unfurnished">Unfurnished</SelectItem>
+                        <SelectItem value="semi_furnished">Semi-Furnished</SelectItem>
+                        <SelectItem value="furnished">Fully Furnished</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-10">
+                  <div className="space-y-4">
                     <Label className="text-sm font-bold text-slate-700">Gender Preference</Label>
-                    <Select defaultValue={formData.genderPreference} onValueChange={(val) => handleChange("genderPreference", val)}>
+                    <Select value={formData.genderPreference} onValueChange={(val) => handleChange("genderPreference", val)}>
                       <SelectTrigger className="h-12 rounded-xl">
                         <SelectValue placeholder="Select preference" />
                       </SelectTrigger>

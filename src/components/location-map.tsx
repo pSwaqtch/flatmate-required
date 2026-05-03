@@ -30,15 +30,21 @@ export function LocationMap({ locationLink, locationArea, locationLandmark }: Lo
 
   useEffect(() => {
     if (!coords || !mapContainerRef.current) return;
-    if ((mapContainerRef.current as any)._leaflet_id) return;
+    if (mapRef.current) return;
 
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-    document.head.appendChild(link);
+    let isMounted = true;
 
-    import("leaflet").then((leaflet) => {
+    const initMap = async () => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      document.head.appendChild(link);
+
+      const leaflet = await import("leaflet");
+      if (!isMounted) return;
       const L = leaflet.default;
+
+      if (mapRef.current) return;
 
       delete (L.Icon.Default.prototype as any)._getIconUrl;
       L.Icon.Default.mergeOptions({
@@ -49,36 +55,34 @@ export function LocationMap({ locationLink, locationArea, locationLandmark }: Lo
 
       const map = L.map(mapContainerRef.current!, {
         zoomControl: true,
-        scrollWheelZoom: false, // prevent accidental zoom on page scroll
+        scrollWheelZoom: false,
         dragging: true,
       }).setView(coords!, 16);
 
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        attribution: '© OpenStreetMap',
         maxZoom: 19,
       }).addTo(map);
 
-      // Custom red pin with popup
-      const marker = L.marker(coords!).addTo(map);
-      if (locationArea) {
-        marker.bindPopup(
-          `<b>${locationArea}</b>${locationLandmark ? `<br/>${locationLandmark}` : ""}`,
-          { closeButton: false }
-        ).openPopup();
-      }
+      L.marker(coords!).addTo(map).bindPopup(
+        `<b>${locationArea || "Location"}</b>${locationLandmark ? `<br/>${locationLandmark}` : ""}`,
+        { closeButton: false }
+      ).openPopup();
 
       mapRef.current = map;
       setMapReady(true);
-    });
+    };
+
+    initMap();
 
     return () => {
+      isMounted = false;
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [coords, locationArea, locationLandmark]);
 
   if (!coords) return null;
 

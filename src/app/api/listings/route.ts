@@ -38,6 +38,16 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
+
+    // Check if user already has an active listing
+    const existingListings = await ListingService.getByUserId(user.id);
+    const activeListing = existingListings.find(l => l.is_active);
+    if (activeListing) {
+      return NextResponse.json(
+        { error: "Listing limit reached", message: "You already have an active listing. Please deactivate or delete it before creating a new one." },
+        { status: 400 }
+      );
+    }
     
     if (!body.title || !body.locationArea) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
