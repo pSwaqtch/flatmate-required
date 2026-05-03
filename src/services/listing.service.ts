@@ -39,6 +39,12 @@ export const ListingService = {
       paramIndex++;
     }
 
+    if (filters.exclude_user_id) {
+      sql += ` AND l.user_id != $${paramIndex}`;
+      params.push(filters.exclude_user_id);
+      paramIndex++;
+    }
+
     sql += " ORDER BY l.created_at DESC";
 
     const { rows } = await db.query(sql, params);

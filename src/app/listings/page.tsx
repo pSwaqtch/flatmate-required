@@ -14,14 +14,18 @@ import {
 import { FilterContent } from "@/components/filter-content";
 import { AreaSearchInput } from "@/components/area-search-input";
 
+import { getServerUser } from "@/lib/auth-helper";
+
 export default async function ListingsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const params = await searchParams;
+  const user = await getServerUser();
   
   const filters = {
     gender: typeof params.gender === "string" ? params.gender : undefined,
     budget_max: typeof params.budget_max === "string" ? Number(params.budget_max) : undefined,
     area: typeof params.area === "string" ? params.area : undefined,
-    ac: params.ac === "true"
+    ac: params.ac === "true",
+    exclude_user_id: user?.id
   };
 
   let listings: any[] = [];

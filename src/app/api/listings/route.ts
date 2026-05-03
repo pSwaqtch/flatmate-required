@@ -5,11 +5,13 @@ import { ListingService } from "@/services/listing.service";
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const user = await getAuthUser(req);
     const filters = {
       gender: searchParams.get("gender"),
       budget_max: searchParams.get("budget_max") ? Number(searchParams.get("budget_max")) : null,
       area: searchParams.get("area"),
       ac: searchParams.get("ac") === "true",
+      exclude_user_id: user?.id,
     };
 
     // Note: Since all listings are 'has_flat' now, we don't need a type filter
