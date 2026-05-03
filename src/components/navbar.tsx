@@ -35,7 +35,7 @@ export function Navbar() {
 
   const navLinks = [
     { name: "Browse", href: "/listings", icon: Search },
-    { name: "Post Ad", href: "/listings/new", icon: PlusCircle },
+    { name: "Add Listing", href: "/listings/new", icon: PlusCircle },
   ];
 
   const isActive = (href: string) => pathname === href;

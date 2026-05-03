@@ -607,7 +607,7 @@ export default function DashboardClient({ initialProfile, initialListings, initi
                       </Button>
                     )}
                     <Button
-                      onClick={() => router.push("/listings/new")}
+                      onClick={() => router.push("/listings/new/flat")}
                       disabled={myListings.some((l: any) => l.is_active)}
                       className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl px-5 font-semibold shadow-sm gap-2 disabled:opacity-50"
                     >
@@ -646,7 +646,7 @@ export default function DashboardClient({ initialProfile, initialListings, initi
                     <p className="text-4xl mb-3">🏠</p>
                     <h3 className="text-lg font-semibold text-foreground mb-1">No listings yet</h3>
                     <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto">You haven't posted any flat listing yet. Get started now!</p>
-                    <Button onClick={() => router.push("/listings/new")} className="bg-primary rounded-xl font-semibold h-10 px-7">Post your first listing</Button>
+                    <Button onClick={() => router.push("/listings/new/flat")} className="bg-primary rounded-xl font-semibold h-10 px-7">Post your first listing</Button>
                   </div>
                 )}
               </div>
