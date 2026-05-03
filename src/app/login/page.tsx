@@ -10,7 +10,12 @@ import {
   signInWithEmailLink,
   RecaptchaVerifier,
   signInWithPhoneNumber,
-  ConfirmationResult
+  ConfirmationResult,
+  getMultiFactorResolver,
+  PhoneAuthProvider,
+  PhoneMultiFactorGenerator,
+  MultiFactorResolver,
+  MultiFactorInfo
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
@@ -41,6 +46,13 @@ export default function LoginPage() {
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const recaptchaWrapperRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
+
+  // MFA state
+  const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
+  const [mfaVerificationId, setMfaVerificationId] = useState("");
+  const [mfaOtp, setMfaOtp] = useState("");
+  const [showMfaOtpInput, setShowMfaOtpInput] = useState(false);
+  const [mfaHint, setMfaHint] = useState<MultiFactorInfo | null>(null);
 
   // Handle Email Link Sign-in on mount
   useEffect(() => {
@@ -102,6 +114,30 @@ export default function LoginPage() {
         setSuccess("Sign-in link sent to your email!");
       }
     } catch (err: any) {
+      if (err.code === "auth/multi-factor-auth-required") {
+        try {
+          const resolver = getMultiFactorResolver(auth, err);
+          setMfaResolver(resolver);
+          
+          const phoneHint = resolver.hints[0];
+          setMfaHint(phoneHint);
+          
+          initRecaptcha();
+          const phoneAuthProvider = new PhoneAuthProvider(auth);
+          const verificationId = await phoneAuthProvider.verifyPhoneNumber({
+            multiFactorHint: phoneHint,
+            session: resolver.session
+          }, recaptchaVerifier.current!);
+          
+          setMfaVerificationId(verificationId);
+          setShowMfaOtpInput(true);
+          setSuccess(`2FA code sent to your registered phone number.`);
+          return;
+        } catch (mfaErr: any) {
+          setError("Failed to initiate 2FA: " + mfaErr.message);
+          return;
+        }
+      }
       setError(err.message);
     } finally {
       setLoading(false);
@@ -172,7 +208,58 @@ export default function LoginPage() {
       console.log("Sync with backend successful");
       router.push("/dashboard");
     } catch (err: any) {
+      if (err.code === "auth/multi-factor-auth-required") {
+        try {
+          const resolver = getMultiFactorResolver(auth, err);
+          setMfaResolver(resolver);
+          
+          const phoneHint = resolver.hints[0];
+          setMfaHint(phoneHint);
+          
+          initRecaptcha();
+          const phoneAuthProvider = new PhoneAuthProvider(auth);
+          const verificationId = await phoneAuthProvider.verifyPhoneNumber({
+            multiFactorHint: phoneHint,
+            session: resolver.session
+          }, recaptchaVerifier.current!);
+          
+          setMfaVerificationId(verificationId);
+          setShowMfaOtpInput(true);
+          setSuccess(`2FA code sent to your registered phone number.`);
+          return;
+        } catch (mfaErr: any) {
+          setError("Failed to initiate 2FA: " + mfaErr.message);
+          return;
+        }
+      }
       setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyMfaOtp = async () => {
+    if (!mfaResolver || !mfaVerificationId) return;
+    setLoading(true);
+    setError("");
+    try {
+      const cred = PhoneAuthProvider.credential(mfaVerificationId, mfaOtp);
+      const multiFactorAssertion = PhoneMultiFactorGenerator.assertion(cred);
+      const userCredential = await mfaResolver.resolveSignIn(multiFactorAssertion);
+      
+      if (!userCredential.user.email?.endsWith("@nirmauni.ac.in")) {
+        await auth.signOut();
+        throw new Error("Only Nirma University emails are allowed.");
+      }
+
+      const idToken = await userCredential.user.getIdToken();
+      await syncWithBackend(idToken, { 
+        fullName: userCredential.user.displayName,
+        avatarUrl: userCredential.user.photoURL 
+      });
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError("Invalid 2FA code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -189,8 +276,68 @@ export default function LoginPage() {
         </CardHeader>
         
         <CardContent className="pt-8">
-          <Tabs defaultValue="email" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8 bg-slate-100/50 p-1 rounded-xl">
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 text-red-600 rounded-2xl text-sm font-bold border border-red-100 flex items-start gap-3">
+              <span className="shrink-0 text-lg">⚠️</span>
+              {error}
+            </div>
+          )}
+          {success && (
+            <div className="mb-6 p-4 bg-green-50 text-green-700 rounded-2xl text-sm font-bold border border-green-100 flex items-start gap-3">
+              <CheckCircle2 className="h-5 w-5 shrink-0" />
+              {success}
+            </div>
+          )}
+
+          {showMfaOtpInput ? (
+            <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+              <div className="text-center space-y-2">
+                <h3 className="text-xl font-bold text-slate-900">Two-Factor Authentication</h3>
+                <p className="text-sm font-medium text-slate-500">
+                  Enter the 6-digit code sent to your phone number ending in {mfaHint?.displayName || mfaHint?.factorId}.
+                </p>
+              </div>
+
+              <div className="flex justify-center py-4">
+                <InputOTP maxLength={6} value={mfaOtp} onChange={setMfaOtp} onComplete={handleVerifyMfaOtp}>
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} className="h-14 w-12 text-xl font-bold rounded-xl border-slate-200" />
+                    <InputOTPSlot index={1} className="h-14 w-12 text-xl font-bold rounded-xl border-slate-200" />
+                    <InputOTPSlot index={2} className="h-14 w-12 text-xl font-bold rounded-xl border-slate-200" />
+                  </InputOTPGroup>
+                  <InputOTPSeparator />
+                  <InputOTPGroup>
+                    <InputOTPSlot index={3} className="h-14 w-12 text-xl font-bold rounded-xl border-slate-200" />
+                    <InputOTPSlot index={4} className="h-14 w-12 text-xl font-bold rounded-xl border-slate-200" />
+                    <InputOTPSlot index={5} className="h-14 w-12 text-xl font-bold rounded-xl border-slate-200" />
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+
+              <Button 
+                onClick={handleVerifyMfaOtp} 
+                disabled={loading || mfaOtp.length !== 6} 
+                className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold text-lg shadow-xl shadow-blue-200 transition-all hover:scale-[1.02]"
+              >
+                {loading ? "Verifying..." : "Verify & Login"}
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                onClick={() => {
+                  setShowMfaOtpInput(false);
+                  setMfaOtp("");
+                  setMfaResolver(null);
+                  setError("");
+                }}
+                className="w-full text-slate-500 hover:text-slate-700"
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <Tabs defaultValue="email" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-8 bg-slate-100/50 p-1 rounded-xl">
               <TabsTrigger value="email" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all">
                 <Mail className="h-4 w-4 mr-2" />
                 Email
@@ -320,19 +467,6 @@ export default function LoginPage() {
               )}
             </TabsContent>
           </Tabs>
-
-          {error && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl font-medium flex items-start gap-2">
-              <ArrowRight className="h-4 w-4 mt-0.5 shrink-0 rotate-180" />
-              {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="mt-4 p-3 bg-green-50 border border-green-100 text-green-700 text-sm rounded-xl font-medium flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
-              {success}
-            </div>
           )}
 
           <div className="relative my-8">
