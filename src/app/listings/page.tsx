@@ -1,14 +1,8 @@
-"use client";
-
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { ListingCard } from "@/components/listing-card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Filter, SlidersHorizontal, X } from "lucide-react";
+import { Search, Filter, X } from "lucide-react";
+import { ListingService } from "@/services/listing.service";
 
 import {
   Sheet,
@@ -18,56 +12,27 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { FilterContent } from "@/components/filter-content";
+import { AreaSearchInput } from "@/components/area-search-input";
 
-export default function ListingsPage() {
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({
-    type: "",
-    gender: "",
-    budget_max: "",
-    area: "",
-    ac: false
-  });
-
-  const [hasError, setHasError] = useState(false);
-
-  const fetchListings = async () => {
-    setLoading(true);
-    setHasError(false);
-    try {
-      const queryParams = new URLSearchParams();
-      if (filters.type) queryParams.append("type", filters.type);
-      if (filters.gender) queryParams.append("gender", filters.gender);
-      if (filters.budget_max) queryParams.append("budget_max", filters.budget_max);
-      if (filters.area) queryParams.append("area", filters.area);
-      if (filters.ac) queryParams.append("ac", "true");
-
-      const response = await fetch(`/api/listings?${queryParams.toString()}`);
-      if (!response.ok) throw new Error("Failed to fetch");
-      const data = await response.json();
-      setListings(data);
-    } catch (error) {
-      console.error("Error fetching listings:", error);
-      setHasError(true);
-    } finally {
-      setLoading(false);
-    }
+export default async function ListingsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const params = await searchParams;
+  
+  const filters = {
+    gender: typeof params.gender === "string" ? params.gender : undefined,
+    budget_max: typeof params.budget_max === "string" ? Number(params.budget_max) : undefined,
+    area: typeof params.area === "string" ? params.area : undefined,
+    ac: params.ac === "true"
   };
 
-  useEffect(() => {
-    fetchListings();
-  }, [filters]);
+  let listings: any[] = [];
+  let hasError = false;
 
-  const clearFilters = () => {
-    setFilters({
-      type: "",
-      gender: "",
-      budget_max: "",
-      area: "",
-      ac: false
-    });
-  };
+  try {
+    listings = await ListingService.getAll(filters);
+  } catch (error) {
+    console.error("Error fetching listings:", error);
+    hasError = true;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -78,32 +43,18 @@ export default function ListingsPage() {
             <p className="text-slate-500 font-medium">Find your next home or flatmate at Nirma University</p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="relative w-full md:w-80">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input 
-                placeholder="Search areas, landmarks..." 
-                className="pl-10 h-11 rounded-xl bg-white border-slate-200"
-                value={filters.area}
-                onChange={(e) => setFilters({...filters, area: e.target.value})}
-              />
-            </div>
+            <AreaSearchInput />
             
             <Sheet>
-              <SheetTrigger render={
-                <Button variant="outline" className="h-11 rounded-xl lg:hidden flex gap-2" />
-              }>
-                <Filter className="h-4 w-4" />
-                Filters
+              <SheetTrigger className="h-11 rounded-xl lg:hidden flex items-center gap-2 border border-slate-200 px-4 bg-white text-sm font-medium hover:bg-slate-100 transition-colors">
+                  <Filter className="h-4 w-4" />
+                  Filters
               </SheetTrigger>
               <SheetContent side="bottom" className="h-[80vh] rounded-t-[32px] border-none">
                 <SheetHeader className="mb-6">
                   <SheetTitle>Filters</SheetTitle>
                 </SheetHeader>
-                <FilterContent 
-                  filters={filters} 
-                  setFilters={setFilters} 
-                  clearFilters={clearFilters} 
-                />
+                <FilterContent />
               </SheetContent>
             </Sheet>
           </div>
@@ -113,31 +64,13 @@ export default function ListingsPage() {
           {/* Sidebar Filters (Desktop) */}
           <aside className="hidden lg:block space-y-8 h-fit sticky top-24">
             <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-              <FilterContent 
-                filters={filters} 
-                setFilters={setFilters} 
-                clearFilters={clearFilters} 
-              />
+              <FilterContent />
             </div>
           </aside>
 
           {/* Listing Grid */}
           <div className="lg:col-span-3">
-            {loading ? (
-              <div className="grid md:grid-cols-2 gap-6">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="space-y-4">
-                    <Skeleton className="h-48 w-full rounded-2xl" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-4 w-1/2" />
-                    <div className="flex gap-2">
-                      <Skeleton className="h-10 w-20 rounded-xl" />
-                      <Skeleton className="h-10 w-20 rounded-xl" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : hasError ? (
+            {hasError ? (
               <div className="bg-white rounded-3xl border border-red-100 py-24 text-center px-6">
                 <div className="bg-red-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
                   <X className="h-10 w-10 text-red-400" />
@@ -154,9 +87,6 @@ export default function ListingsPage() {
                     <li>Make sure the port 5432 is accessible</li>
                   </ul>
                 </div>
-                <Button onClick={fetchListings} className="rounded-xl bg-blue-600">
-                  Try Again
-                </Button>
               </div>
             ) : listings.length > 0 ? (
               <div className="grid md:grid-cols-2 gap-6">
@@ -173,9 +103,6 @@ export default function ListingsPage() {
                 <p className="text-slate-500 max-w-xs mx-auto mb-8 font-medium">
                   We couldn't find any listings matching your current filters. Try adjusting them!
                 </p>
-                <Button onClick={clearFilters} variant="outline" className="rounded-xl border-slate-200">
-                  Reset Filters
-                </Button>
               </div>
             )}
           </div>
