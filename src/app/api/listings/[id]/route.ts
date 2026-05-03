@@ -2,8 +2,9 @@ import { db } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth-helper";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const user = await getAuthUser(req);
     const isAuthenticated = !!user;
 
@@ -17,14 +18,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       WHERE l.id = $1 AND l.is_active = true
     `;
 
-    const { rows } = await db.query(sql, [params.id, isAuthenticated]);
+    const { rows } = await db.query(sql, [id, isAuthenticated]);
 
     if (rows.length === 0) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });
     }
 
     // Increment view count async
-    db.query("UPDATE listings SET views_count = views_count + 1 WHERE id = $1", [params.id]).catch(console.error);
+    db.query("UPDATE listings SET views_count = views_count + 1 WHERE id = $1", [id]).catch(console.error);
 
     return NextResponse.json(rows[0]);
   } catch (error) {
@@ -33,15 +34,16 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const user = await getAuthUser(req);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check ownership
-    const { rows: listingRows } = await db.query("SELECT user_id FROM listings WHERE id = $1", [params.id]);
+    const { rows: listingRows } = await db.query("SELECT user_id FROM listings WHERE id = $1", [id]);
     if (listingRows.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (listingRows[0].user_id !== user.id && !user.is_admin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -49,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     const body = await req.json();
     const fieldsToUpdate: string[] = [];
-    const paramsValues: any[] = [params.id];
+    const paramsValues: any[] = [id];
 
     // Build dynamic update query (simplified for MVP)
     const updateableFields = [
@@ -83,19 +85,20 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const user = await getAuthUser(req);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { rows } = await db.query("SELECT user_id FROM listings WHERE id = $1", [params.id]);
+    const { rows } = await db.query("SELECT user_id FROM listings WHERE id = $1", [id]);
     if (rows.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (rows[0].user_id !== user.id && !user.is_admin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     // Soft delete
-    await db.query("UPDATE listings SET is_active = false, updated_at = now() WHERE id = $1", [params.id]);
+    await db.query("UPDATE listings SET is_active = false, updated_at = now() WHERE id = $1", [id]);
     
     return NextResponse.json({ success: true });
   } catch (error) {

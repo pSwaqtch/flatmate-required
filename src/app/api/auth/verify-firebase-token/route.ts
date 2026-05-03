@@ -19,8 +19,12 @@ export async function POST(req: NextRequest) {
 
     const decodedToken = await firebaseAdminAuth.verifyIdToken(idToken);
     
-    // Enforce Nirma University email domain
-    if (!decodedToken.email?.endsWith("@nirmauni.ac.in")) {
+    // Check if sign-in was via phone
+    const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
+    const phoneNumber = decodedToken.phone_number || profileData?.phone || null;
+
+    // Enforce Nirma University email domain (only for email/google auth)
+    if (!isPhoneAuth && !decodedToken.email?.endsWith("@nirmauni.ac.in")) {
       return NextResponse.json(
         { error: "Only Nirma University emails are allowed" },
         { status: 403 }
@@ -30,12 +34,14 @@ export async function POST(req: NextRequest) {
     // Upsert user in Postgres database
     try {
       await db.query(
-        `INSERT INTO users (firebase_uid, full_name, email, email_verified, gender, year_of_study, branch)
-         VALUES ($1, $2, $3, CASE WHEN $4 THEN now() ELSE null END, $5, $6, $7)
+        `INSERT INTO users (firebase_uid, full_name, email, email_verified, phone, phone_verified, gender, year_of_study, branch)
+         VALUES ($1, $2, $3, CASE WHEN $4 THEN now() ELSE null END, $5, $6, $7, $8, $9)
          ON CONFLICT (firebase_uid) DO UPDATE SET
-           full_name = EXCLUDED.full_name,
-           email = EXCLUDED.email,
+           full_name = COALESCE(EXCLUDED.full_name, users.full_name),
+           email = COALESCE(EXCLUDED.email, users.email),
            email_verified = COALESCE(EXCLUDED.email_verified, users.email_verified),
+           phone = COALESCE(EXCLUDED.phone, users.phone),
+           phone_verified = COALESCE(EXCLUDED.phone_verified, users.phone_verified),
            gender = COALESCE(EXCLUDED.gender, users.gender),
            year_of_study = COALESCE(EXCLUDED.year_of_study, users.year_of_study),
            branch = COALESCE(EXCLUDED.branch, users.branch),
@@ -43,9 +49,11 @@ export async function POST(req: NextRequest) {
          RETURNING id`,
         [
           decodedToken.uid,
-          profileData?.fullName || decodedToken.name || decodedToken.email.split("@")[0],
-          decodedToken.email,
-          decodedToken.email_verified,
+          profileData?.fullName || decodedToken.name || decodedToken.email?.split("@")[0] || "User",
+          decodedToken.email || null,
+          decodedToken.email_verified || false,
+          phoneNumber,
+          isPhoneAuth || !!profileData?.phoneVerified,
           profileData?.gender || null,
           profileData?.year ? parseInt(profileData.year) : null,
           profileData?.branch || null,

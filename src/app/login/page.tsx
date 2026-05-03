@@ -64,11 +64,11 @@ export default function LoginPage() {
     }
   }, [router]);
 
-  const syncWithBackend = async (idToken: string) => {
+  const syncWithBackend = async (idToken: string, profileData?: any) => {
     return fetch("/api/auth/verify-firebase-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
+      body: JSON.stringify({ idToken, profileData }),
     });
   };
 
@@ -140,7 +140,7 @@ export default function LoginPage() {
     try {
       const result = await confirmationResult.confirm(otp);
       const idToken = await result.user.getIdToken();
-      await syncWithBackend(idToken);
+      await syncWithBackend(idToken, { phoneVerified: true, phone: result.user.phoneNumber });
       router.push("/dashboard");
     } catch (err: any) {
       setError("Invalid OTP. Please try again.");
@@ -160,7 +160,7 @@ export default function LoginPage() {
         throw new Error("Only Nirma University emails are allowed.");
       }
       const idToken = await result.user.getIdToken();
-      await syncWithBackend(idToken);
+      await syncWithBackend(idToken, { fullName: result.user.displayName });
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message);

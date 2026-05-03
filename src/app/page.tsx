@@ -10,62 +10,8 @@ import { LogOut, Home, Search, PlusCircle, User, MessageSquare } from "lucide-re
 export default function LandingPage() {
   const { user, loading } = useAuth();
 
-  const handleLogout = async () => {
-    await auth.signOut();
-  };
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Premium Navbar */}
-      <nav className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <div className="flex items-center gap-2">
-              <div className="bg-blue-600 p-1.5 rounded-lg">
-                <Home className="text-white h-5 w-5" />
-              </div>
-              <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600">
-                FlatMate Required
-              </span>
-            </div>
-            
-            <div className="hidden md:flex items-center space-x-8">
-              <Link href="/listings" className="text-slate-600 hover:text-blue-600 transition-colors font-medium">Browse</Link>
-              <Link href="/about" className="text-slate-600 hover:text-blue-600 transition-colors font-medium">About</Link>
-              <Link href="/donate" className="text-slate-600 hover:text-blue-600 transition-colors font-medium">Support Us</Link>
-            </div>
-
-            <div className="flex items-center gap-4">
-              {loading ? (
-                <div className="h-8 w-24 bg-slate-100 animate-pulse rounded-full" />
-              ) : user ? (
-                <div className="flex items-center gap-3">
-                  <Link href="/dashboard">
-                    <Button variant="ghost" size="sm" className="hidden sm:flex gap-2">
-                      <User className="h-4 w-4" />
-                      Dashboard
-                    </Button>
-                  </Link>
-                  <Button onClick={handleLogout} variant="ghost" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50 gap-2">
-                    <LogOut className="h-4 w-4" />
-                    <span className="hidden sm:inline">Logout</span>
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <Link href="/login">
-                    <Button variant="ghost" size="sm" className="font-semibold text-slate-700">Login</Button>
-                  </Link>
-                  <Link href="/signup">
-                    <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-100">Sign Up</Button>
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
-
+    <div className="bg-slate-50 font-sans">
       {/* Hero Section */}
       <main className="flex-1">
         <section className="relative pt-20 pb-32 overflow-hidden bg-white">

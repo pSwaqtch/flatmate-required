@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { 
   MapPin, IndianRupee, Calendar, Wind, Users, 
   ShieldCheck, Phone, MessageSquare, Share2, 
-  Heart, ArrowLeft, Building2, CheckCircle2
+  Heart, ArrowLeft, Building2, CheckCircle2, X
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-export default function ListingDetailPage({ params }: { params: { id: string } }) {
+export default function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const { user } = useAuth();
   const [listing, setListing] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -28,7 +28,7 @@ export default function ListingDetailPage({ params }: { params: { id: string } }
         const headers: any = {};
         if (idToken) headers["Authorization"] = `Bearer ${idToken}`;
 
-        const response = await fetch(`/api/listings/${params.id}`, { headers });
+        const response = await fetch(`/api/listings/${id}`, { headers });
         const data = await response.json();
         setListing(data);
       } catch (error) {
@@ -39,7 +39,7 @@ export default function ListingDetailPage({ params }: { params: { id: string } }
     };
 
     fetchDetail();
-  }, [params.id, user]);
+  }, [id, user]);
 
   if (loading) {
     return (
@@ -159,7 +159,7 @@ export default function ListingDetailPage({ params }: { params: { id: string } }
                     )}
                   </div>
                 </div>
-              }
+              )}
             </div>
 
             {/* Amenities */}
@@ -203,7 +203,7 @@ export default function ListingDetailPage({ params }: { params: { id: string } }
                       <Image src={listing.poster_avatar} alt={listing.poster_name} fill className="object-cover" />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-xl font-bold text-blue-600">
-                        {listing.poster_name.charAt(0)}
+                        {listing.poster_name?.charAt(0) || "U"}
                       </div>
                     )}
                   </div>

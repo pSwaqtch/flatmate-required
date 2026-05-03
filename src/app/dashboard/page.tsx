@@ -1,53 +1,291 @@
 "use client";
 
+import React, { useState, useEffect } from "react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { useAuth } from "@/components/auth-provider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Mail, Calendar, BookOpen } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  User, List, Bookmark, Settings, 
+  Save, Loader2, CheckCircle2, 
+  ShieldCheck, Phone, PlusCircle, Trash2, Edit 
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ListingCard } from "@/components/listing-card";
+import { useRouter } from "next/navigation";
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user: firebaseUser } = useAuth();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState("profile");
+  const [profile, setProfile] = useState<any>(null);
+  const [myListings, setMyListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const idToken = await firebaseUser?.getIdToken();
+      const headers = { "Authorization": `Bearer ${idToken}` };
+
+      // Fetch Profile
+      const profileRes = await fetch("/api/profile/me", { headers });
+      const profileData = await profileRes.json();
+      setProfile(profileData);
+
+      // Fetch My Listings
+      const listingsRes = await fetch("/api/profile/listings", { headers });
+      const listingsData = await listingsRes.json();
+      setMyListings(listingsData);
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (firebaseUser) fetchData();
+  }, [firebaseUser]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSuccess(false);
+    try {
+      const idToken = await firebaseUser?.getIdToken();
+      const response = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify(profile)
+      });
+      if (response.ok) {
+        setSuccess(true);
+        setTimeout(() => setSuccess(false), 3000);
+      }
+    } catch (error) {
+      console.error("Update profile error:", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
 
   return (
     <ProtectedRoute>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <h1 className="text-3xl font-bold text-slate-900 mb-8">Dashboard</h1>
-        
-        <div className="grid md:grid-cols-3 gap-8">
-          <Card className="md:col-span-1">
-            <CardHeader>
-              <CardTitle className="text-xl">Profile Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-3 text-slate-600">
-                <User className="h-5 w-5 text-blue-600" />
-                <span>{user?.displayName || "N/A"}</span>
+      <div className="min-h-screen bg-slate-50 py-12">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10">
+            <div>
+              <h1 className="text-4xl font-black text-slate-900 tracking-tight">Dashboard</h1>
+              <p className="text-slate-500 font-medium">Manage your listings, profile and bookmarks</p>
+            </div>
+            {!profile?.phone_verified && (
+              <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center gap-3">
+                <ShieldCheck className="h-5 w-5 text-amber-600" />
+                <p className="text-sm text-amber-800 font-bold">Verify your phone to start listing</p>
               </div>
-              <div className="flex items-center gap-3 text-slate-600">
-                <Mail className="h-5 w-5 text-blue-600" />
-                <span className="truncate">{user?.email}</span>
-              </div>
-              <div className="flex items-center gap-3 text-slate-600">
-                <Calendar className="h-5 w-5 text-blue-600" />
-                <span>Joined: {user?.metadata.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : "N/A"}</span>
-              </div>
-            </CardContent>
-          </Card>
+            )}
+          </div>
 
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-xl">Your Listings</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                <BookOpen className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-                <p className="text-slate-500 font-medium">You haven't posted any listings yet.</p>
-                <button className="mt-4 text-blue-600 font-semibold hover:underline">
-                  Create your first listing
-                </button>
+          <Tabs defaultValue="profile" onValueChange={setActiveTab} className="space-y-8">
+            <TabsList className="bg-white p-1 rounded-2xl border border-slate-200 h-auto grid grid-cols-2 md:grid-cols-3 w-full md:w-fit gap-2">
+              <TabsTrigger value="profile" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all">
+                <User className="h-4 w-4 mr-2" />
+                My Profile
+              </TabsTrigger>
+              <TabsTrigger value="listings" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all">
+                <List className="h-4 w-4 mr-2" />
+                My Listings
+              </TabsTrigger>
+              <TabsTrigger value="bookmarks" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all hidden md:flex">
+                <Bookmark className="h-4 w-4 mr-2" />
+                Bookmarks
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="profile" className="animate-in fade-in-50 duration-500">
+              <form onSubmit={handleUpdateProfile} className="grid md:grid-cols-3 gap-8">
+                <div className="md:col-span-1 space-y-6">
+                  <Card className="rounded-[32px] border-none shadow-sm bg-white p-8 text-center flex flex-col items-center">
+                    <div className="h-24 w-24 rounded-[32px] bg-blue-100 flex items-center justify-center text-3xl font-black text-blue-600 border-4 border-white shadow-xl mb-4">
+                      {profile?.full_name?.charAt(0) || firebaseUser?.email?.charAt(0).toUpperCase()}
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900">{profile?.full_name || "New User"}</h3>
+                    <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mt-1">Nirma University Student</p>
+                    
+                    <div className="mt-6 w-full space-y-3">
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">Listings</span>
+                        <span className="font-bold text-slate-900">{myListings.length}</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">Identity</span>
+                        <Badge className={profile?.phone_verified ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}>
+                          {profile?.phone_verified ? "Verified" : "Unverified"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+
+                <div className="md:col-span-2 space-y-6">
+                  <Card className="rounded-[32px] border-none shadow-sm">
+                    <CardHeader className="p-8 pb-0">
+                      <CardTitle className="text-xl">Basic Information</CardTitle>
+                      <CardDescription>Keep your profile up to date to find better matches</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-8 space-y-6">
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label>Full Name</Label>
+                          <Input 
+                            value={profile?.full_name || ""} 
+                            onChange={(e) => setProfile({...profile, full_name: e.target.value})}
+                            className="h-12 rounded-xl"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Phone Number (Verified required for listing)</Label>
+                          <div className="relative">
+                            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input 
+                              value={profile?.phone || ""} 
+                              onChange={(e) => setProfile({...profile, phone: e.target.value})}
+                              className="h-12 pl-10 rounded-xl"
+                            />
+                            {profile?.phone_verified && (
+                              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-green-500" />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                          <Label>Gender</Label>
+                          <Select value={profile?.gender || ""} onValueChange={(val) => setProfile({...profile, gender: val})}>
+                            <SelectTrigger className="h-12 rounded-xl">
+                              <SelectValue placeholder="Select" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="male">Male</SelectItem>
+                              <SelectItem value="female">Female</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Year of Study</Label>
+                          <Select value={String(profile?.year_of_study || "")} onValueChange={(val) => val && setProfile({...profile, year_of_study: parseInt(val)})}>
+                            <SelectTrigger className="h-12 rounded-xl">
+                              <SelectValue placeholder="Year" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {[1, 2, 3, 4, 5].map(y => (
+                                <SelectItem key={y} value={String(y)}>{y}st Year</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Branch</Label>
+                          <Input value={profile?.branch || ""} onChange={(e) => setProfile({...profile, branch: e.target.value})} className="h-12 rounded-xl" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>About You (Bio)</Label>
+                        <Textarea 
+                          className="min-h-[120px] rounded-2xl p-4 resize-none"
+                          value={profile?.bio || ""}
+                          onChange={(e) => setProfile({...profile, bio: e.target.value})}
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-4 pt-4">
+                        {success && (
+                          <div className="flex items-center gap-2 text-green-600 font-bold text-sm">
+                            <CheckCircle2 className="h-4 w-4" /> Updated!
+                          </div>
+                        )}
+                        <Button type="submit" disabled={saving} className="h-12 px-10 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold shadow-lg shadow-blue-100">
+                          {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                          Save Profile
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="listings" className="animate-in slide-in-from-bottom-4 duration-500">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-bold text-slate-900">Your Listings</h2>
+                  <Button onClick={() => router.push("/listings/new")} className="bg-blue-600 rounded-xl font-bold gap-2">
+                    <PlusCircle className="h-4 w-4" />
+                    New Listing
+                  </Button>
+                </div>
+
+                {myListings.length > 0 ? (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {myListings.map((listing: any) => (
+                      <div key={listing.id} className="relative group">
+                        <ListingCard listing={listing} />
+                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button size="icon" variant="secondary" className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-blue-600">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button size="icon" variant="secondary" className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-red-600">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-[32px] border-2 border-dashed border-slate-100 py-20 text-center">
+                    <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <List className="h-10 w-10 text-slate-200" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">No listings yet</h3>
+                    <p className="text-slate-400 mb-8 max-w-xs mx-auto">You haven't posted any flat or requirement yet. Get started now!</p>
+                    <Button onClick={() => router.push("/listings/new")} className="bg-blue-600 rounded-xl font-bold h-12 px-8">
+                      Post your first listing
+                    </Button>
+                  </div>
+                )}
               </div>
-            </CardContent>
-          </Card>
+            </TabsContent>
+
+            <TabsContent value="bookmarks">
+              <div className="bg-white rounded-[32px] border-2 border-dashed border-slate-100 py-20 text-center">
+                <Bookmark className="h-10 w-10 text-slate-200 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-slate-900">No bookmarks yet</h3>
+                <p className="text-slate-400">Save listings to view them later here.</p>
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </ProtectedRoute>

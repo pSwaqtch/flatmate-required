@@ -10,6 +10,15 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, Filter, SlidersHorizontal, X } from "lucide-react";
 
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { FilterContent } from "@/components/filter-content";
+
 export default function ListingsPage() {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +29,6 @@ export default function ListingsPage() {
     area: "",
     ac: false
   });
-  const [searchQuery, setSearchQuery] = useState("");
 
   const fetchListings = async () => {
     setLoading(true);
@@ -74,85 +82,37 @@ export default function ListingsPage() {
                 onChange={(e) => setFilters({...filters, area: e.target.value})}
               />
             </div>
-            <Button variant="outline" className="h-11 rounded-xl md:hidden">
-              <Filter className="h-4 w-4" />
-            </Button>
+            
+            <Sheet>
+              <SheetTrigger render={
+                <Button variant="outline" className="h-11 rounded-xl lg:hidden flex gap-2" />
+              }>
+                <Filter className="h-4 w-4" />
+                Filters
+              </SheetTrigger>
+              <SheetContent side="bottom" className="h-[80vh] rounded-t-[32px] border-none">
+                <SheetHeader className="mb-6">
+                  <SheetTitle>Filters</SheetTitle>
+                </SheetHeader>
+                <FilterContent 
+                  filters={filters} 
+                  setFilters={setFilters} 
+                  clearFilters={clearFilters} 
+                />
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
 
         <div className="grid lg:grid-cols-4 gap-8">
-          {/* Sidebar Filters */}
+          {/* Sidebar Filters (Desktop) */}
           <aside className="hidden lg:block space-y-8 h-fit sticky top-24">
             <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="font-bold text-slate-900 flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-blue-600" />
-                  Filters
-                </h2>
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="h-auto p-0 text-xs text-blue-600 hover:text-blue-700">
-                  Clear All
-                </Button>
-              </div>
-
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <Label className="text-sm font-bold text-slate-700">Listing Type</Label>
-                  <div className="flex flex-col gap-2">
-                    {["has_flat", "looking_for_flat", "broker_lead"].map((type) => (
-                      <div key={type} className="flex items-center space-x-2">
-                        <Checkbox 
-                          id={type} 
-                          checked={filters.type === type}
-                          onCheckedChange={() => setFilters({...filters, type: filters.type === type ? "" : type})}
-                        />
-                        <Label htmlFor={type} className="text-sm font-medium text-slate-600 capitalize cursor-pointer">
-                          {type.replace(/_/g, " ")}
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label className="text-sm font-bold text-slate-700">Gender Preference</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {["male", "female", "any"].map((g) => (
-                      <Button 
-                        key={g}
-                        variant={filters.gender === g ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setFilters({...filters, gender: filters.gender === g ? "" : g})}
-                        className={`capitalize h-9 rounded-lg ${filters.gender === g ? "bg-blue-600 hover:bg-blue-700" : "border-slate-200"}`}
-                      >
-                        {g}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label className="text-sm font-bold text-slate-700">Max Budget (₹)</Label>
-                  <Input 
-                    type="number" 
-                    placeholder="e.g. 10000"
-                    value={filters.budget_max}
-                    onChange={(e) => setFilters({...filters, budget_max: e.target.value})}
-                    className="rounded-xl border-slate-200"
-                  />
-                </div>
-
-                <div className="flex items-center space-x-2 pt-2">
-                  <Checkbox 
-                    id="ac" 
-                    checked={filters.ac}
-                    onCheckedChange={(checked) => setFilters({...filters, ac: checked === true})}
-                  />
-                  <Label htmlFor="ac" className="text-sm font-bold text-slate-700 cursor-pointer flex items-center gap-2">
-                    AC Included
-                    <Badge variant="secondary" className="bg-blue-50 text-blue-600 text-[10px] py-0 px-1.5 h-4 border-none">POPULAR</Badge>
-                  </Label>
-                </div>
-              </div>
+              <FilterContent 
+                filters={filters} 
+                setFilters={setFilters} 
+                clearFilters={clearFilters} 
+              />
             </div>
           </aside>
 

@@ -67,6 +67,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Mandatory Phone Verification Check
+    if (!user.phone || !user.phone_verified) {
+      return NextResponse.json(
+        { error: "Phone verification required", message: "Please verify your phone number in your profile before posting a listing." },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     
     // Basic validation

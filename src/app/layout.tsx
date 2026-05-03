@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/components/auth-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,6 +17,9 @@ export const metadata: Metadata = {
   description: "A premium platform for Nirma University students to find flats and flatmates. Secure, verified, and easy to use.",
 };
 
+import { AuthProvider } from "@/components/auth-provider";
+import { Navbar } from "@/components/navbar";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -30,7 +32,8 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col font-sans">
         <AuthProvider>
-          {children}
+          <Navbar />
+          <main className="flex-1">{children}</main>
         </AuthProvider>
       </body>
     </html>
