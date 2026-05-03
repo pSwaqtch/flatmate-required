@@ -1,0 +1,536 @@
+"use client";
+
+import React, { useState, useEffect, useRef } from "react";
+import { ProtectedRoute } from "@/components/protected-route";
+import { useAuth } from "@/components/auth-provider";
+import { auth } from "@/lib/firebase";
+import { RecaptchaVerifier, linkWithPhoneNumber } from "firebase/auth";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
+import Image from "next/image";
+import { 
+  User, List, Bookmark, Settings, 
+  Save, Loader2, CheckCircle2, 
+  ShieldCheck, Phone, PlusCircle, Trash2, Edit,
+  Coffee, Heart
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ListingCard } from "@/components/listing-card";
+import { PhoneVerificationDialog } from "@/components/phone-verification-dialog";
+import { useRouter } from "next/navigation";
+import { UserProfile, Listing } from "@/types";
+
+interface DashboardClientProps {
+  initialProfile: UserProfile | null;
+  initialListings: Listing[];
+  initialBookmarks: Listing[];
+}
+
+export default function DashboardClient({ initialProfile, initialListings, initialBookmarks }: DashboardClientProps) {
+  const { user: firebaseUser, logout } = useAuth();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState("profile");
+  const [profile, setProfile] = useState<UserProfile | null>(initialProfile);
+  const [myListings, setMyListings] = useState<Listing[]>(initialListings);
+  const [myBookmarks, setMyBookmarks] = useState<Listing[]>(initialBookmarks);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+
+  const refreshSeedData = async () => {
+    if (!confirm("This will reset/populate sample data. Continue?")) return;
+    setSeeding(true);
+    try {
+      const res = await fetch("/api/seed", { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        alert("Data refreshed!");
+        window.location.reload();
+      } else {
+        alert("Error: " + data.error + "\n\nTip: Make sure your PostgreSQL database is running on localhost:5432");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to connect to backend. Check if your dev server and DB are running.");
+    } finally {
+      setSeeding(false);
+    }
+  };
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState(false);
+  
+  // Phone Verification States
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [confirmationResult, setConfirmationResult] = useState<any>(null);
+  const recaptchaVerifier = useRef<any>(null);
+  const recaptchaRef = useRef<HTMLDivElement>(null);
+
+  const initRecaptcha = () => {
+    if (!recaptchaVerifier.current && recaptchaRef.current) {
+      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaRef.current, {
+        size: "invisible",
+      });
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (!profile?.phone) return alert("Please enter a phone number");
+    setVerifying(true);
+    try {
+      initRecaptcha();
+      const formattedPhone = profile.phone.startsWith("+") ? profile.phone : `+91${profile.phone}`;
+      if (!auth.currentUser) throw new Error("User not authenticated.");
+      const result = await linkWithPhoneNumber(auth.currentUser, formattedPhone, recaptchaVerifier.current);
+      setConfirmationResult(result);
+      setShowOtpInput(true);
+    } catch (err: any) {
+      alert("Error: " + err.message);
+      if (recaptchaVerifier.current) {
+        recaptchaVerifier.current.clear();
+        recaptchaVerifier.current = null;
+      }
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otp || otp.length !== 6) return;
+    setVerifying(true);
+    try {
+      const result = await confirmationResult.confirm(otp);
+      const idToken = await firebaseUser?.getIdToken();
+      await fetch("/api/auth/verify-firebase-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          idToken, 
+          profileData: { 
+            phoneVerified: true, 
+            phone: result.user.phoneNumber 
+          } 
+        }),
+      });
+      setProfile(prev => prev ? { ...prev, phone_verified: true, phone: result.user.phoneNumber || prev.phone } : null);
+      setShowOtpInput(false);
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (err: any) {
+      alert("Invalid OTP");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleDeleteListing = async (listingId: string) => {
+    if (!confirm("Are you sure you want to delete this listing?")) return;
+    try {
+      const idToken = await firebaseUser?.getIdToken();
+      const res = await fetch(`/api/listings/${listingId}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${idToken}` }
+      });
+      if (res.ok) {
+        setMyListings(prev => prev.filter((l: any) => l.id !== listingId));
+      } else {
+        const error = await res.json();
+        alert("Failed to delete: " + (error.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting listing");
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSuccess(false);
+    try {
+      const idToken = await firebaseUser?.getIdToken();
+      const response = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify(profile)
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to update profile");
+      }
+      
+      const updatedProfile = await response.json();
+      setProfile(updatedProfile);
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (error: any) {
+      console.error("Save profile error:", error);
+      alert("Error saving profile: " + error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+
+  return (
+    <ProtectedRoute>
+      <div className="min-h-screen bg-slate-50 py-12">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10">
+            <div>
+              <h1 className="text-4xl font-black text-slate-900 tracking-tight">Dashboard</h1>
+              <p className="text-slate-500 font-medium">Manage your listings, profile and bookmarks</p>
+            </div>
+            <div className="flex items-center gap-4">
+              {!profile?.phone_verified && (
+                <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 text-amber-600" />
+                  <p className="text-sm text-amber-800 font-bold">Verify your phone to start listing</p>
+                </div>
+              )}
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  logout();
+                  router.push("/");
+                }} 
+                className="rounded-2xl border-slate-200 text-slate-600 font-bold hover:bg-slate-100 h-12 px-6"
+              >
+                Sign Out
+              </Button>
+            </div>
+          </div>
+
+          <Tabs defaultValue="profile" onValueChange={setActiveTab} className="space-y-8">
+            <TabsList className="bg-white p-1 rounded-2xl border border-slate-200 h-auto grid grid-cols-2 md:grid-cols-3 w-full md:w-fit gap-2">
+              <TabsTrigger value="profile" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all">
+                <User className="h-4 w-4 mr-2" />
+                My Profile
+              </TabsTrigger>
+              <TabsTrigger value="listings" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all">
+                <List className="h-4 w-4 mr-2" />
+                My Listings
+              </TabsTrigger>
+              <TabsTrigger value="bookmarks" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all hidden md:flex">
+                <Bookmark className="h-4 w-4 mr-2" />
+                Bookmarks
+              </TabsTrigger>
+              <TabsTrigger value="support" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all">
+                <Coffee className="h-4 w-4 mr-2" />
+                Support
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="profile" className="animate-in fade-in-50 duration-500">
+              <form onSubmit={handleUpdateProfile} className="grid md:grid-cols-3 gap-8">
+                <div className="md:col-span-1 space-y-6">
+                  <Card className="rounded-[32px] border-none shadow-sm bg-white p-8 text-center flex flex-col items-center">
+                    <div className="h-24 w-24 rounded-[32px] bg-blue-100 flex items-center justify-center text-3xl font-black text-blue-600 border-4 border-white shadow-xl mb-4 overflow-hidden relative">
+                      {profile?.avatar_url ? (
+                        <Image src={profile.avatar_url} alt={profile.full_name} fill className="object-cover" />
+                      ) : (
+                        profile?.full_name?.charAt(0) || firebaseUser?.email?.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900">{profile?.full_name || "New User"}</h3>
+                    <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mt-1">Nirma University Student</p>
+                    
+                    <div className="mt-6 w-full space-y-3">
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">Listings</span>
+                        <span className="font-bold text-slate-900">{myListings.length}</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">Identity</span>
+                        <Badge className={profile?.phone_verified ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}>
+                          {profile?.phone_verified ? "Verified" : "Unverified"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+
+                <div className="md:col-span-2 space-y-6">
+                  <Card className="rounded-[32px] border-none shadow-sm">
+                    <CardHeader className="p-8 pb-0">
+                      <CardTitle className="text-xl">Basic Information</CardTitle>
+                      <CardDescription>Keep your profile up to date to find better matches</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-8 space-y-6">
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label>Full Name</Label>
+                          <Input 
+                            value={profile?.full_name || ""} 
+                            onChange={(e) => setProfile(prev => prev ? {...prev, full_name: e.target.value} : null)}
+                            className="h-12 rounded-xl"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Phone Number (Verified required for listing)</Label>
+                          <div className="relative">
+                            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input 
+                              value={profile?.phone || ""} 
+                              onChange={(e) => setProfile(prev => prev ? {...prev, phone: e.target.value} : null)}
+                              placeholder="94298 56124"
+                              className="h-12 pl-10 rounded-xl"
+                            />
+                            {!profile?.phone_verified && !showOtpInput && (
+                              <Button 
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleSendOtp}
+                                disabled={verifying}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 font-bold hover:bg-blue-50"
+                              >
+                                {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify"}
+                              </Button>
+                            )}
+                            {profile?.phone_verified && (
+                              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-green-500" />
+                            )}
+                          </div>
+                          
+                          {showOtpInput && (
+                            <div className="mt-3 p-4 bg-blue-50 rounded-2xl border border-blue-100 space-y-3 animate-in slide-in-from-top-2 duration-300">
+                              <p className="text-xs font-bold text-blue-600 uppercase tracking-widest text-center">Enter 6-Digit OTP</p>
+                              <div className="flex justify-center">
+                                <InputOTP maxLength={6} value={otp} onChange={setOtp} onComplete={handleVerifyOtp}>
+                                  <InputOTPGroup>
+                                    <InputOTPSlot index={0} />
+                                    <InputOTPSlot index={1} />
+                                    <InputOTPSlot index={2} />
+                                  </InputOTPGroup>
+                                  <InputOTPSeparator />
+                                  <InputOTPGroup>
+                                    <InputOTPSlot index={3} />
+                                    <InputOTPSlot index={4} />
+                                    <InputOTPSlot index={5} />
+                                  </InputOTPGroup>
+                                </InputOTP>
+                              </div>
+                              <Button 
+                                type="button"
+                                onClick={handleVerifyOtp} 
+                                disabled={verifying || otp.length !== 6}
+                                className="w-full bg-blue-600 rounded-xl font-bold"
+                              >
+                                {verifying ? "Verifying..." : "Confirm Code"}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                          <Label>Gender</Label>
+                          <Select value={profile?.gender || ""} onValueChange={(val) => setProfile(prev => prev ? {...prev, gender: val as "male" | "female" | "other"} : null)}>
+                            <SelectTrigger className="h-12 rounded-xl">
+                              <SelectValue placeholder="Select" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="male">Male</SelectItem>
+                              <SelectItem value="female">Female</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Year of Study</Label>
+                          <Select value={String(profile?.year_of_study || "")} onValueChange={(val) => val && setProfile(prev => prev ? {...prev, year_of_study: parseInt(val)} : null)}>
+                            <SelectTrigger className="h-12 rounded-xl">
+                              <SelectValue placeholder="Year" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {[1, 2, 3, 4, 5].map(y => (
+                                <SelectItem key={y} value={String(y)}>{y}st Year</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Branch</Label>
+                          <Input value={profile?.branch || ""} onChange={(e) => setProfile(prev => prev ? {...prev, branch: e.target.value} : null)} className="h-12 rounded-xl" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>About You (Bio)</Label>
+                        <Textarea 
+                          className="min-h-[120px] rounded-2xl p-4 resize-none"
+                          value={profile?.bio || ""}
+                          onChange={(e) => setProfile(prev => prev ? {...prev, bio: e.target.value} : null)}
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-4 pt-4">
+                        {success && (
+                          <div className="flex items-center gap-2 text-green-600 font-bold text-sm">
+                            <CheckCircle2 className="h-4 w-4" /> Updated!
+                          </div>
+                        )}
+                        <Button type="submit" disabled={saving} className="h-12 px-10 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold shadow-lg shadow-blue-100">
+                          {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                          Save Profile
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="listings" className="animate-in slide-in-from-bottom-4 duration-500">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-bold text-slate-900">Your Listings</h2>
+                  <div className="flex flex-wrap gap-3">
+                    {process.env.NODE_ENV === "development" && (
+                      <Button 
+                        variant="outline" 
+                        onClick={refreshSeedData} 
+                        disabled={seeding}
+                        className="rounded-2xl border-blue-200 text-blue-600 hover:bg-blue-50 font-bold"
+                      >
+                        {seeding ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <PlusCircle className="h-4 w-4 mr-2" />}
+                        Seed Data
+                      </Button>
+                    )}
+                    <Button onClick={() => router.push("/listings/new")} className="bg-blue-600 hover:bg-blue-700 text-white rounded-2xl px-6 font-bold shadow-xl shadow-blue-200 transition-all hover:scale-[1.02] flex items-center gap-2">
+                      <PlusCircle className="h-5 w-5" /> Post New Listing
+                    </Button>
+                  </div>
+                </div>
+
+                {myListings.length > 0 ? (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {myListings.map((listing: any) => (
+                      <div key={listing.id} className="relative group">
+                        <ListingCard listing={listing} />
+                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                          <Button 
+                            size="icon" 
+                            variant="secondary" 
+                            onClick={(e) => { e.preventDefault(); router.push(`/listings/${listing.id}/edit`); }}
+                            className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-blue-600 hover:bg-white"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            size="icon" 
+                            variant="secondary" 
+                            onClick={(e) => { e.preventDefault(); handleDeleteListing(listing.id); }}
+                            className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-red-600 hover:bg-white"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-[32px] border-2 border-dashed border-slate-100 py-20 text-center">
+                    <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <List className="h-10 w-10 text-slate-200" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">No listings yet</h3>
+                    <p className="text-slate-400 mb-8 max-w-xs mx-auto">You haven't posted any flat or requirement yet. Get started now!</p>
+                    <Button onClick={() => router.push("/listings/new")} className="bg-blue-600 rounded-xl font-bold h-12 px-8">
+                      Post your first listing
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="bookmarks" className="animate-in slide-in-from-bottom-4 duration-500">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-bold text-slate-900">Your Bookmarks</h2>
+                </div>
+
+                {myBookmarks.length > 0 ? (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {myBookmarks.map((listing: any) => (
+                      <div key={`bookmark-${listing.id}`} className="relative group">
+                        <ListingCard listing={listing} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-[32px] border-2 border-dashed border-slate-100 py-20 text-center">
+                    <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <Bookmark className="h-10 w-10 text-slate-200" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">No bookmarks yet</h3>
+                    <p className="text-slate-400 mb-8 max-w-xs mx-auto">Save listings to view them later here.</p>
+                    <Button onClick={() => router.push("/listings")} className="bg-blue-600 rounded-xl font-bold h-12 px-8">
+                      Browse Listings
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="support" className="animate-in zoom-in-95 duration-500">
+              <Card className="rounded-[32px] border-none shadow-sm overflow-hidden bg-white">
+                <div className="grid md:grid-cols-2">
+                  <div className="p-12 flex flex-col justify-center space-y-6">
+                    <div className="bg-blue-50 w-fit p-3 rounded-2xl">
+                      <Heart className="h-8 w-8 text-blue-600" />
+                    </div>
+                    <h2 className="text-3xl font-black text-slate-900 leading-tight">
+                      Support <br/> the Project
+                    </h2>
+                    <p className="text-slate-500 font-medium leading-relaxed">
+                      FlatMate Required is built by students, for students. If this platform helped you find a home, consider buying us a coffee! ☕
+                    </p>
+                    <div className="space-y-4 pt-4">
+                      <div className="flex items-center gap-3 text-slate-700 font-bold">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        100% Student-led project
+                      </div>
+                      <div className="flex items-center gap-3 text-slate-700 font-bold">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        Free forever for Nirma students
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-12 flex items-center justify-center">
+                    <div className="bg-white p-6 rounded-[32px] shadow-2xl shadow-blue-100 border border-slate-100 text-center">
+                      {/* Placeholder SVG QR Code */}
+                      <svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" className="mx-auto mb-6">
+                        <rect width="240" height="240" rx="24" fill="white"/>
+                        <path d="M40 40H80V80H40V40ZM160 40H200V80H160V40ZM40 160H80V200H40V160ZM60 60V180M180 60V80M60 180H80M160 180H200V200H160V180ZM120 40V200M40 120H200" stroke="#0F172A" strokeWidth="4" strokeLinecap="round"/>
+                        <rect x="55" y="55" width="10" height="10" fill="#2563EB"/>
+                        <rect x="175" y="55" width="10" height="10" fill="#2563EB"/>
+                        <rect x="55" y="175" width="10" height="10" fill="#2563EB"/>
+                        <rect x="115" y="115" width="10" height="10" fill="#2563EB"/>
+                      </svg>
+                      <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Scan with any UPI App</p>
+                      <p className="font-bold text-slate-900">support@nirmauni</p>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+        <div ref={recaptchaRef} id="recaptcha-container" />
+      </div>
+    </ProtectedRoute>
+  );
+}

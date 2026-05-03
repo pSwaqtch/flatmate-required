@@ -19,13 +19,13 @@ import { useRouter, usePathname } from "next/navigation";
 import { auth } from "@/lib/firebase";
 
 export function Navbar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
 
   const handleSignOut = async () => {
-    await auth.signOut();
+    await logout();
     router.push("/");
   };
 

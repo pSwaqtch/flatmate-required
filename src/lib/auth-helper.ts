@@ -37,3 +37,23 @@ export async function getAuthUser(req: Request) {
     return null;
   }
 }
+
+import { cookies } from "next/headers";
+
+export async function getServerUser() {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get("session")?.value;
+
+  if (!sessionCookie || !firebaseAdminAuth) {
+    return null;
+  }
+
+  try {
+    const decodedClaims = await firebaseAdminAuth.verifySessionCookie(sessionCookie, true);
+    const user = await UserService.getByFirebaseUid(decodedClaims.uid);
+    return user || null;
+  } catch (error) {
+    console.error("Session verification failed", error);
+    return null;
+  }
+}

@@ -2,6 +2,7 @@ import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { db } from "@/lib/db";
 import { UserService } from "@/services/user.service";
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 export async function POST(req: NextRequest) {
   try {
@@ -58,6 +59,18 @@ export async function POST(req: NextRequest) {
     } catch (dbError: any) {
       console.error("Database upsert failed:", dbError.message);
     }
+
+    // Create session cookie
+    const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
+    const sessionCookie = await firebaseAdminAuth.createSessionCookie(idToken, { expiresIn });
+    const cookieStore = await cookies();
+    cookieStore.set("session", sessionCookie, { 
+      maxAge: expiresIn, 
+      httpOnly: true, 
+      secure: process.env.NODE_ENV === "production", 
+      path: "/",
+      sameSite: "lax"
+    });
 
     return NextResponse.json({ 
       success: true, 
