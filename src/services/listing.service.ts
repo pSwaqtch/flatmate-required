@@ -2,6 +2,10 @@ import { db } from "@/lib/db";
 import { Listing } from "@/types";
 
 export const ListingService = {
+  /**
+   * Fetches all active listings based on provided filters.
+   * Joins with the users table to get poster details.
+   */
   async getAll(filters: any = {}): Promise<Listing[]> {
     let sql = `
       SELECT l.*, 
@@ -70,6 +74,10 @@ export const ListingService = {
     return rows[0] || null;
   },
 
+  /**
+   * Creates a new listing for a user.
+   * Note: The route should verify that the user doesn't already have an active listing.
+   */
   async create(userId: string, data: Partial<Listing> & { location_link?: string }): Promise<Listing> {
     const { 
       type, title, description, location_area, location_landmark, location_link,
@@ -97,6 +105,10 @@ export const ListingService = {
     return rows[0];
   },
 
+  /**
+   * Updates an existing listing with IDOR protection.
+   * Verifies that the userId matches the owner of the listing before updating.
+   */
   async update(id: string, userId: string, updates: Partial<Listing>): Promise<Listing | null> {
     // Verify ownership
     const check = await db.query("SELECT id FROM listings WHERE id = $1 AND user_id = $2", [id, userId]);
@@ -135,6 +147,10 @@ export const ListingService = {
     return rows[0];
   },
 
+  /**
+   * Deactivates a listing (soft delete).
+   * Verifies ownership before performing the update.
+   */
   async softDelete(id: string, userId: string): Promise<boolean> {
     const res = await db.query(
       "UPDATE listings SET is_active = false, updated_at = now() WHERE id = $1 AND user_id = $2 RETURNING id",

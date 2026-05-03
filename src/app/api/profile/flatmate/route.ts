@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FlatmateService } from "@/services/flatmate.service";
 import { getAuthUser } from "@/lib/auth-helper";
+import { SecurityService } from "@/services/security.service";
+import { FlatmateProfileSchema } from "@/lib/validations";
 
 export async function GET(req: NextRequest) {
   try {
@@ -17,8 +19,28 @@ export async function PATCH(req: NextRequest) {
   try {
     const user = await getAuthUser(req);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    // Rate limiting: 5 updates per 10 minutes
+    const isAllowed = await SecurityService.checkRateLimit(`update_flatmate:${user.id}`, 5, 600);
+    if (!isAllowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded", message: "You are updating your profile too frequently. Please wait a few minutes." },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
-    const profile = await FlatmateService.upsert(user.id, body);
+
+    // Zod validation
+    const validation = FlatmateProfileSchema.safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validation.error.format() },
+        { status: 400 }
+      );
+    }
+
+    const profile = await FlatmateService.upsert(user.id, validation.data);
     return NextResponse.json(profile);
   } catch (error: any) {
     return NextResponse.json({ error: "Failed to update flatmate profile", message: error.message }, { status: 500 });
