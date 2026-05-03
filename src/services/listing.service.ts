@@ -70,25 +70,25 @@ export const ListingService = {
     return rows[0] || null;
   },
 
-  async create(userId: string, data: Partial<Listing>): Promise<Listing> {
+  async create(userId: string, data: Partial<Listing> & { location_link?: string }): Promise<Listing> {
     const { 
-      type, title, description, location_area, location_landmark, 
+      type, title, description, location_area, location_landmark, location_link,
       gender_preference, total_rent, rent_share_per_person, deposit, 
       room_type, has_ac, veg_only, furnishing, move_in_date, photos 
-    } = data;
+    } = data as any;
 
     const sql = `
       INSERT INTO listings (
-        user_id, type, title, description, location_area, location_landmark,
+        user_id, type, title, description, location_area, location_landmark, location_link,
         gender_preference, total_rent, rent_share_per_person, deposit,
         room_type, has_ac, veg_only, furnishing, move_in_date, photos
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING *
     `;
 
     const { rows } = await db.query(sql, [
-      userId, type || 'has_flat', title, description, location_area, location_landmark,
+      userId, type || 'has_flat', title, description, location_area, location_landmark, location_link || null,
       gender_preference || 'any', total_rent || null, rent_share_per_person || null, deposit || null,
       room_type || 'private', has_ac || false, veg_only || false, furnishing || 'semi_furnished', 
       move_in_date || null, photos || []
@@ -151,10 +151,18 @@ export const ListingService = {
              u.gender as poster_gender
       FROM listings l
       JOIN users u ON u.id = l.user_id
-      WHERE l.user_id = $1 AND l.is_active = true
+      WHERE l.user_id = $1
       ORDER BY l.created_at DESC
     `;
     const { rows } = await db.query(sql, [userId]);
     return rows;
+  },
+
+  async toggleActive(id: string, userId: string, isActive: boolean): Promise<Listing | null> {
+    const { rows } = await db.query(
+      "UPDATE listings SET is_active = $1, updated_at = now() WHERE id = $2 AND user_id = $3 RETURNING *",
+      [isActive, id, userId]
+    );
+    return rows[0] || null;
   }
 };

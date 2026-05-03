@@ -34,6 +34,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const body = await req.json();
+
+    // Handle toggle active separately
+    if (typeof body.is_active === "boolean" && Object.keys(body).length === 1) {
+      const toggled = await ListingService.toggleActive(id, user.id, body.is_active);
+      if (!toggled) return NextResponse.json({ error: "Not found or forbidden" }, { status: 403 });
+      return NextResponse.json(toggled);
+    }
     
     // Convert undefined to null for empty fields using our service logic or just pass body
     const updatedListing = await ListingService.update(id, user.id, body);

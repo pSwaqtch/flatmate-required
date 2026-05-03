@@ -8,23 +8,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Home, Search, Info, MapPin, IndianRupee, Sparkles, CheckCircle2, Camera, Upload, Trash2, Loader2 } from "lucide-react";
+import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, Link2, AlertCircle, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
+
+const MIN_PHOTOS = 2;
+const MAX_PHOTOS = 5;
 
 export default function CreateListingPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     type: "has_flat",
     title: "",
     description: "",
     locationArea: "",
     locationLandmark: "",
+    locationLink: "",
     genderPreference: "any",
     moveInDate: "",
     rentSharePerPerson: "",
@@ -33,9 +37,9 @@ export default function CreateListingPage() {
     furnishing: "semi_furnished",
     deposit: "",
     vegOnly: false,
-    imageUrl: ""
   });
-  const [uploading, setUploading] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState<number | null>(null); // index being uploaded
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (field: string, value: any) => {
@@ -43,43 +47,62 @@ export default function CreateListingPage() {
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
 
-    setUploading(true);
-    try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const idToken = await user?.getIdToken();
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${idToken}`
-          },
-          body: JSON.stringify({ image: reader.result })
+    const remaining = MAX_PHOTOS - photos.length;
+    const toUpload = files.slice(0, remaining);
+
+    for (let i = 0; i < toUpload.length; i++) {
+      const file = toUpload[i];
+      setUploading(photos.length + i);
+      try {
+        const reader = new FileReader();
+        await new Promise<void>((resolve) => {
+          reader.readAsDataURL(file);
+          reader.onload = async () => {
+            const idToken = await user?.getIdToken();
+            const res = await fetch("/api/upload", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${idToken}`
+              },
+              body: JSON.stringify({ image: reader.result })
+            });
+            const data = await res.json();
+            if (data.url) {
+              setPhotos(prev => [...prev, data.url]);
+            }
+            resolve();
+          };
         });
-        const data = await res.json();
-        if (data.url) {
-          handleChange("imageUrl", data.url);
-        }
-      };
-    } catch (error) {
-      console.error("Upload error:", error);
-    } finally {
-      setUploading(false);
+      } catch (err) {
+        console.error("Upload error:", err);
+      }
     }
+    setUploading(null);
+    // reset input so same file can be re-selected
+    e.target.value = "";
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Basic Validation
-    if (!formData.title.trim()) return alert("Title is required");
-    if (!formData.locationArea.trim()) return alert("Location is required");
-    if (!formData.rentSharePerPerson) {
-      return alert("Please provide rent details");
+    setError("");
+
+    if (!formData.title.trim()) return setError("Title is required.");
+    if (!formData.locationArea.trim()) return setError("Area / Society Name is required.");
+    if (!formData.locationLink.trim()) return setError("Google Maps link is required.");
+    if (!formData.rentSharePerPerson) return setError("Rent per person is required.");
+    if (photos.length < MIN_PHOTOS) return setError(`Please upload at least ${MIN_PHOTOS} photos.`);
+
+    // Basic URL check
+    try { new URL(formData.locationLink); } catch {
+      return setError("Please enter a valid URL for the location link (e.g. https://maps.google.com/...).");
     }
 
     setLoading(true);
@@ -91,7 +114,7 @@ export default function CreateListingPage() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${idToken}`
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({ ...formData, photos })
       });
 
       if (response.ok) {
@@ -99,10 +122,11 @@ export default function CreateListingPage() {
         router.push(`/listings/${data.id}`);
       } else {
         const err = await response.json();
-        alert(err.error || "Failed to create listing");
+        setError(err.message || err.error || "Failed to create listing.");
       }
-    } catch (error) {
-      console.error("Submission error:", error);
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
+      console.error("Submission error:", err);
     } finally {
       setLoading(false);
     }
@@ -122,8 +146,15 @@ export default function CreateListingPage() {
             </Button>
           </div>
 
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-2xl border border-red-100 flex items-start gap-3 font-medium text-sm">
+              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+              {error}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Media & Photos */}
+            {/* Photos */}
             <Card className="rounded-[32px] border-none shadow-sm overflow-hidden">
               <CardHeader className="bg-white border-b border-slate-50 p-8">
                 <CardTitle className="text-xl flex items-center gap-2">
@@ -131,75 +162,68 @@ export default function CreateListingPage() {
                     <Camera className="h-5 w-5 text-indigo-600" />
                   </div>
                   Photos
+                  <span className="ml-auto text-sm font-semibold text-slate-400">
+                    {photos.length}/{MAX_PHOTOS}
+                  </span>
                 </CardTitle>
-                <CardDescription>Upload at least one clear photo of the room or flat</CardDescription>
+                <CardDescription>
+                  Upload <strong>at least {MIN_PHOTOS}</strong> clear photos of the room or flat (max {MAX_PHOTOS}).
+                </CardDescription>
               </CardHeader>
               <CardContent className="p-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div 
-                    className={`relative border-2 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center gap-4 transition-all ${
-                      formData.imageUrl ? "border-blue-200 bg-blue-50/20" : "border-slate-200 hover:border-blue-400 hover:bg-slate-50"
-                    }`}
-                  >
-                    {uploading ? (
-                      <div className="flex flex-col items-center gap-2 text-blue-600">
-                        <Loader2 className="h-10 w-10 animate-spin" />
-                        <span className="font-bold text-sm">Uploading...</span>
-                      </div>
-                    ) : formData.imageUrl ? (
-                      <div className="relative w-full aspect-video rounded-2xl overflow-hidden">
-                        <Image src={formData.imageUrl} alt="Preview" fill className="object-cover" />
-                        <Button 
-                          variant="destructive" 
-                          size="icon" 
-                          className="absolute top-2 right-2 rounded-xl shadow-lg"
-                          type="button"
-                          onClick={() => handleChange("imageUrl", "")}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="bg-slate-100 p-4 rounded-2xl">
-                          <Upload className="h-8 w-8 text-slate-400" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                  {/* Existing photos */}
+                  {photos.map((url, i) => (
+                    <div key={i} className="relative aspect-square rounded-2xl overflow-hidden border-2 border-slate-200 group">
+                      <Image src={url} alt={`Photo ${i + 1}`} fill className="object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(i)}
+                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                      >
+                        <Trash2 className="h-5 w-5 text-white" />
+                      </button>
+                      {i < MIN_PHOTOS && (
+                        <div className="absolute bottom-1 left-1">
+                          <CheckCircle2 className="h-4 w-4 text-green-400 drop-shadow" />
                         </div>
-                        <div className="text-center">
-                          <p className="font-bold text-slate-900">Click to upload photo</p>
-                          <p className="text-sm text-slate-500">Max size 5MB (WebP, JPG, PNG)</p>
-                        </div>
-                        <Input 
-                          type="file" 
-                          ref={fileInputRef}
-                          accept="image/*" 
-                          onChange={handleImageUpload}
-                          className="hidden"
-                        />
-                        <Button 
-                          type="button" 
-                          variant="secondary" 
-                          className="rounded-xl font-bold"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          Select Image
-                        </Button>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col justify-center space-y-4">
-                    <div className="flex items-start gap-3 p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
-                      <Sparkles className="h-5 w-5 text-indigo-600 mt-1 shrink-0" />
-                      <p className="text-xs text-indigo-900 font-medium leading-relaxed">
-                        Tip: Good photos increase response rates by up to 300%. Make sure the room is well-lit!
-                      </p>
+                      )}
                     </div>
-                  </div>
+                  ))}
+
+                  {/* Upload slot — show while uploading */}
+                  {uploading !== null && (
+                    <div className="aspect-square rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50 flex items-center justify-center">
+                      <Loader2 className="h-6 w-6 text-blue-400 animate-spin" />
+                    </div>
+                  )}
+
+                  {/* Add more slot */}
+                  {photos.length < MAX_PHOTOS && uploading === null && (
+                    <label className="aspect-square rounded-2xl border-2 border-dashed border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition-all flex flex-col items-center justify-center gap-2 cursor-pointer">
+                      <Upload className="h-6 w-6 text-slate-400" />
+                      <span className="text-xs font-bold text-slate-400">Add Photo</span>
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept="image/*"
+                        multiple
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
                 </div>
+                {photos.length < MIN_PHOTOS && (
+                  <p className="mt-3 text-xs text-amber-600 font-semibold flex items-center gap-1">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    {MIN_PHOTOS - photos.length} more photo{MIN_PHOTOS - photos.length > 1 ? "s" : ""} required
+                  </p>
+                )}
               </CardContent>
             </Card>
 
-            {/* Step 2: Basic Info */}
+            {/* Listing Details */}
             <Card className="rounded-[32px] border-none shadow-sm overflow-hidden">
               <CardHeader className="bg-white border-b border-slate-50 p-8">
                 <CardTitle className="text-xl flex items-center gap-2">
@@ -212,9 +236,9 @@ export default function CreateListingPage() {
               <CardContent className="p-8 space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="title">Listing Title</Label>
-                  <Input 
-                    id="title" 
-                    placeholder="e.g. Spacious 2BHK flat near Nirma Campus" 
+                  <Input
+                    id="title"
+                    placeholder="e.g. Spacious 2BHK flat near Nirma Campus"
                     value={formData.title}
                     onChange={(e) => handleChange("title", e.target.value)}
                     required
@@ -224,12 +248,12 @@ export default function CreateListingPage() {
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="locationArea">Area / Society Name</Label>
+                    <Label htmlFor="locationArea">Area / Society Name <span className="text-red-500">*</span></Label>
                     <div className="relative">
                       <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                      <Input 
-                        id="locationArea" 
-                        placeholder="e.g. SG Road, Gota" 
+                      <Input
+                        id="locationArea"
+                        placeholder="e.g. SG Road, Gota"
                         value={formData.locationArea}
                         onChange={(e) => handleChange("locationArea", e.target.value)}
                         required
@@ -239,9 +263,9 @@ export default function CreateListingPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="locationLandmark">Landmark</Label>
-                    <Input 
-                      id="locationLandmark" 
-                      placeholder="e.g. Behind Satyamev Royal" 
+                    <Input
+                      id="locationLandmark"
+                      placeholder="e.g. Behind Satyamev Royal"
                       value={formData.locationLandmark}
                       onChange={(e) => handleChange("locationLandmark", e.target.value)}
                       className="h-12 rounded-xl"
@@ -250,10 +274,27 @@ export default function CreateListingPage() {
                 </div>
 
                 <div className="space-y-2">
+                  <Label htmlFor="locationLink" className="flex items-center gap-1.5">
+                    <Link2 className="h-4 w-4 text-slate-500" />
+                    Google Maps Link <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="locationLink"
+                    type="url"
+                    placeholder="https://maps.google.com/..."
+                    value={formData.locationLink}
+                    onChange={(e) => handleChange("locationLink", e.target.value)}
+                    required
+                    className="h-12 rounded-xl font-mono text-sm"
+                  />
+                  <p className="text-xs text-slate-400">Share your precise flat location. Open Google Maps → tap Share → Copy link.</p>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="description">Description</Label>
-                  <Textarea 
-                    id="description" 
-                    placeholder="Tell us more about the flat, house rules, or what kind of flatmate you're looking for..." 
+                  <Textarea
+                    id="description"
+                    placeholder="Tell us more about the flat, house rules, or what kind of flatmate you're looking for..."
                     className="min-h-[120px] rounded-2xl resize-none p-4"
                     value={formData.description}
                     onChange={(e) => handleChange("description", e.target.value)}
@@ -262,7 +303,7 @@ export default function CreateListingPage() {
               </CardContent>
             </Card>
 
-            {/* Step 3: Specifics (Conditional) */}
+            {/* Rent & Preferences */}
             <Card className="rounded-[32px] border-none shadow-sm overflow-hidden">
               <CardHeader className="bg-white border-b border-slate-50 p-8">
                 <CardTitle className="text-xl flex items-center gap-2">
@@ -273,40 +314,41 @@ export default function CreateListingPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-8 space-y-8">
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="rentShare">Rent per Person</Label>
-                      <Input 
-                        id="rentShare" 
-                        type="number" 
-                        placeholder="e.g. 7000" 
-                        value={formData.rentSharePerPerson}
-                        onChange={(e) => handleChange("rentSharePerPerson", e.target.value)}
-                        className="h-12 rounded-xl"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="deposit">Deposit</Label>
-                      <Input 
-                        id="deposit" 
-                        type="number" 
-                        placeholder="e.g. 15000" 
-                        value={formData.deposit}
-                        onChange={(e) => handleChange("deposit", e.target.value)}
-                        className="h-12 rounded-xl"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="moveIn">Available From</Label>
-                      <Input 
-                        id="moveIn" 
-                        type="date" 
-                        value={formData.moveInDate}
-                        onChange={(e) => handleChange("moveInDate", e.target.value)}
-                        className="h-12 rounded-xl"
-                      />
-                    </div>
+                <div className="grid md:grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="rentShare">Rent per Person <span className="text-red-500">*</span></Label>
+                    <Input
+                      id="rentShare"
+                      type="number"
+                      placeholder="e.g. 7000"
+                      value={formData.rentSharePerPerson}
+                      onChange={(e) => handleChange("rentSharePerPerson", e.target.value)}
+                      required
+                      className="h-12 rounded-xl"
+                    />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="deposit">Deposit</Label>
+                    <Input
+                      id="deposit"
+                      type="number"
+                      placeholder="e.g. 15000"
+                      value={formData.deposit}
+                      onChange={(e) => handleChange("deposit", e.target.value)}
+                      className="h-12 rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="moveIn">Available From</Label>
+                    <Input
+                      id="moveIn"
+                      type="date"
+                      value={formData.moveInDate}
+                      onChange={(e) => handleChange("moveInDate", e.target.value)}
+                      className="h-12 rounded-xl"
+                    />
+                  </div>
+                </div>
 
                 <div className="grid md:grid-cols-2 gap-10">
                   <div className="space-y-4">
@@ -347,8 +389,12 @@ export default function CreateListingPage() {
               <Button type="button" variant="ghost" onClick={() => router.back()} className="h-12 px-8 rounded-2xl font-bold">
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading} className="h-12 px-12 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold shadow-xl shadow-blue-200">
-                {loading ? "Posting..." : "Post Listing Now"}
+              <Button
+                type="submit"
+                disabled={loading || photos.length < MIN_PHOTOS}
+                className="h-12 px-12 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold shadow-xl shadow-blue-200 disabled:opacity-60"
+              >
+                {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Posting...</> : "Post Listing Now"}
               </Button>
             </div>
           </form>

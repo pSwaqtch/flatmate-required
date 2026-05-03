@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
       description: body.description,
       location_area: body.locationArea,
       location_landmark: body.locationLandmark,
+      location_link: body.locationLink || null,
       gender_preference: body.genderPreference,
       move_in_date: body.moveInDate,
       total_rent: body.totalRent,
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
       furnishing: body.furnishing,
       deposit: body.deposit,
       veg_only: body.vegOnly,
-      photos: body.imageUrl ? [body.imageUrl] : []
+      photos: body.photos && body.photos.length > 0 ? body.photos : (body.imageUrl ? [body.imageUrl] : [])
     };
 
     const newListing = await ListingService.create(user.id, listingData);

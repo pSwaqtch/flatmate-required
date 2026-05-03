@@ -18,7 +18,7 @@ import {
   User, List, Bookmark, Settings, 
   Save, Loader2, CheckCircle2, 
   ShieldCheck, Phone, PlusCircle, Trash2, Edit,
-  Coffee, Heart
+  Coffee, Heart, EyeOff, Eye
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ListingCard } from "@/components/listing-card";
@@ -130,7 +130,7 @@ export default function DashboardClient({ initialProfile, initialListings, initi
   };
 
   const handleDeleteListing = async (listingId: string) => {
-    if (!confirm("Are you sure you want to delete this listing?")) return;
+    if (!confirm("Permanently delete this listing? This cannot be undone. Consider pausing it instead.")) return;
     try {
       const idToken = await firebaseUser?.getIdToken();
       const res = await fetch(`/api/listings/${listingId}`, {
@@ -146,6 +146,22 @@ export default function DashboardClient({ initialProfile, initialListings, initi
     } catch (err) {
       console.error(err);
       alert("Error deleting listing");
+    }
+  };
+
+  const handleToggleListing = async (listingId: string, currentlyActive: boolean) => {
+    try {
+      const idToken = await firebaseUser?.getIdToken();
+      const res = await fetch(`/api/listings/${listingId}`, {
+        method: "PATCH",
+        headers: { "Authorization": `Bearer ${idToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: !currentlyActive })
+      });
+      if (res.ok) {
+        setMyListings(prev => prev.map((l: any) => l.id === listingId ? { ...l, is_active: !currentlyActive } : l));
+      }
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -420,20 +436,38 @@ export default function DashboardClient({ initialProfile, initialListings, initi
                     {myListings.map((listing: any) => (
                       <div key={listing.id} className="relative group">
                         <ListingCard listing={listing} />
+                        {!listing.is_active && (
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span className="bg-slate-700/80 text-white text-xs font-bold px-3 py-1 rounded-full">Paused</span>
+                          </div>
+                        )}
                         <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                           <Button 
                             size="icon" 
                             variant="secondary" 
                             onClick={(e) => { e.preventDefault(); router.push(`/listings/${listing.id}/edit`); }}
                             className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-blue-600 hover:bg-white"
+                            title="Edit"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
                           <Button 
                             size="icon" 
                             variant="secondary" 
+                            onClick={(e) => { e.preventDefault(); handleToggleListing(listing.id, listing.is_active !== false); }}
+                            className={`h-8 w-8 rounded-lg bg-white/90 shadow-sm hover:bg-white ${
+                              listing.is_active === false ? "text-green-600" : "text-amber-600"
+                            }`}
+                            title={listing.is_active === false ? "Resume listing" : "Pause listing"}
+                          >
+                            {listing.is_active === false ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                          </Button>
+                          <Button 
+                            size="icon" 
+                            variant="secondary" 
                             onClick={(e) => { e.preventDefault(); handleDeleteListing(listing.id); }}
                             className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-red-600 hover:bg-white"
+                            title="Delete permanently"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
