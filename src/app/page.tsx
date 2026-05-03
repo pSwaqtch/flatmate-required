@@ -4,84 +4,138 @@ import React from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
-import { auth } from "@/lib/firebase";
-import { LogOut, Home, Search, PlusCircle, User, MessageSquare } from "lucide-react";
+import { Search, LayoutDashboard, ShieldCheck, Lock, GraduationCap } from "lucide-react";
+import { ListingCard } from "@/components/listing-card";
+
+const PREVIEW_LISTINGS = [
+  {
+    id: "preview-1",
+    type: "has_flat",
+    title: "Spacious 2BHK near Nirma Gate",
+    location_area: "Chandkheda, Ahmedabad",
+    total_rent: 14000,
+    rent_share_per_person: 7000,
+    gender_preference: "male" as const,
+    move_in_date: "2026-06-01",
+    has_ac: true,
+    poster_name: "Rohan Mehta",
+    poster_avatar: "",
+    created_at: new Date().toISOString(),
+    photos: [],
+    is_active: true,
+  },
+  {
+    id: "preview-2",
+    type: "has_flat",
+    title: "Girls PG with AC — SG Highway",
+    location_area: "Gota, Ahmedabad",
+    total_rent: 9000,
+    rent_share_per_person: 9000,
+    gender_preference: "female" as const,
+    move_in_date: "2026-05-15",
+    has_ac: true,
+    poster_name: "Priya Shah",
+    poster_avatar: "",
+    created_at: new Date().toISOString(),
+    photos: [],
+    is_active: true,
+  },
+  {
+    id: "preview-3",
+    type: "has_flat",
+    title: "Shared flat — 3 mins from campus",
+    location_area: "Gota, Ahmedabad",
+    total_rent: 16000,
+    rent_share_per_person: 5500,
+    gender_preference: "any" as const,
+    move_in_date: "2026-06-10",
+    has_ac: false,
+    poster_name: "Arjun Patel",
+    poster_avatar: "",
+    created_at: new Date().toISOString(),
+    photos: [],
+    is_active: true,
+  },
+];
+
+const TRUST_ITEMS = [
+  { icon: GraduationCap, label: "Nirma students only" },
+  { icon: ShieldCheck, label: "Phone-verified posters" },
+  { icon: Lock, label: "Secure & free" },
+];
 
 export default function LandingPage() {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 font-sans">
-      <main className="max-w-3xl w-full bg-white p-8 md:p-12 rounded-[32px] shadow-sm border border-slate-100 text-center space-y-10">
-        
-        <div className="space-y-4">
-          <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">
-            FlatMate <span className="text-blue-600">Required</span>
-          </h1>
-          <p className="text-lg text-slate-500 font-medium max-w-xl mx-auto leading-relaxed">
-            A simple, secure platform to find flats and flatmates exclusively for Nirma University students.
-          </p>
-        </div>
+    <div className="min-h-[calc(100vh-4rem)] bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          {/* Left — headline + CTAs */}
+          <div className="space-y-8">
+            <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+              <GraduationCap className="h-3.5 w-3.5" />
+              Exclusively for Nirma University
+            </div>
 
-        <div className="text-left space-y-6 bg-slate-50 p-8 rounded-3xl border border-slate-100">
-          <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <User className="h-5 w-5 text-blue-600" /> How it works:
-          </h2>
-          
-          <div className="flex gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">1</div>
-            <div>
-              <h3 className="font-bold text-slate-900">Sign in with Google</h3>
-              <p className="text-slate-500 text-sm mt-1">You must use your official @nirmauni.ac.in email address.</p>
+            <div className="space-y-4">
+              <h1 className="text-4xl lg:text-5xl font-bold text-foreground leading-tight tracking-tight">
+                Find your next flat.<br />
+                Find your next<br />
+                <span className="text-primary">flatmate.</span>
+              </h1>
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-md">
+                The only housing platform built for Nirma students — browse verified listings, connect directly, move in faster.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Link href="/listings">
+                <Button className="h-12 px-7 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-semibold shadow-sm text-base gap-2 w-full sm:w-auto">
+                  <Search className="h-4 w-4" />
+                  Browse Listings
+                </Button>
+              </Link>
+              {user ? (
+                <Link href="/dashboard">
+                  <Button variant="outline" className="h-12 px-7 rounded-xl font-semibold border-border text-foreground hover:bg-muted text-base gap-2 w-full sm:w-auto">
+                    <LayoutDashboard className="h-4 w-4" />
+                    Dashboard
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/login">
+                  <Button variant="outline" className="h-12 px-7 rounded-xl font-semibold border-border text-foreground hover:bg-muted text-base w-full sm:w-auto">
+                    Student Login
+                  </Button>
+                </Link>
+              )}
+            </div>
+
+            <div className="flex items-center gap-6 pt-2">
+              {TRUST_ITEMS.map(({ icon: Icon, label }) => (
+                <div key={label} className="flex items-center gap-1.5 text-muted-foreground text-xs font-medium">
+                  <Icon className="h-4 w-4 text-primary/70" />
+                  {label}
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="flex gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">2</div>
-            <div>
-              <h3 className="font-bold text-slate-900">Verify your Phone Number</h3>
-              <p className="text-slate-500 text-sm mt-1">Required only if you want to post a listing. We use OTP verification to keep the platform safe.</p>
+          {/* Right — listing card previews */}
+          <div className="hidden lg:flex items-center justify-center relative h-[480px]">
+            <div className="absolute left-0 top-8 w-[280px] scale-95 opacity-90 rotate-[-2deg] shadow-lg rounded-xl overflow-hidden pointer-events-none">
+              <ListingCard listing={PREVIEW_LISTINGS[0]} />
             </div>
-          </div>
-
-          <div className="flex gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">3</div>
-            <div>
-              <h3 className="font-bold text-slate-900">Browse or Post</h3>
-              <p className="text-slate-500 text-sm mt-1">Find the perfect flatmate or list your available space. Contact users directly via phone or WhatsApp.</p>
+            <div className="absolute left-1/2 -translate-x-1/2 top-0 w-[290px] z-10 shadow-xl rounded-xl overflow-hidden pointer-events-none">
+              <ListingCard listing={PREVIEW_LISTINGS[1]} />
+            </div>
+            <div className="absolute right-0 top-8 w-[280px] scale-95 opacity-90 rotate-[2deg] shadow-lg rounded-xl overflow-hidden pointer-events-none">
+              <ListingCard listing={PREVIEW_LISTINGS[2]} />
             </div>
           </div>
         </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <Link href="/listings" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto h-14 px-8 text-lg bg-blue-600 hover:bg-blue-700 rounded-2xl shadow-xl shadow-blue-200 transition-all hover:scale-105 font-bold">
-              <Search className="h-5 w-5 mr-2" />
-              Browse Listings
-            </Button>
-          </Link>
-          
-          {user ? (
-            <Link href="/dashboard" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg border-slate-200 hover:bg-slate-50 rounded-2xl transition-all font-bold text-slate-700">
-                <Home className="h-5 w-5 mr-2" />
-                Go to Dashboard
-              </Button>
-            </Link>
-          ) : (
-            <Link href="/login" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg border-slate-200 hover:bg-slate-50 rounded-2xl transition-all font-bold text-slate-700">
-                <User className="h-5 w-5 mr-2" />
-                Student Login
-              </Button>
-            </Link>
-          )}
-        </div>
-      </main>
-
-      <footer className="mt-12 text-center text-sm font-medium text-slate-400">
-        © 2024 FlatMate Required — 100% Student-led Project
-      </footer>
+      </div>
     </div>
   );
 }

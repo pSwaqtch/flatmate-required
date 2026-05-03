@@ -1,8 +1,6 @@
 "use client";
 
 import { MapPin, IndianRupee, Calendar, Leaf, Wind, Users, GraduationCap, ShieldCheck } from "lucide-react";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import { FormattedDate } from "@/components/formatted-date";
 
@@ -35,63 +33,58 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
     .toUpperCase();
 
   return (
-    <Card className="group overflow-hidden border-slate-200 hover:shadow-xl transition-all duration-300 rounded-2xl bg-white flex flex-col h-full">
+    <div className="group bg-white rounded-xl border border-border overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md transition-shadow duration-200">
       {/* Header strip */}
-      <div className="h-20 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(ellipse_at_top_right,_white_0%,_transparent_60%)]" />
-        {/* Looking-for badge */}
+      <div className="h-14 bg-primary relative shrink-0">
         <div className="absolute top-3 left-3">
-          <Badge className="bg-white/90 text-purple-700 border-none text-[10px] font-bold tracking-wider px-2.5">
-            LOOKING FOR FLAT
-          </Badge>
+          <span className="bg-white/90 text-primary text-[10px] font-semibold px-2.5 py-1 rounded-full">
+            Looking for flat
+          </span>
         </div>
       </div>
 
       {/* Avatar overlapping header */}
-      <div className="px-5 -mt-8 mb-2 flex items-end justify-between">
-        <div className="h-16 w-16 rounded-2xl border-4 border-white shadow-lg bg-indigo-100 overflow-hidden relative">
+      <div className="px-4 -mt-7 mb-1 flex items-end justify-between">
+        <div className="h-14 w-14 rounded-xl border-2 border-white shadow-md bg-primary/10 overflow-hidden relative">
           {profile.avatar_url ? (
             <Image src={profile.avatar_url} alt={profile.full_name} fill className="object-cover" />
           ) : (
-            <div className="h-full w-full flex items-center justify-center text-xl font-black text-indigo-600">
+            <div className="h-full w-full flex items-center justify-center text-lg font-bold text-primary">
               {initials}
             </div>
           )}
         </div>
+        {profile.gender && (
+          <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded-full capitalize mb-1">
+            {profile.gender}
+          </span>
+        )}
       </div>
 
-      <CardHeader className="px-5 pt-1 pb-2">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="font-bold text-lg text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-1.5">
-              {profile.full_name}
-              <ShieldCheck className="h-4 w-4 text-blue-500" />
-            </h3>
-            {(profile.branch || profile.year_of_study) && (
-              <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                <GraduationCap className="h-3 w-3" />
-                {profile.branch}{profile.year_of_study ? `, ${profile.year_of_study}${ordinal(profile.year_of_study)} year` : ""}
-              </p>
-            )}
-          </div>
-          {profile.gender && (
-            <Badge variant="outline" className="capitalize text-[10px] font-bold h-5 border-slate-200 shrink-0">
-              {profile.gender}
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
+      {/* Name + course */}
+      <div className="px-4 pt-1 pb-3">
+        <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5">
+          {profile.full_name}
+          <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+        </h3>
+        {(profile.branch || profile.year_of_study) && (
+          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+            <GraduationCap className="h-3 w-3" />
+            {profile.branch}{profile.year_of_study ? `, ${profile.year_of_study}${ordinal(profile.year_of_study)} yr` : ""}
+          </p>
+        )}
+      </div>
 
-      <CardContent className="px-5 pb-3 flex-1 space-y-3">
-        {/* Budget */}
+      {/* Details */}
+      <div className="px-4 pb-4 flex-1 space-y-2.5 border-t border-border pt-3">
         {(profile.budget_min || profile.budget_max) && (
           <div className="flex items-center gap-2">
-            <div className="bg-green-50 p-1.5 rounded-lg">
+            <div className="bg-green-50 p-1.5 rounded-lg shrink-0">
               <IndianRupee className="h-3.5 w-3.5 text-green-600" />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">Budget / month</p>
-              <p className="font-bold text-slate-900 text-sm">
+              <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide">Budget/month</p>
+              <p className="font-semibold text-foreground text-sm">
                 {profile.budget_min ? `₹${profile.budget_min.toLocaleString()} – ` : "Up to "}
                 ₹{profile.budget_max?.toLocaleString() ?? "—"}
               </p>
@@ -99,69 +92,63 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
           </div>
         )}
 
-        {/* Preferred areas */}
         {profile.preferred_areas && profile.preferred_areas.length > 0 && (
           <div className="flex items-start gap-2">
-            <div className="bg-blue-50 p-1.5 rounded-lg mt-0.5">
+            <div className="bg-blue-50 p-1.5 rounded-lg shrink-0 mt-0.5">
               <MapPin className="h-3.5 w-3.5 text-blue-600" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">Preferred Areas</p>
-              <p className="text-sm font-semibold text-slate-700 truncate">
-                {profile.preferred_areas.join(", ")}
-              </p>
+              <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide">Preferred areas</p>
+              <p className="text-sm font-medium text-foreground truncate">{profile.preferred_areas.join(", ")}</p>
             </div>
           </div>
         )}
 
-        {/* Move-in */}
         {profile.move_in_date && (
           <div className="flex items-center gap-2">
-            <div className="bg-amber-50 p-1.5 rounded-lg">
+            <div className="bg-amber-50 p-1.5 rounded-lg shrink-0">
               <Calendar className="h-3.5 w-3.5 text-amber-600" />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">Move-in</p>
-              <p className="font-bold text-slate-900 text-sm">
+              <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide">Move-in</p>
+              <p className="font-semibold text-foreground text-sm">
                 <FormattedDate date={profile.move_in_date} options={{ month: "short", year: "2-digit" }} />
               </p>
             </div>
           </div>
         )}
 
-        {/* Pref tags */}
-        <div className="flex flex-wrap gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
           {profile.has_ac && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-1 rounded-full">
               <Wind className="h-3 w-3" /> AC preferred
             </span>
           )}
           {profile.veg_only && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-green-50 text-green-700 px-2 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-green-50 text-green-700 px-2 py-1 rounded-full">
               <Leaf className="h-3 w-3" /> Veg only
             </span>
           )}
           {profile.gender_preference && profile.gender_preference !== "any" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-purple-50 text-purple-700 px-2 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded-full">
               <Users className="h-3 w-3" /> {profile.gender_preference} flatmates
             </span>
           )}
         </div>
 
-        {/* About */}
         {profile.about && (
-          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed border-t border-slate-50 pt-3">
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed pt-1">
             {profile.about}
           </p>
         )}
-      </CardContent>
+      </div>
 
-      <CardFooter className="px-5 pt-0 pb-4 border-t border-slate-50">
-        <p className="text-[10px] text-slate-400 mt-3">
+      <div className="px-4 pb-3 border-t border-border pt-2">
+        <p className="text-[10px] text-muted-foreground">
           Updated <FormattedDate date={profile.updated_at} />
         </p>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 }
 

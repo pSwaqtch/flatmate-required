@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       description: validatedData.description,
       location_area: validatedData.locationArea,
       location_landmark: validatedData.locationLandmark,
-      location_link: validatedData.locationLink || null,
+      location_link: validatedData.locationLink || undefined,
       gender_preference: validatedData.genderPreference,
       move_in_date: validatedData.moveInDate,
       total_rent: validatedData.totalRent,

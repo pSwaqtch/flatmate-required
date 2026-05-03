@@ -1,17 +1,18 @@
-import React from "react";
 import Link from "next/link";
 import { ListingCard } from "@/components/listing-card";
+import { ListingCardRow } from "@/components/listing-card-row";
 import { FlatmateCard } from "@/components/flatmate-card";
-import { Button } from "@/components/ui/button";
-import { Search, Filter, X, Home, Users } from "lucide-react";
+import { X, Home, Users, LayoutGrid, List } from "lucide-react";
 import { ListingService } from "@/services/listing.service";
 import { FlatmateService } from "@/services/flatmate.service";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { FilterContent } from "@/components/filter-content";
 import { AreaSearchInput } from "@/components/area-search-input";
 import { getServerUser } from "@/lib/auth-helper";
+import { SlidersHorizontal } from "lucide-react";
 
 type BrowseTab = "flats" | "flatmates";
+type ViewMode = "grid" | "list";
 
 export default async function ListingsPage({
   searchParams,
@@ -21,6 +22,7 @@ export default async function ListingsPage({
   const params = await searchParams;
   const user = await getServerUser();
   const tab: BrowseTab = params.tab === "flatmates" ? "flatmates" : "flats";
+  const view: ViewMode = params.view === "list" ? "list" : "grid";
 
   const filters = {
     gender: typeof params.gender === "string" ? params.gender : undefined,
@@ -40,7 +42,7 @@ export default async function ListingsPage({
     } else {
       flatmates = await FlatmateService.getAll({
         ...filters,
-        viewer_gender: user?.gender || undefined
+        viewer_gender: user?.gender || undefined,
       });
     }
   } catch (error) {
@@ -48,75 +50,94 @@ export default async function ListingsPage({
     hasError = true;
   }
 
-  const tabLink = (t: BrowseTab) => {
+  const buildLink = (overrides: Record<string, string>) => {
     const p = new URLSearchParams();
-    p.set("tab", t);
-    if (params.area && typeof params.area === "string") p.set("area", params.area);
+    const merged = { tab, view, ...Object.fromEntries(
+      Object.entries(params).filter(([, v]) => typeof v === "string") as [string, string][]
+    ), ...overrides };
+    Object.entries(merged).forEach(([k, v]) => v && p.set(k, v));
     return `/listings?${p.toString()}`;
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Browse</h1>
-            <p className="text-slate-500 font-medium">
-              {tab === "flats"
-                ? "Find your next flat near Nirma University"
-                : "Find a flatmate who's already looking"}
-            </p>
+
+        {/* Search bar */}
+        <div className="mb-6">
+          <AreaSearchInput />
+        </div>
+
+        {/* Tab row + view toggle */}
+        <div className="flex items-center justify-between mb-6 gap-4">
+          <div className="flex gap-1.5">
+            <Link href={buildLink({ tab: "flats" })}>
+              <button
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${
+                  tab === "flats"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "bg-white text-muted-foreground border border-border hover:bg-muted"
+                }`}
+              >
+                <Home className="h-4 w-4" />
+                Flats
+              </button>
+            </Link>
+            <Link href={buildLink({ tab: "flatmates" })}>
+              <button
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${
+                  tab === "flatmates"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "bg-white text-muted-foreground border border-border hover:bg-muted"
+                }`}
+              >
+                <Users className="h-4 w-4" />
+                FlatMates
+              </button>
+            </Link>
           </div>
-          <div className="flex items-center gap-3">
-            <AreaSearchInput />
+
+          <div className="flex items-center gap-2">
+            {/* Mobile filter */}
             <Sheet>
-              <SheetTrigger className="h-11 rounded-xl lg:hidden flex items-center gap-2 border border-slate-200 px-4 bg-white text-sm font-medium hover:bg-slate-100 transition-colors">
-                <Filter className="h-4 w-4" />
+              <SheetTrigger className="lg:hidden h-9 rounded-xl flex items-center gap-2 border border-border px-3 bg-white text-sm font-medium hover:bg-muted transition-colors">
+                <SlidersHorizontal className="h-4 w-4" />
                 Filters
               </SheetTrigger>
-              <SheetContent side="bottom" className="h-[80vh] rounded-t-[32px] border-none">
+              <SheetContent side="bottom" className="h-[80vh] rounded-t-2xl border-none">
                 <SheetHeader className="mb-6">
                   <SheetTitle>Filters</SheetTitle>
                 </SheetHeader>
                 <FilterContent />
               </SheetContent>
             </Sheet>
+
+            {/* View toggle */}
+            <div className="flex items-center bg-white border border-border rounded-xl overflow-hidden">
+              <Link href={buildLink({ view: "grid" })}>
+                <button
+                  className={`p-2 transition-colors ${view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+                  title="Grid view"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                </button>
+              </Link>
+              <Link href={buildLink({ view: "list" })}>
+                <button
+                  className={`p-2 transition-colors ${view === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+                  title="List view"
+                >
+                  <List className="h-4 w-4" />
+                </button>
+              </Link>
+            </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-8">
-          <Link href={tabLink("flats")}>
-            <button
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-sm transition-all ${
-                tab === "flats"
-                  ? "bg-slate-900 text-white shadow-lg"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <Home className="h-4 w-4" />
-              Flats
-            </button>
-          </Link>
-          <Link href={tabLink("flatmates")}>
-            <button
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-sm transition-all ${
-                tab === "flatmates"
-                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <Users className="h-4 w-4" />
-              FlateMates
-            </button>
-          </Link>
-        </div>
-
         <div className="grid lg:grid-cols-4 gap-8">
-          {/* Sidebar Filters (Desktop) */}
+          {/* Sidebar Filters — desktop */}
           <aside className="hidden lg:block space-y-8 h-fit sticky top-24">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+            <div className="bg-white p-5 rounded-xl border border-border shadow-sm">
               <FilterContent />
             </div>
           </aside>
@@ -124,41 +145,41 @@ export default async function ListingsPage({
           {/* Content */}
           <div className="lg:col-span-3">
             {hasError ? (
-              <div className="bg-white rounded-3xl border border-red-100 py-24 text-center px-6">
-                <div className="bg-red-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <X className="h-10 w-10 text-red-400" />
+              <div className="bg-white rounded-xl border border-red-100 py-24 text-center px-6">
+                <div className="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <X className="h-8 w-8 text-red-400" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">Connection Error</h3>
-                <p className="text-slate-500 max-w-xs mx-auto font-medium">
+                <h3 className="text-lg font-semibold text-foreground mb-1">Connection Error</h3>
+                <p className="text-muted-foreground max-w-xs mx-auto text-sm">
                   We couldn't connect to the database.
                 </p>
               </div>
             ) : tab === "flats" ? (
               listings.length > 0 ? (
-                <div className="grid md:grid-cols-2 gap-6">
-                  {listings.map((listing: any) => (
-                    <ListingCard key={listing.id} listing={listing} />
-                  ))}
-                </div>
+                view === "grid" ? (
+                  <div className="grid xl:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-5">
+                    {listings.map((listing: any) => (
+                      <ListingCard key={listing.id} listing={listing} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {listings.map((listing: any) => (
+                      <ListingCardRow key={listing.id} listing={listing} />
+                    ))}
+                  </div>
+                )
               ) : (
-                <EmptyState
-                  icon={<Home className="h-10 w-10 text-slate-300" />}
-                  title="No flat listings found"
-                  message="Try adjusting your filters, or check back later."
-                />
+                <EmptyState emoji="🏠" title="No flat listings found" message="Try adjusting your filters, or check back later." />
               )
             ) : flatmates.length > 0 ? (
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid xl:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-5">
                 {flatmates.map((profile: any) => (
                   <FlatmateCard key={profile.id} profile={profile} />
                 ))}
               </div>
             ) : (
-              <EmptyState
-                icon={<Users className="h-10 w-10 text-slate-300" />}
-                title="No flatmate seekers yet"
-                message="No one has set themselves as looking for a flat yet."
-              />
+              <EmptyState emoji="👥" title="No flatmate seekers yet" message="No one has set themselves as looking for a flat yet." />
             )}
           </div>
         </div>
@@ -167,22 +188,12 @@ export default async function ListingsPage({
   );
 }
 
-function EmptyState({
-  icon,
-  title,
-  message,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  message: string;
-}) {
+function EmptyState({ emoji, title, message }: { emoji: string; title: string; message: string }) {
   return (
-    <div className="bg-white rounded-3xl border border-dashed border-slate-200 py-24 text-center">
-      <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-        {icon}
-      </div>
-      <h3 className="text-xl font-bold text-slate-900 mb-2">{title}</h3>
-      <p className="text-slate-500 max-w-xs mx-auto font-medium">{message}</p>
+    <div className="bg-white rounded-xl border border-dashed border-border py-24 text-center px-6">
+      <p className="text-5xl mb-4">{emoji}</p>
+      <h3 className="text-lg font-semibold text-foreground mb-1">{title}</h3>
+      <p className="text-muted-foreground text-sm max-w-xs mx-auto">{message}</p>
     </div>
   );
 }
