@@ -44,7 +44,6 @@ export default function LoginPage() {
   const [otp, setOtp] = useState("");
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
-  const recaptchaWrapperRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
   // MFA state
@@ -145,11 +144,17 @@ export default function LoginPage() {
   };
 
   const initRecaptcha = () => {
-    if (!recaptchaVerifier.current && recaptchaWrapperRef.current) {
-      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaWrapperRef.current, {
-        size: "invisible",
-      });
+    // Always clear any previous verifier — stale tokens cause MALFORMED errors
+    if (recaptchaVerifier.current) {
+      try { recaptchaVerifier.current.clear(); } catch {/* ignore */}
+      recaptchaVerifier.current = null;
     }
+    // Use the always-mounted persistent container, not a ref inside conditional JSX
+    const container = document.getElementById("recaptcha-container");
+    if (!container) return;
+    recaptchaVerifier.current = new RecaptchaVerifier(auth, container, {
+      size: "invisible",
+    });
   };
 
   const handlePhoneSignOut = async (e: React.FormEvent) => {
@@ -424,7 +429,7 @@ export default function LoginPage() {
                       />
                     </div>
                   </div>
-                  <div ref={recaptchaWrapperRef} />
+                  
                   <Button type="submit" className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all shadow-lg shadow-blue-100" disabled={loading}>
                     {loading ? "Sending OTP..." : "Send Verification Code"}
                   </Button>

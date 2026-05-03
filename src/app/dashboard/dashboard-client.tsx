@@ -70,14 +70,17 @@ export default function DashboardClient({ initialProfile, initialListings, initi
   const [verifying, setVerifying] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<any>(null);
   const recaptchaVerifier = useRef<any>(null);
-  const recaptchaRef = useRef<HTMLDivElement>(null);
 
   const initRecaptcha = () => {
-    if (!recaptchaVerifier.current && recaptchaRef.current) {
-      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaRef.current, {
-        size: "invisible",
-      });
+    if (recaptchaVerifier.current) {
+      try { recaptchaVerifier.current.clear(); } catch {/* ignore */}
+      recaptchaVerifier.current = null;
     }
+    const container = document.getElementById("recaptcha-container");
+    if (!container) return;
+    recaptchaVerifier.current = new RecaptchaVerifier(auth, container, {
+      size: "invisible",
+    });
   };
 
   const handleSendOtp = async () => {
@@ -563,7 +566,7 @@ export default function DashboardClient({ initialProfile, initialListings, initi
             </TabsContent>
           </Tabs>
         </div>
-        <div ref={recaptchaRef} id="recaptcha-container" />
+        <div id="recaptcha-container" />
       </div>
     </ProtectedRoute>
   );
