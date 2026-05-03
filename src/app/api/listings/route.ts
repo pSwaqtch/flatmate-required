@@ -87,9 +87,9 @@ export async function POST(req: NextRequest) {
         user_id, type, title, description, location_area, location_landmark, 
         gender_preference, move_in_date, total_rent, rent_share_per_person,
         room_type, has_ac, furnishing, facilities, deposit, veg_only,
-        budget_min, budget_max, preferred_areas
+        budget_min, budget_max, preferred_areas, photos
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
       RETURNING *
     `;
 
@@ -112,7 +112,8 @@ export async function POST(req: NextRequest) {
       body.vegOnly || false,
       body.budgetMin || null,
       body.budgetMax || null,
-      body.preferredAreas || []
+      body.preferredAreas || [],
+      body.imageUrl ? [body.imageUrl] : []
     ]);
 
     return NextResponse.json(rows[0]);

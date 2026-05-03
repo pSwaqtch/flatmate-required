@@ -21,6 +21,7 @@ interface Listing {
   poster_name: string;
   poster_avatar: string;
   created_at: string;
+  photos: string[];
 }
 
 export function ListingCard({ listing }: { listing: Listing }) {
@@ -30,7 +31,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
     <Card className="group overflow-hidden border-slate-200 hover:shadow-xl transition-all duration-300 rounded-2xl bg-white flex flex-col h-full">
       <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
         <Image
-          src={`https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop`}
+          src={listing.photos?.[0] || `https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop`}
           alt={listing.title}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-110"

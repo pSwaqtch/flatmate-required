@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   User, List, Bookmark, Settings, 
   Save, Loader2, CheckCircle2, 
-  ShieldCheck, Phone, PlusCircle, Trash2, Edit 
+  ShieldCheck, Phone, PlusCircle, Trash2, Edit,
+  Coffee, Heart
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ListingCard } from "@/components/listing-card";
@@ -118,6 +119,10 @@ export default function DashboardPage() {
               <TabsTrigger value="bookmarks" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all hidden md:flex">
                 <Bookmark className="h-4 w-4 mr-2" />
                 Bookmarks
+              </TabsTrigger>
+              <TabsTrigger value="support" className="rounded-xl px-8 py-3 data-[state=active]:bg-blue-600 data-[state=active]:text-white font-bold transition-all">
+                <Coffee className="h-4 w-4 mr-2" />
+                Support
               </TabsTrigger>
             </TabsList>
 
@@ -284,6 +289,49 @@ export default function DashboardPage() {
                 <h3 className="text-xl font-bold text-slate-900">No bookmarks yet</h3>
                 <p className="text-slate-400">Save listings to view them later here.</p>
               </div>
+            </TabsContent>
+
+            <TabsContent value="support" className="animate-in zoom-in-95 duration-500">
+              <Card className="rounded-[32px] border-none shadow-sm overflow-hidden bg-white">
+                <div className="grid md:grid-cols-2">
+                  <div className="p-12 flex flex-col justify-center space-y-6">
+                    <div className="bg-blue-50 w-fit p-3 rounded-2xl">
+                      <Heart className="h-8 w-8 text-blue-600" />
+                    </div>
+                    <h2 className="text-3xl font-black text-slate-900 leading-tight">
+                      Support <br/> the Project
+                    </h2>
+                    <p className="text-slate-500 font-medium leading-relaxed">
+                      FlatMate Required is built by students, for students. If this platform helped you find a home, consider buying us a coffee! ☕
+                    </p>
+                    <div className="space-y-4 pt-4">
+                      <div className="flex items-center gap-3 text-slate-700 font-bold">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        100% Student-led project
+                      </div>
+                      <div className="flex items-center gap-3 text-slate-700 font-bold">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        Free forever for Nirma students
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-12 flex items-center justify-center">
+                    <div className="bg-white p-6 rounded-[32px] shadow-2xl shadow-blue-100 border border-slate-100 text-center">
+                      {/* Placeholder SVG QR Code */}
+                      <svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" className="mx-auto mb-6">
+                        <rect width="240" height="240" rx="24" fill="white"/>
+                        <path d="M40 40H80V80H40V40ZM160 40H200V80H160V40ZM40 160H80V200H40V160ZM60 60V180M180 60V80M60 180H80M160 180H200V200H160V180ZM120 40V200M40 120H200" stroke="#0F172A" strokeWidth="4" strokeLinecap="round"/>
+                        <rect x="55" y="55" width="10" height="10" fill="#2563EB"/>
+                        <rect x="175" y="55" width="10" height="10" fill="#2563EB"/>
+                        <rect x="55" y="175" width="10" height="10" fill="#2563EB"/>
+                        <rect x="115" y="115" width="10" height="10" fill="#2563EB"/>
+                      </svg>
+                      <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Scan with any UPI App</p>
+                      <p className="font-bold text-slate-900">support@nirmauni</p>
+                    </div>
+                  </div>
+                </div>
+              </Card>
             </TabsContent>
           </Tabs>
         </div>

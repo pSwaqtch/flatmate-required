@@ -12,7 +12,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Home, Search, Info, MapPin, IndianRupee, Sparkles, CheckCircle2 } from "lucide-react";
+import { Home, Search, Info, MapPin, IndianRupee, Sparkles, CheckCircle2, Camera, Upload, Trash2, Loader2 } from "lucide-react";
+import Image from "next/image";
 
 export default function CreateListingPage() {
   const { user } = useAuth();
@@ -35,11 +36,43 @@ export default function CreateListingPage() {
     vegOnly: false,
     budgetMin: "",
     budgetMax: "",
-    preferredAreas: ""
+    preferredAreas: "",
+    imageUrl: ""
   });
+  const [uploading, setUploading] = useState(false);
 
   const handleChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        const idToken = await user?.getIdToken();
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ image: reader.result })
+        });
+        const data = await res.json();
+        if (data.url) {
+          handleChange("imageUrl", data.url);
+        }
+      };
+    } catch (error) {
+      console.error("Upload error:", error);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -128,6 +161,73 @@ export default function CreateListingPage() {
                     <span className="text-sm text-slate-500">I'm looking for an apartment or an existing group</span>
                   </Label>
                 </RadioGroup>
+              </CardContent>
+            </Card>
+
+            {/* Media & Photos */}
+            <Card className="rounded-[32px] border-none shadow-sm overflow-hidden">
+              <CardHeader className="bg-white border-b border-slate-50 p-8">
+                <CardTitle className="text-xl flex items-center gap-2">
+                  <div className="bg-indigo-100 p-2 rounded-xl">
+                    <Camera className="h-5 w-5 text-indigo-600" />
+                  </div>
+                  Photos
+                </CardTitle>
+                <CardDescription>Upload at least one clear photo of the room or flat</CardDescription>
+              </CardHeader>
+              <CardContent className="p-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div 
+                    className={`relative border-2 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center gap-4 transition-all ${
+                      formData.imageUrl ? "border-blue-200 bg-blue-50/20" : "border-slate-200 hover:border-blue-400 hover:bg-slate-50"
+                    }`}
+                  >
+                    {uploading ? (
+                      <div className="flex flex-col items-center gap-2 text-blue-600">
+                        <Loader2 className="h-10 w-10 animate-spin" />
+                        <span className="font-bold text-sm">Uploading...</span>
+                      </div>
+                    ) : formData.imageUrl ? (
+                      <div className="relative w-full aspect-video rounded-2xl overflow-hidden">
+                        <Image src={formData.imageUrl} alt="Preview" fill className="object-cover" />
+                        <Button 
+                          variant="destructive" 
+                          size="icon" 
+                          className="absolute top-2 right-2 rounded-xl shadow-lg"
+                          type="button"
+                          onClick={() => handleChange("imageUrl", "")}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="bg-slate-100 p-4 rounded-2xl">
+                          <Upload className="h-8 w-8 text-slate-400" />
+                        </div>
+                        <div className="text-center">
+                          <p className="font-bold text-slate-900">Click to upload photo</p>
+                          <p className="text-sm text-slate-500">Max size 5MB (WebP, JPG, PNG)</p>
+                        </div>
+                        <Input 
+                          type="file" 
+                          accept="image/*" 
+                          onChange={handleImageUpload}
+                          className="absolute inset-0 opacity-0 cursor-pointer"
+                        />
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col justify-center space-y-4">
+                    <div className="flex items-start gap-3 p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
+                      <Sparkles className="h-5 w-5 text-indigo-600 mt-1 shrink-0" />
+                      <p className="text-xs text-indigo-900 font-medium leading-relaxed">
+                        Tip: Good photos increase response rates by up to 300%. Make sure the room is well-lit!
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
 

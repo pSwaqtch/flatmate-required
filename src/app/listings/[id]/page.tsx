@@ -87,7 +87,7 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
             {/* Image Gallery (Simplified) */}
             <div className="relative h-[400px] md:h-[500px] w-full bg-slate-200 rounded-[32px] overflow-hidden shadow-xl">
               <Image 
-                src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop" 
+                src={listing.photos?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop"} 
                 alt={listing.title}
                 fill
                 className="object-cover"
