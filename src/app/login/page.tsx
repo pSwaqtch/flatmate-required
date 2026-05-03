@@ -160,7 +160,10 @@ export default function LoginPage() {
         throw new Error("Only Nirma University emails are allowed.");
       }
       const idToken = await result.user.getIdToken();
-      await syncWithBackend(idToken, { fullName: result.user.displayName });
+      await syncWithBackend(idToken, { 
+        fullName: result.user.displayName,
+        avatarUrl: result.user.photoURL 
+      });
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message);

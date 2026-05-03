@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, Users, IndianRupee, Calendar, Wind, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { FormattedDate } from "@/components/formatted-date";
 
 interface Listing {
   id: string;
@@ -80,7 +81,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
             </div>
             <div>
               <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">Available From</p>
-              <p className="font-bold text-slate-900">{new Date(listing.move_in_date).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })}</p>
+              <p className="font-bold text-slate-900">
+                <FormattedDate date={listing.move_in_date} options={{ month: "short", year: "2-digit" }} />
+              </p>
             </div>
           </div>
         </div>
@@ -103,7 +106,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
                 {listing.poster_name}
                 <ShieldCheck className="h-3 w-3 text-blue-500" />
               </span>
-              <span className="text-[10px] text-slate-400">{new Date(listing.created_at).toLocaleDateString()}</span>
+              <span className="text-[10px] text-slate-400">
+                <FormattedDate date={listing.created_at} />
+              </span>
             </div>
           </div>
           

@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
     // Upsert user in Postgres database
     try {
       await db.query(
-        `INSERT INTO users (firebase_uid, full_name, email, email_verified, phone, phone_verified, gender, year_of_study, branch)
-         VALUES ($1, $2, $3, CASE WHEN $4 THEN now() ELSE null END, $5, $6, $7, $8, $9)
+        `INSERT INTO users (firebase_uid, full_name, email, email_verified, phone, phone_verified, gender, year_of_study, branch, avatar_url)
+         VALUES ($1, $2, $3, CASE WHEN $4 THEN now() ELSE null END, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (firebase_uid) DO UPDATE SET
            full_name = COALESCE(EXCLUDED.full_name, users.full_name),
            email = COALESCE(EXCLUDED.email, users.email),
@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
            gender = COALESCE(EXCLUDED.gender, users.gender),
            year_of_study = COALESCE(EXCLUDED.year_of_study, users.year_of_study),
            branch = COALESCE(EXCLUDED.branch, users.branch),
+           avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
            updated_at = now()
          RETURNING id`,
         [
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest) {
           profileData?.gender || null,
           profileData?.year ? parseInt(profileData.year) : null,
           profileData?.branch || null,
+          profileData?.avatarUrl || decodedToken.picture || null
         ]
       );
     } catch (dbError: any) {

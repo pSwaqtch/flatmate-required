@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { useAuth } from "@/components/auth-provider";
+import { auth } from "@/lib/firebase";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
+import Image from "next/image";
 import { 
   User, List, Bookmark, Settings, 
   Save, Loader2, CheckCircle2, 
@@ -18,6 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ListingCard } from "@/components/listing-card";
+import { PhoneVerificationDialog } from "@/components/phone-verification-dialog";
 import { useRouter } from "next/navigation";
 
 export default function DashboardPage() {
@@ -27,8 +31,92 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<any>(null);
   const [myListings, setMyListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+
+  const refreshSeedData = async () => {
+    if (!confirm("This will reset/populate sample data. Continue?")) return;
+    setSeeding(true);
+    try {
+      const res = await fetch("/api/seed", { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        alert("Data refreshed!");
+        window.location.reload();
+      } else {
+        alert("Error: " + data.error + "\n\nTip: Make sure your PostgreSQL database is running on localhost:5432");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to connect to backend. Check if your dev server and DB are running.");
+    } finally {
+      setSeeding(false);
+    }
+  };
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
+  
+  // Phone Verification States
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [confirmationResult, setConfirmationResult] = useState<any>(null);
+  const recaptchaVerifier = useRef<any>(null);
+  const recaptchaRef = useRef<HTMLDivElement>(null);
+
+  const initRecaptcha = () => {
+    if (!recaptchaVerifier.current && recaptchaRef.current) {
+      const { RecaptchaVerifier } = require("firebase/auth");
+      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaRef.current, {
+        size: "invisible",
+      });
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (!profile?.phone) return alert("Please enter a phone number");
+    setVerifying(true);
+    try {
+      initRecaptcha();
+      const { signInWithPhoneNumber } = require("firebase/auth");
+      const formattedPhone = profile.phone.startsWith("+") ? profile.phone : `+91${profile.phone}`;
+      const result = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
+      setConfirmationResult(result);
+      setShowOtpInput(true);
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otp || otp.length !== 6) return;
+    setVerifying(true);
+    try {
+      const result = await confirmationResult.confirm(otp);
+      const idToken = await firebaseUser?.getIdToken();
+      await fetch("/api/auth/verify-firebase-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          idToken, 
+          profileData: { 
+            phoneVerified: true, 
+            phone: result.user.phoneNumber 
+          } 
+        }),
+      });
+      setProfile({ ...profile, phone_verified: true, phone: result.user.phoneNumber });
+      setShowOtpInput(false);
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (err: any) {
+      alert("Invalid OTP");
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -130,8 +218,12 @@ export default function DashboardPage() {
               <form onSubmit={handleUpdateProfile} className="grid md:grid-cols-3 gap-8">
                 <div className="md:col-span-1 space-y-6">
                   <Card className="rounded-[32px] border-none shadow-sm bg-white p-8 text-center flex flex-col items-center">
-                    <div className="h-24 w-24 rounded-[32px] bg-blue-100 flex items-center justify-center text-3xl font-black text-blue-600 border-4 border-white shadow-xl mb-4">
-                      {profile?.full_name?.charAt(0) || firebaseUser?.email?.charAt(0).toUpperCase()}
+                    <div className="h-24 w-24 rounded-[32px] bg-blue-100 flex items-center justify-center text-3xl font-black text-blue-600 border-4 border-white shadow-xl mb-4 overflow-hidden relative">
+                      {profile?.avatar_url ? (
+                        <Image src={profile.avatar_url} alt={profile.full_name} fill className="object-cover" />
+                      ) : (
+                        profile?.full_name?.charAt(0) || firebaseUser?.email?.charAt(0).toUpperCase()
+                      )}
                     </div>
                     <h3 className="text-xl font-bold text-slate-900">{profile?.full_name || "New User"}</h3>
                     <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mt-1">Nirma University Student</p>
@@ -174,12 +266,54 @@ export default function DashboardPage() {
                             <Input 
                               value={profile?.phone || ""} 
                               onChange={(e) => setProfile({...profile, phone: e.target.value})}
+                              placeholder="94298 56124"
                               className="h-12 pl-10 rounded-xl"
                             />
+                            {!profile?.phone_verified && !showOtpInput && (
+                              <Button 
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleSendOtp}
+                                disabled={verifying}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 font-bold hover:bg-blue-50"
+                              >
+                                {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify"}
+                              </Button>
+                            )}
                             {profile?.phone_verified && (
                               <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-green-500" />
                             )}
                           </div>
+                          
+                          {showOtpInput && (
+                            <div className="mt-3 p-4 bg-blue-50 rounded-2xl border border-blue-100 space-y-3 animate-in slide-in-from-top-2 duration-300">
+                              <p className="text-xs font-bold text-blue-600 uppercase tracking-widest text-center">Enter 6-Digit OTP</p>
+                              <div className="flex justify-center">
+                                <InputOTP maxLength={6} value={otp} onChange={setOtp} onComplete={handleVerifyOtp}>
+                                  <InputOTPGroup>
+                                    <InputOTPSlot index={0} />
+                                    <InputOTPSlot index={1} />
+                                    <InputOTPSlot index={2} />
+                                  </InputOTPGroup>
+                                  <InputOTPSeparator />
+                                  <InputOTPGroup>
+                                    <InputOTPSlot index={3} />
+                                    <InputOTPSlot index={4} />
+                                    <InputOTPSlot index={5} />
+                                  </InputOTPGroup>
+                                </InputOTP>
+                              </div>
+                              <Button 
+                                type="button"
+                                onClick={handleVerifyOtp} 
+                                disabled={verifying || otp.length !== 6}
+                                className="w-full bg-blue-600 rounded-xl font-bold"
+                              >
+                                {verifying ? "Verifying..." : "Confirm Code"}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -246,10 +380,22 @@ export default function DashboardPage() {
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-bold text-slate-900">Your Listings</h2>
-                  <Button onClick={() => router.push("/listings/new")} className="bg-blue-600 rounded-xl font-bold gap-2">
-                    <PlusCircle className="h-4 w-4" />
-                    New Listing
-                  </Button>
+                  <div className="flex flex-wrap gap-3">
+                    {process.env.NODE_ENV === "development" && (
+                      <Button 
+                        variant="outline" 
+                        onClick={refreshSeedData} 
+                        disabled={seeding}
+                        className="rounded-2xl border-blue-200 text-blue-600 hover:bg-blue-50 font-bold"
+                      >
+                        {seeding ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <PlusCircle className="h-4 w-4 mr-2" />}
+                        Seed Data
+                      </Button>
+                    )}
+                    <Button onClick={() => router.push("/listings/new")} className="bg-blue-600 hover:bg-blue-700 text-white rounded-2xl px-6 font-bold shadow-xl shadow-blue-200 transition-all hover:scale-[1.02] flex items-center gap-2">
+                      <PlusCircle className="h-5 w-5" /> Post New Listing
+                    </Button>
+                  </div>
                 </div>
 
                 {myListings.length > 0 ? (
@@ -335,6 +481,7 @@ export default function DashboardPage() {
             </TabsContent>
           </Tabs>
         </div>
+        <div ref={recaptchaRef} id="recaptcha-container" />
       </div>
     </ProtectedRoute>
   );

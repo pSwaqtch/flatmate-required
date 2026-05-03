@@ -30,8 +30,11 @@ export default function ListingsPage() {
     ac: false
   });
 
+  const [hasError, setHasError] = useState(false);
+
   const fetchListings = async () => {
     setLoading(true);
+    setHasError(false);
     try {
       const queryParams = new URLSearchParams();
       if (filters.type) queryParams.append("type", filters.type);
@@ -41,10 +44,12 @@ export default function ListingsPage() {
       if (filters.ac) queryParams.append("ac", "true");
 
       const response = await fetch(`/api/listings?${queryParams.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch");
       const data = await response.json();
       setListings(data);
     } catch (error) {
       console.error("Error fetching listings:", error);
+      setHasError(true);
     } finally {
       setLoading(false);
     }
@@ -131,6 +136,27 @@ export default function ListingsPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : hasError ? (
+              <div className="bg-white rounded-3xl border border-red-100 py-24 text-center px-6">
+                <div className="bg-red-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <X className="h-10 w-10 text-red-400" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-2">Connection Error</h3>
+                <p className="text-slate-500 max-w-xs mx-auto mb-4 font-medium">
+                  We couldn't connect to the database. 
+                </p>
+                <div className="bg-slate-50 p-4 rounded-2xl max-w-md mx-auto text-left mb-8">
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Troubleshooting Tips:</p>
+                  <ul className="text-sm text-slate-600 space-y-1 font-medium list-disc pl-4">
+                    <li>Check if your local PostgreSQL server is running</li>
+                    <li>Verify DATABASE_URL in .env.local</li>
+                    <li>Make sure the port 5432 is accessible</li>
+                  </ul>
+                </div>
+                <Button onClick={fetchListings} className="rounded-xl bg-blue-600">
+                  Try Again
+                </Button>
               </div>
             ) : listings.length > 0 ? (
               <div className="grid md:grid-cols-2 gap-6">

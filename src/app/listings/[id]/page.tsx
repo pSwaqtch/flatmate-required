@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FormattedDate } from "@/components/formatted-date";
 import { 
   MapPin, IndianRupee, Calendar, Wind, Users, 
   ShieldCheck, Phone, MessageSquare, Share2, 
@@ -57,7 +58,17 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  if (!listing) return <div className="text-center py-24 font-bold">Listing not found</div>;
+  if (!listing) {
+    return (
+      <div className="text-center py-24 space-y-4">
+        <h2 className="text-2xl font-bold text-slate-900">Listing not found</h2>
+        <p className="text-slate-500">The listing you are looking for may have been removed or is no longer active.</p>
+        <Button onClick={() => router.push("/listings")} variant="outline" className="rounded-xl">
+          Back to Listings
+        </Button>
+      </div>
+    );
+  }
 
   const posterPhone = listing.poster_phone || listing.broker_phone_visible;
 
@@ -129,7 +140,9 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
                 </div>
                 <div className="space-y-1 border-l border-slate-200 pl-6">
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Move-in Date</p>
-                  <p className="text-xl font-bold text-slate-900">{new Date(listing.move_in_date).toLocaleDateString()}</p>
+                  <p className="text-xl font-bold text-slate-900">
+                    <FormattedDate date={listing.move_in_date} />
+                  </p>
                 </div>
               </div>
             </div>

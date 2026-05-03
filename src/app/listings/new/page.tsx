@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { useAuth } from "@/components/auth-provider";
 import { useRouter } from "next/navigation";
@@ -40,6 +40,7 @@ export default function CreateListingPage() {
     imageUrl: ""
   });
   const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -77,6 +78,14 @@ export default function CreateListingPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Basic Validation
+    if (!formData.title.trim()) return alert("Title is required");
+    if (!formData.locationArea.trim()) return alert("Location is required");
+    if (formData.type === "has_flat" && !formData.rentSharePerPerson && !formData.totalRent) {
+      return alert("Please provide rent details");
+    }
+
     setLoading(true);
     try {
       const idToken = await user?.getIdToken();
@@ -211,10 +220,19 @@ export default function CreateListingPage() {
                         </div>
                         <Input 
                           type="file" 
+                          ref={fileInputRef}
                           accept="image/*" 
                           onChange={handleImageUpload}
-                          className="absolute inset-0 opacity-0 cursor-pointer"
+                          className="hidden"
                         />
+                        <Button 
+                          type="button" 
+                          variant="secondary" 
+                          className="rounded-xl font-bold"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          Select Image
+                        </Button>
                       </>
                     )}
                   </div>

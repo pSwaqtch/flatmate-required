@@ -55,8 +55,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(sanitizedRows);
   } catch (error: any) {
-    console.error("GET listings error:", error);
-    return NextResponse.json({ error: "Failed to fetch listings" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch listings", details: JSON.stringify(error) }, { status: 500 });
   }
 }
 
