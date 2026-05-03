@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { useAuth } from "@/components/auth-provider";
 import { auth } from "@/lib/firebase";
+import { RecaptchaVerifier, linkWithPhoneNumber } from "firebase/auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,13 +24,15 @@ import { Badge } from "@/components/ui/badge";
 import { ListingCard } from "@/components/listing-card";
 import { PhoneVerificationDialog } from "@/components/phone-verification-dialog";
 import { useRouter } from "next/navigation";
+import { UserProfile, Listing } from "@/types";
 
 export default function DashboardPage() {
   const { user: firebaseUser } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("profile");
-  const [profile, setProfile] = useState<any>(null);
-  const [myListings, setMyListings] = useState([]);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [myListings, setMyListings] = useState<Listing[]>([]);
+  const [myBookmarks, setMyBookmarks] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -66,7 +69,6 @@ export default function DashboardPage() {
 
   const initRecaptcha = () => {
     if (!recaptchaVerifier.current && recaptchaRef.current) {
-      const { RecaptchaVerifier } = require("firebase/auth");
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaRef.current, {
         size: "invisible",
       });
@@ -78,13 +80,17 @@ export default function DashboardPage() {
     setVerifying(true);
     try {
       initRecaptcha();
-      const { signInWithPhoneNumber } = require("firebase/auth");
       const formattedPhone = profile.phone.startsWith("+") ? profile.phone : `+91${profile.phone}`;
-      const result = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
+      if (!auth.currentUser) throw new Error("User not authenticated.");
+      const result = await linkWithPhoneNumber(auth.currentUser, formattedPhone, recaptchaVerifier.current);
       setConfirmationResult(result);
       setShowOtpInput(true);
     } catch (err: any) {
       alert("Error: " + err.message);
+      if (recaptchaVerifier.current) {
+        recaptchaVerifier.current.clear();
+        recaptchaVerifier.current = null;
+      }
     } finally {
       setVerifying(false);
     }
@@ -107,7 +113,7 @@ export default function DashboardPage() {
           } 
         }),
       });
-      setProfile({ ...profile, phone_verified: true, phone: result.user.phoneNumber });
+      setProfile(prev => prev ? { ...prev, phone_verified: true, phone: result.user.phoneNumber || prev.phone } : null);
       setShowOtpInput(false);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -127,16 +133,42 @@ export default function DashboardPage() {
       // Fetch Profile
       const profileRes = await fetch("/api/profile/me", { headers });
       const profileData = await profileRes.json();
-      setProfile(profileData);
+      setProfile(profileData.error ? null : profileData);
 
       // Fetch My Listings
       const listingsRes = await fetch("/api/profile/listings", { headers });
       const listingsData = await listingsRes.json();
-      setMyListings(listingsData);
+      // Filter out soft-deleted listings
+      setMyListings(Array.isArray(listingsData) ? listingsData.filter(l => l.is_active) : []);
+
+      // Fetch Bookmarks
+      const bookmarksRes = await fetch("/api/bookmarks", { headers });
+      const bookmarksData = await bookmarksRes.json();
+      setMyBookmarks(Array.isArray(bookmarksData) ? bookmarksData : []);
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteListing = async (listingId: string) => {
+    if (!confirm("Are you sure you want to delete this listing?")) return;
+    try {
+      const idToken = await firebaseUser?.getIdToken();
+      const res = await fetch(`/api/listings/${listingId}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${idToken}` }
+      });
+      if (res.ok) {
+        setMyListings(prev => prev.filter((l: any) => l.id !== listingId));
+      } else {
+        const error = await res.json();
+        alert("Failed to delete: " + (error.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting listing");
     }
   };
 
@@ -158,12 +190,19 @@ export default function DashboardPage() {
         },
         body: JSON.stringify(profile)
       });
-      if (response.ok) {
-        setSuccess(true);
-        setTimeout(() => setSuccess(false), 3000);
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to update profile");
       }
-    } catch (error) {
-      console.error("Update profile error:", error);
+      
+      const updatedProfile = await response.json();
+      setProfile(updatedProfile);
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (error: any) {
+      console.error("Save profile error:", error);
+      alert("Error saving profile: " + error.message);
     } finally {
       setSaving(false);
     }
@@ -186,12 +225,21 @@ export default function DashboardPage() {
               <h1 className="text-4xl font-black text-slate-900 tracking-tight">Dashboard</h1>
               <p className="text-slate-500 font-medium">Manage your listings, profile and bookmarks</p>
             </div>
-            {!profile?.phone_verified && (
-              <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center gap-3">
-                <ShieldCheck className="h-5 w-5 text-amber-600" />
-                <p className="text-sm text-amber-800 font-bold">Verify your phone to start listing</p>
-              </div>
-            )}
+            <div className="flex items-center gap-4">
+              {!profile?.phone_verified && (
+                <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 text-amber-600" />
+                  <p className="text-sm text-amber-800 font-bold">Verify your phone to start listing</p>
+                </div>
+              )}
+              <Button 
+                variant="outline" 
+                onClick={() => auth.signOut()} 
+                className="rounded-2xl border-slate-200 text-slate-600 font-bold hover:bg-slate-100 h-12 px-6"
+              >
+                Sign Out
+              </Button>
+            </div>
           </div>
 
           <Tabs defaultValue="profile" onValueChange={setActiveTab} className="space-y-8">
@@ -255,7 +303,7 @@ export default function DashboardPage() {
                           <Label>Full Name</Label>
                           <Input 
                             value={profile?.full_name || ""} 
-                            onChange={(e) => setProfile({...profile, full_name: e.target.value})}
+                            onChange={(e) => setProfile(prev => prev ? {...prev, full_name: e.target.value} : null)}
                             className="h-12 rounded-xl"
                           />
                         </div>
@@ -265,7 +313,7 @@ export default function DashboardPage() {
                             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                             <Input 
                               value={profile?.phone || ""} 
-                              onChange={(e) => setProfile({...profile, phone: e.target.value})}
+                              onChange={(e) => setProfile(prev => prev ? {...prev, phone: e.target.value} : null)}
                               placeholder="94298 56124"
                               className="h-12 pl-10 rounded-xl"
                             />
@@ -320,7 +368,7 @@ export default function DashboardPage() {
                       <div className="grid md:grid-cols-3 gap-6">
                         <div className="space-y-2">
                           <Label>Gender</Label>
-                          <Select value={profile?.gender || ""} onValueChange={(val) => setProfile({...profile, gender: val})}>
+                          <Select value={profile?.gender || ""} onValueChange={(val) => setProfile(prev => prev ? {...prev, gender: val as "male" | "female" | "other"} : null)}>
                             <SelectTrigger className="h-12 rounded-xl">
                               <SelectValue placeholder="Select" />
                             </SelectTrigger>
@@ -333,7 +381,7 @@ export default function DashboardPage() {
                         </div>
                         <div className="space-y-2">
                           <Label>Year of Study</Label>
-                          <Select value={String(profile?.year_of_study || "")} onValueChange={(val) => val && setProfile({...profile, year_of_study: parseInt(val)})}>
+                          <Select value={String(profile?.year_of_study || "")} onValueChange={(val) => val && setProfile(prev => prev ? {...prev, year_of_study: parseInt(val)} : null)}>
                             <SelectTrigger className="h-12 rounded-xl">
                               <SelectValue placeholder="Year" />
                             </SelectTrigger>
@@ -346,7 +394,7 @@ export default function DashboardPage() {
                         </div>
                         <div className="space-y-2">
                           <Label>Branch</Label>
-                          <Input value={profile?.branch || ""} onChange={(e) => setProfile({...profile, branch: e.target.value})} className="h-12 rounded-xl" />
+                          <Input value={profile?.branch || ""} onChange={(e) => setProfile(prev => prev ? {...prev, branch: e.target.value} : null)} className="h-12 rounded-xl" />
                         </div>
                       </div>
 
@@ -355,7 +403,7 @@ export default function DashboardPage() {
                         <Textarea 
                           className="min-h-[120px] rounded-2xl p-4 resize-none"
                           value={profile?.bio || ""}
-                          onChange={(e) => setProfile({...profile, bio: e.target.value})}
+                          onChange={(e) => setProfile(prev => prev ? {...prev, bio: e.target.value} : null)}
                         />
                       </div>
 
@@ -403,11 +451,21 @@ export default function DashboardPage() {
                     {myListings.map((listing: any) => (
                       <div key={listing.id} className="relative group">
                         <ListingCard listing={listing} />
-                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button size="icon" variant="secondary" className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-blue-600">
+                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                          <Button 
+                            size="icon" 
+                            variant="secondary" 
+                            onClick={(e) => { e.preventDefault(); router.push(`/listings/${listing.id}/edit`); }}
+                            className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-blue-600 hover:bg-white"
+                          >
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button size="icon" variant="secondary" className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-red-600">
+                          <Button 
+                            size="icon" 
+                            variant="secondary" 
+                            onClick={(e) => { e.preventDefault(); handleDeleteListing(listing.id); }}
+                            className="h-8 w-8 rounded-lg bg-white/90 shadow-sm text-red-600 hover:bg-white"
+                          >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -429,11 +487,32 @@ export default function DashboardPage() {
               </div>
             </TabsContent>
 
-            <TabsContent value="bookmarks">
-              <div className="bg-white rounded-[32px] border-2 border-dashed border-slate-100 py-20 text-center">
-                <Bookmark className="h-10 w-10 text-slate-200 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-slate-900">No bookmarks yet</h3>
-                <p className="text-slate-400">Save listings to view them later here.</p>
+            <TabsContent value="bookmarks" className="animate-in slide-in-from-bottom-4 duration-500">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-bold text-slate-900">Your Bookmarks</h2>
+                </div>
+
+                {myBookmarks.length > 0 ? (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {myBookmarks.map((listing: any) => (
+                      <div key={`bookmark-${listing.id}`} className="relative group">
+                        <ListingCard listing={listing} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-[32px] border-2 border-dashed border-slate-100 py-20 text-center">
+                    <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <Bookmark className="h-10 w-10 text-slate-200" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">No bookmarks yet</h3>
+                    <p className="text-slate-400 mb-8 max-w-xs mx-auto">Save listings to view them later here.</p>
+                    <Button onClick={() => router.push("/listings")} className="bg-blue-600 rounded-xl font-bold h-12 px-8">
+                      Browse Listings
+                    </Button>
+                  </div>
+                )}
               </div>
             </TabsContent>
 

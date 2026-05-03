@@ -27,16 +27,12 @@ export default function CreateListingPage() {
     locationLandmark: "",
     genderPreference: "any",
     moveInDate: "",
-    totalRent: "",
     rentSharePerPerson: "",
     roomType: "private",
     hasAc: false,
     furnishing: "semi_furnished",
     deposit: "",
     vegOnly: false,
-    budgetMin: "",
-    budgetMax: "",
-    preferredAreas: "",
     imageUrl: ""
   });
   const [uploading, setUploading] = useState(false);
@@ -82,7 +78,7 @@ export default function CreateListingPage() {
     // Basic Validation
     if (!formData.title.trim()) return alert("Title is required");
     if (!formData.locationArea.trim()) return alert("Location is required");
-    if (formData.type === "has_flat" && !formData.rentSharePerPerson && !formData.totalRent) {
+    if (!formData.rentSharePerPerson) {
       return alert("Please provide rent details");
     }
 
@@ -95,10 +91,7 @@ export default function CreateListingPage() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${idToken}`
         },
-        body: JSON.stringify({
-          ...formData,
-          preferredAreas: formData.preferredAreas.split(",").map(a => a.trim()).filter(a => a)
-        })
+        body: JSON.stringify(formData)
       });
 
       if (response.ok) {
@@ -130,49 +123,6 @@ export default function CreateListingPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Step 1: Listing Type */}
-            <Card className="rounded-[32px] border-none shadow-sm overflow-hidden">
-              <CardHeader className="bg-white border-b border-slate-50 p-8">
-                <CardTitle className="text-xl flex items-center gap-2">
-                  <div className="bg-blue-100 p-2 rounded-xl">
-                    <Info className="h-5 w-5 text-blue-600" />
-                  </div>
-                  What are you listing?
-                </CardTitle>
-                <CardDescription>Select the category that best describes your requirement</CardDescription>
-              </CardHeader>
-              <CardContent className="p-8">
-                <RadioGroup 
-                  defaultValue={formData.type} 
-                  onValueChange={(val) => handleChange("type", val)}
-                  className="grid grid-cols-1 md:grid-cols-2 gap-4"
-                >
-                  <Label
-                    htmlFor="has_flat"
-                    className={`flex flex-col items-start gap-2 p-6 rounded-2xl border-2 cursor-pointer transition-all ${
-                      formData.type === "has_flat" ? "border-blue-600 bg-blue-50/50" : "border-slate-100 hover:border-slate-200"
-                    }`}
-                  >
-                    <RadioGroupItem value="has_flat" id="has_flat" className="sr-only" />
-                    <Home className={`h-6 w-6 ${formData.type === "has_flat" ? "text-blue-600" : "text-slate-400"}`} />
-                    <span className="font-bold text-lg">I have a flat</span>
-                    <span className="text-sm text-slate-500">I have an apartment and I'm looking for flatmates</span>
-                  </Label>
-                  <Label
-                    htmlFor="looking_for_flat"
-                    className={`flex flex-col items-start gap-2 p-6 rounded-2xl border-2 cursor-pointer transition-all ${
-                      formData.type === "looking_for_flat" ? "border-blue-600 bg-blue-50/50" : "border-slate-100 hover:border-slate-200"
-                    }`}
-                  >
-                    <RadioGroupItem value="looking_for_flat" id="looking_for_flat" className="sr-only" />
-                    <Search className={`h-6 w-6 ${formData.type === "looking_for_flat" ? "text-blue-600" : "text-slate-400"}`} />
-                    <span className="font-bold text-lg">I'm looking for a flat</span>
-                    <span className="text-sm text-slate-500">I'm looking for an apartment or an existing group</span>
-                  </Label>
-                </RadioGroup>
-              </CardContent>
-            </Card>
-
             {/* Media & Photos */}
             <Card className="rounded-[32px] border-none shadow-sm overflow-hidden">
               <CardHeader className="bg-white border-b border-slate-50 p-8">
@@ -323,7 +273,6 @@ export default function CreateListingPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-8 space-y-8">
-                {formData.type === "has_flat" ? (
                   <div className="grid md:grid-cols-3 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="rentShare">Rent per Person</Label>
@@ -358,18 +307,6 @@ export default function CreateListingPage() {
                       />
                     </div>
                   </div>
-                ) : (
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="budgetMin">Min Budget</Label>
-                      <Input id="budgetMin" type="number" placeholder="e.g. 5000" value={formData.budgetMin} onChange={(e) => handleChange("budgetMin", e.target.value)} className="h-12 rounded-xl" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="budgetMax">Max Budget</Label>
-                      <Input id="budgetMax" type="number" placeholder="e.g. 10000" value={formData.budgetMax} onChange={(e) => handleChange("budgetMax", e.target.value)} className="h-12 rounded-xl" />
-                    </div>
-                  </div>
-                )}
 
                 <div className="grid md:grid-cols-2 gap-10">
                   <div className="space-y-4">

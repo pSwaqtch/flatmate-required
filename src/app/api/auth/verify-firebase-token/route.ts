@@ -1,5 +1,6 @@
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { db } from "@/lib/db";
+import { UserService } from "@/services/user.service";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -31,39 +32,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    console.log("Upserting user:", {
+      uid: decodedToken.uid,
+      email: decodedToken.email,
+      name: profileData?.fullName || decodedToken.name,
+      avatar: profileData?.avatarUrl || decodedToken.picture
+    });
+
     // Upsert user in Postgres database
     try {
-      await db.query(
-        `INSERT INTO users (firebase_uid, full_name, email, email_verified, phone, phone_verified, gender, year_of_study, branch, avatar_url)
-         VALUES ($1, $2, $3, CASE WHEN $4 THEN now() ELSE null END, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (firebase_uid) DO UPDATE SET
-           full_name = COALESCE(EXCLUDED.full_name, users.full_name),
-           email = COALESCE(EXCLUDED.email, users.email),
-           email_verified = COALESCE(EXCLUDED.email_verified, users.email_verified),
-           phone = COALESCE(EXCLUDED.phone, users.phone),
-           phone_verified = COALESCE(EXCLUDED.phone_verified, users.phone_verified),
-           gender = COALESCE(EXCLUDED.gender, users.gender),
-           year_of_study = COALESCE(EXCLUDED.year_of_study, users.year_of_study),
-           branch = COALESCE(EXCLUDED.branch, users.branch),
-           avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
-           updated_at = now()
-         RETURNING id`,
-        [
-          decodedToken.uid,
-          profileData?.fullName || decodedToken.name || decodedToken.email?.split("@")[0] || "User",
-          decodedToken.email || null,
-          decodedToken.email_verified || false,
-          phoneNumber,
-          isPhoneAuth || !!profileData?.phoneVerified,
-          profileData?.gender || null,
-          profileData?.year ? parseInt(profileData.year) : null,
-          profileData?.branch || null,
-          profileData?.avatarUrl || decodedToken.picture || null
-        ]
-      );
+      const userPayload = {
+        firebase_uid: decodedToken.uid,
+        email: decodedToken.email || "",
+        full_name: profileData?.fullName || decodedToken.name || "Nirma Student",
+        avatar_url: profileData?.avatarUrl || decodedToken.picture || undefined,
+        phone: phoneNumber || undefined,
+        phone_verified: isPhoneAuth || !!profileData?.phoneVerified,
+        gender: profileData?.gender || undefined,
+        year_of_study: profileData?.year ? parseInt(profileData.year) : undefined,
+        branch: profileData?.branch || undefined
+      };
+      
+      const result = await UserService.createOrUpdate(userPayload);
+      console.log("Upsert result:", result);
     } catch (dbError: any) {
-      console.warn("Database upsert skipped or failed:", dbError.message);
-      // We don't fail the login if the DB is not ready yet, but we log it.
+      console.error("Database upsert failed:", dbError.message);
     }
 
     return NextResponse.json({ 

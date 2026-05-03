@@ -1,26 +1,37 @@
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { db } from "@/lib/db";
+import { UserService } from "@/services/user.service";
 
 export async function getAuthUser(req: Request) {
   const bearer = req.headers.get("authorization");
   const idToken = bearer?.startsWith("Bearer ") ? bearer.slice(7) : null;
+  console.log("Auth Helper: Checking header", bearer?.slice(0, 20) + "...");
   
   if (!idToken || !firebaseAdminAuth) {
+    console.log("Auth Helper: No token or firebase admin not init");
     return null;
   }
 
   try {
     const decodedToken = await firebaseAdminAuth.verifyIdToken(idToken);
-    if (!decodedToken.email?.endsWith("@nirmauni.ac.in")) {
+    console.log("Auth Helper: Decoded Token UID", decodedToken.uid);
+    console.log("Auth Helper: Decoded Token Email", decodedToken.email);
+    console.log("Auth Helper: Decoded Token Provider", decodedToken.firebase?.sign_in_provider);
+
+    const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
+    
+    if (!isPhoneAuth && !decodedToken.email?.endsWith("@nirmauni.ac.in")) {
+      console.log("Auth failed: Not a phone auth and not a Nirma email", decodedToken.email);
       return null;
     }
 
-    const { rows } = await db.query(
-      "SELECT * FROM users WHERE firebase_uid = $1",
-      [decodedToken.uid]
-    );
+    const user = await UserService.getByFirebaseUid(decodedToken.uid);
 
-    return rows.length > 0 ? rows[0] : null;
+    if (!user) {
+      console.log("Auth failed: User not found in database for UID", decodedToken.uid);
+    }
+
+    return user;
   } catch (error) {
     console.error("Auth helper error:", error);
     return null;

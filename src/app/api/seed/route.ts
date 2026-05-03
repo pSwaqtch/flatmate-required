@@ -37,7 +37,7 @@ export async function POST() {
     let listingsCount = 0;
     for (let i = 0; i < 20; i++) {
       const userId = users[i % users.length];
-      const type = i % 3 === 0 ? 'looking_for_flat' : 'has_flat';
+      const type = 'has_flat';
       const area = areas[i % areas.length];
       const landmark = landmarks[i % landmarks.length];
       const rent = 5000 + (Math.random() * 10000);
@@ -56,12 +56,12 @@ export async function POST() {
       `, [
         userId, 
         type, 
-        `${type === 'has_flat' ? 'Room in' : 'Need flat in'} ${area} - ${landmark}`,
+        `Room in ${area} - ${landmark}`,
         `This is a sample listing for testing purposes. Fully verified Nirma student. Listing #${i+1}`,
         area,
         landmark,
         genderPref,
-        type === 'has_flat' ? rent * 2 : null,
+        rent * 2,
         rent,
         i % 2 === 0 ? 'private' : 'shared',
         hasAc,

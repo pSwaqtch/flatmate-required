@@ -29,24 +29,6 @@ export function FilterContent({ filters, setFilters, clearFilters }: FilterProps
 
       <div className="space-y-6">
         <div className="space-y-3">
-          <Label className="text-sm font-bold text-slate-700">Listing Type</Label>
-          <div className="flex flex-col gap-2">
-            {["has_flat", "looking_for_flat", "broker_lead"].map((type) => (
-              <div key={type} className="flex items-center space-x-2">
-                <Checkbox 
-                  id={type} 
-                  checked={filters.type === type}
-                  onCheckedChange={() => setFilters({...filters, type: filters.type === type ? "" : type})}
-                />
-                <Label htmlFor={type} className="text-sm font-medium text-slate-600 capitalize cursor-pointer">
-                  {type.replace(/_/g, " ")}
-                </Label>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-3">
           <Label className="text-sm font-bold text-slate-700">Gender Preference</Label>
           <div className="grid grid-cols-3 gap-2">
             {["male", "female", "any"].map((g) => (

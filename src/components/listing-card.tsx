@@ -11,7 +11,7 @@ import { FormattedDate } from "@/components/formatted-date";
 
 interface Listing {
   id: string;
-  type: "has_flat" | "looking_for_flat" | "broker_lead";
+  type: string;
   title: string;
   location_area: string;
   total_rent: number;
@@ -26,8 +26,6 @@ interface Listing {
 }
 
 export function ListingCard({ listing }: { listing: Listing }) {
-  const isLooking = listing.type === "looking_for_flat";
-
   return (
     <Card className="group overflow-hidden border-slate-200 hover:shadow-xl transition-all duration-300 rounded-2xl bg-white flex flex-col h-full">
       <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
@@ -38,9 +36,6 @@ export function ListingCard({ listing }: { listing: Listing }) {
           className="object-cover transition-transform duration-500 group-hover:scale-110"
         />
         <div className="absolute top-3 left-3 flex flex-col gap-2">
-          <Badge className={`${isLooking ? "bg-purple-600" : "bg-blue-600"} text-white border-none shadow-md`}>
-            {isLooking ? "Looking for Flat" : "Has Flat"}
-          </Badge>
           {listing.has_ac && (
             <Badge variant="secondary" className="bg-white/90 backdrop-blur-sm text-blue-700 border-none shadow-sm gap-1">
               <Wind className="h-3 w-3" /> AC
@@ -94,16 +89,16 @@ export function ListingCard({ listing }: { listing: Listing }) {
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-full bg-slate-200 overflow-hidden relative border border-white shadow-sm">
               {listing.poster_avatar ? (
-                <Image src={listing.poster_avatar} alt={listing.poster_name} fill className="object-cover" />
+                <Image src={listing.poster_avatar} alt={listing.poster_name || "User"} fill className="object-cover" />
               ) : (
                 <div className="h-full w-full flex items-center justify-center bg-blue-100 text-blue-600 text-xs font-bold">
-                  {listing.poster_name.charAt(0)}
+                  {(listing.poster_name || "U").charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-bold text-slate-800 flex items-center gap-1">
-                {listing.poster_name}
+                {listing.poster_name || "Anonymous User"}
                 <ShieldCheck className="h-3 w-3 text-blue-500" />
               </span>
               <span className="text-[10px] text-slate-400">

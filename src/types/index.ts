@@ -1,0 +1,46 @@
+export interface UserProfile {
+  id: string;
+  firebase_uid: string;
+  email: string;
+  full_name: string;
+  avatar_url?: string;
+  phone?: string;
+  phone_verified: boolean;
+  gender?: "male" | "female" | "other";
+  year_of_study?: number;
+  branch?: string;
+  bio?: string;
+  created_at: string;
+}
+
+export interface Listing {
+  id: string;
+  user_id: string;
+  type: "has_flat";
+  title: string;
+  description: string;
+  location_area: string;
+  location_landmark?: string;
+  total_rent?: number;
+  rent_share_per_person?: number;
+  deposit?: number;
+  broker_phone?: string;
+  gender_preference: "male" | "female" | "any";
+  room_type: "private" | "shared" | "entire_flat";
+  furnishing: "furnished" | "semi_furnished" | "unfurnished";
+  has_ac: boolean;
+  veg_only: boolean;
+  move_in_date?: string;
+  photos: string[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  
+  // Joined fields
+  poster_name?: string;
+  poster_avatar?: string;
+  poster_gender?: string;
+  poster_phone?: string;
+  broker_phone_visible?: string;
+  is_bookmarked?: boolean;
+}

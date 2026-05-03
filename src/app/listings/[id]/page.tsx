@@ -10,7 +10,7 @@ import { FormattedDate } from "@/components/formatted-date";
 import { 
   MapPin, IndianRupee, Calendar, Wind, Users, 
   ShieldCheck, Phone, MessageSquare, Share2, 
-  Heart, ArrowLeft, Building2, CheckCircle2, X
+  Heart, ArrowLeft, Building2, CheckCircle2, X, Bookmark
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +20,8 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
   const { user } = useAuth();
   const [listing, setListing] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [bookmarking, setBookmarking] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
         const response = await fetch(`/api/listings/${id}`, { headers });
         const data = await response.json();
         setListing(data);
+        setIsBookmarked(data.is_bookmarked || false);
       } catch (error) {
         console.error("Error fetching detail:", error);
       } finally {
@@ -72,6 +75,52 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
 
   const posterPhone = listing.poster_phone || listing.broker_phone_visible;
 
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: listing.title,
+          text: `Check out this listing on FlatMate: ${listing.title}`,
+          url: window.location.href,
+        });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        alert("Link copied to clipboard!");
+      }
+    } catch (error) {
+      console.error("Error sharing", error);
+    }
+  };
+
+  const handleBookmark = async () => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    setBookmarking(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/bookmarks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ listingId: listing.id })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setIsBookmarked(data.isBookmarked);
+      } else {
+        alert("Failed to bookmark listing");
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setBookmarking(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       {/* Header / Nav */}
@@ -81,11 +130,11 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
             <ArrowLeft className="h-4 w-4" /> Back to Search
           </Button>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="text-slate-600 rounded-full">
+            <Button variant="ghost" size="icon" onClick={handleShare} className="text-slate-600 rounded-full">
               <Share2 className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon" className="text-slate-600 rounded-full">
-              <Heart className="h-5 w-5" />
+            <Button variant="ghost" size="icon" onClick={handleBookmark} disabled={bookmarking} className="text-slate-600 rounded-full">
+              <Bookmark className={`h-5 w-5 transition-colors ${isBookmarked ? "fill-blue-600 text-blue-600" : ""}`} />
             </Button>
           </div>
         </div>

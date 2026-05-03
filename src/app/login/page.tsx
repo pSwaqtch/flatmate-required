@@ -65,11 +65,16 @@ export default function LoginPage() {
   }, [router]);
 
   const syncWithBackend = async (idToken: string, profileData?: any) => {
-    return fetch("/api/auth/verify-firebase-token", {
+    const res = await fetch("/api/auth/verify-firebase-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idToken, profileData }),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Failed to sync with server");
+    }
+    return res;
   };
 
   const handleEmailAction = async (e: React.FormEvent) => {
@@ -164,6 +169,7 @@ export default function LoginPage() {
         fullName: result.user.displayName,
         avatarUrl: result.user.photoURL 
       });
+      console.log("Sync with backend successful");
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message);
