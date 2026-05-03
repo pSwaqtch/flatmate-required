@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { UserService } from "@/services/user.service";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { SignJWT } from "jose";
 
 export async function POST(req: NextRequest) {
   try {
@@ -60,9 +61,16 @@ export async function POST(req: NextRequest) {
       console.error("Database upsert failed:", dbError.message);
     }
 
-    // Create session cookie
+    // Create session cookie using jose
     const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
-    const sessionCookie = await firebaseAdminAuth.createSessionCookie(idToken, { expiresIn });
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_super_secret_jwt_key_for_development_only");
+    
+    const sessionCookie = await new SignJWT({ uid: decodedToken.uid })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime("5d")
+      .setIssuedAt()
+      .sign(secret);
+
     const cookieStore = await cookies();
     cookieStore.set("session", sessionCookie, { 
       maxAge: expiresIn, 

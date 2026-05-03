@@ -39,18 +39,25 @@ export async function getAuthUser(req: Request) {
 }
 
 import { cookies } from "next/headers";
+import { jwtVerify } from "jose";
 
 export async function getServerUser() {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("session")?.value;
 
-  if (!sessionCookie || !firebaseAdminAuth) {
+  if (!sessionCookie) {
     return null;
   }
 
   try {
-    const decodedClaims = await firebaseAdminAuth.verifySessionCookie(sessionCookie, true);
-    const user = await UserService.getByFirebaseUid(decodedClaims.uid);
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_super_secret_jwt_key_for_development_only");
+    const { payload } = await jwtVerify(sessionCookie, secret);
+    
+    if (!payload.uid || typeof payload.uid !== "string") {
+      return null;
+    }
+
+    const user = await UserService.getByFirebaseUid(payload.uid);
     return user || null;
   } catch (error) {
     console.error("Session verification failed", error);
