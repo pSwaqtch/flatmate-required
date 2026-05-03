@@ -10,16 +10,19 @@ import { FormattedDate } from "@/components/formatted-date";
 import { 
   MapPin, IndianRupee, Calendar, Wind, Users, 
   ShieldCheck, Phone, MessageSquare, Share2, 
-  Heart, ArrowLeft, Building2, CheckCircle2, X, Bookmark
+  Heart, ArrowLeft, Building2, CheckCircle2, X, Bookmark,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LocationMap } from "@/components/location-map";
 export default function ListingClientPage({ initialListing, listingId }: { initialListing: any, listingId: string }) {
   const { user } = useAuth();
   const [listing, setListing] = useState<any>(initialListing);
   const [isBookmarked, setIsBookmarked] = useState(initialListing.is_bookmarked || false);
   const [bookmarking, setBookmarking] = useState(false);
+  const [activePhoto, setActivePhoto] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -129,20 +132,63 @@ export default function ListingClientPage({ initialListing, listingId }: { initi
         <div className="grid lg:grid-cols-3 gap-10">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Image Gallery (Simplified) */}
-            <div className="relative h-[400px] md:h-[500px] w-full bg-slate-200 rounded-[32px] overflow-hidden shadow-xl">
-              <Image 
-                src={listing.photos?.[0] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop"} 
-                alt={listing.title}
-                fill
-                className="object-cover"
-              />
-              <div className="absolute bottom-6 left-6 flex gap-2">
-                <Badge className="bg-white/90 backdrop-blur-md text-slate-900 border-none px-4 py-1.5 rounded-full font-bold shadow-lg">
-                  1 / 1 Photos
-                </Badge>
-              </div>
-            </div>
+            {/* Photo Gallery */}
+            {(() => {
+              const photos: string[] = listing.photos?.length
+                ? listing.photos
+                : ["https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop"];
+              return (
+                <div className="space-y-3">
+                  {/* Main image */}
+                  <div className="relative h-[400px] md:h-[480px] w-full bg-slate-200 rounded-[32px] overflow-hidden shadow-xl">
+                    <Image
+                      src={photos[activePhoto]}
+                      alt={listing.title}
+                      fill
+                      className="object-cover transition-all duration-300"
+                    />
+                    {/* Prev / Next arrows */}
+                    {photos.length > 1 && (
+                      <>
+                        <button
+                          onClick={() => setActivePhoto((p) => (p - 1 + photos.length) % photos.length)}
+                          className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white backdrop-blur-sm rounded-full p-2 shadow-lg transition-all"
+                        >
+                          <ChevronLeft className="h-5 w-5 text-slate-700" />
+                        </button>
+                        <button
+                          onClick={() => setActivePhoto((p) => (p + 1) % photos.length)}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white backdrop-blur-sm rounded-full p-2 shadow-lg transition-all"
+                        >
+                          <ChevronRight className="h-5 w-5 text-slate-700" />
+                        </button>
+                      </>
+                    )}
+                    <div className="absolute bottom-4 left-4">
+                      <span className="bg-black/50 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-full">
+                        {activePhoto + 1} / {photos.length}
+                      </span>
+                    </div>
+                  </div>
+                  {/* Thumbnail strip */}
+                  {photos.length > 1 && (
+                    <div className="flex gap-3 overflow-x-auto pb-1">
+                      {photos.map((url, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setActivePhoto(i)}
+                          className={`relative h-16 w-24 shrink-0 rounded-xl overflow-hidden border-2 transition-all ${
+                            i === activePhoto ? "border-blue-500 shadow-md" : "border-transparent opacity-60 hover:opacity-100"
+                          }`}
+                        >
+                          <Image src={url} alt={`Photo ${i + 1}`} fill className="object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Title & Stats */}
             <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm">
@@ -192,19 +238,31 @@ export default function ListingClientPage({ initialListing, listingId }: { initi
               </p>
               
               {listing.location_area && (
-                <div className="mt-8 pt-8 border-t border-slate-100 flex items-start gap-3">
-                  <div className="bg-blue-50 p-2 rounded-xl">
-                    <MapPin className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900">Location</h3>
-                    <p className="text-slate-500 font-medium">{listing.location_area}, {listing.location_landmark}</p>
-                    {listing.distance_from_campus_km && (
-                      <p className="text-blue-600 text-sm font-bold mt-1">
-                        {listing.distance_from_campus_km} km from Nirma Campus
+                <div className="mt-8 pt-8 border-t border-slate-100">
+                  <div className="flex items-start gap-3 mb-4">
+                    <div className="bg-blue-50 p-2 rounded-xl">
+                      <MapPin className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900">Location</h3>
+                      <p className="text-slate-500 font-medium">
+                        {listing.location_area}{listing.location_landmark ? `, ${listing.location_landmark}` : ""}
                       </p>
-                    )}
+                      {listing.distance_from_campus_km && (
+                        <p className="text-blue-600 text-sm font-bold mt-1">
+                          {listing.distance_from_campus_km} km from Nirma Campus
+                        </p>
+                      )}
+                    </div>
                   </div>
+
+                  {listing.location_link && (
+                    <LocationMap
+                      locationLink={listing.location_link}
+                      locationArea={listing.location_area}
+                      locationLandmark={listing.location_landmark}
+                    />
+                  )}
                 </div>
               )}
             </div>
