@@ -11,8 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, Link2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
+import { LocationPicker } from "@/components/location-picker";
 
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 5;
@@ -274,20 +275,14 @@ export default function CreateListingPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="locationLink" className="flex items-center gap-1.5">
-                    <Link2 className="h-4 w-4 text-slate-500" />
-                    Google Maps Link <span className="text-red-500">*</span>
+                  <Label className="flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 text-slate-500" />
+                    Flat Location <span className="text-red-500">*</span>
                   </Label>
-                  <Input
-                    id="locationLink"
-                    type="url"
-                    placeholder="https://maps.google.com/..."
+                  <LocationPicker
                     value={formData.locationLink}
-                    onChange={(e) => handleChange("locationLink", e.target.value)}
-                    required
-                    className="h-12 rounded-xl font-mono text-sm"
+                    onChange={(url) => handleChange("locationLink", url)}
                   />
-                  <p className="text-xs text-slate-400">Share your precise flat location. Open Google Maps → tap Share → Copy link.</p>
                 </div>
 
                 <div className="space-y-2">
