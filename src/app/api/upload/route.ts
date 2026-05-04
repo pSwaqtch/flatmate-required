@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { getAuthUser } from "@/lib/auth-helper";
+import { resolveMediaUrl } from "@/lib/media-url";
 
 export async function POST(req: NextRequest) {
   try {
@@ -53,6 +54,37 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "File content does not match declared image type" }, { status: 400 });
     }
 
+    const remoteUploadUrl = process.env.MEDIA_UPLOAD_URL;
+    if (remoteUploadUrl) {
+      const uploadToken = process.env.MEDIA_UPLOAD_TOKEN;
+      if (!uploadToken) {
+        return NextResponse.json({ error: "Media upload token is not configured" }, { status: 500 });
+      }
+
+      const upstream = await fetch(remoteUploadUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Upload-Token": uploadToken,
+        },
+        body: JSON.stringify({ image, userId: user.id, mimeType }),
+      });
+
+      if (!upstream.ok) {
+        return NextResponse.json({ error: "Upload failed" }, { status: 502 });
+      }
+
+      const payload = (await upstream.json()) as { url?: string };
+      if (!payload.url) {
+        return NextResponse.json({ error: "Upload failed" }, { status: 502 });
+      }
+
+      return NextResponse.json({
+        url: resolveMediaUrl(payload.url),
+        success: true,
+      });
+    }
+
     // Define path
     const uploadDir = join(process.cwd(), "public", "uploads");
     const fileName = `${crypto.randomUUID()}.${extension}`;
@@ -67,7 +99,7 @@ export async function POST(req: NextRequest) {
     await writeFile(filePath, buffer);
 
     return NextResponse.json({ 
-      url: `/uploads/${fileName}`,
+      url: resolveMediaUrl(`/uploads/${fileName}`),
       success: true 
     });
   } catch (error: unknown) {
