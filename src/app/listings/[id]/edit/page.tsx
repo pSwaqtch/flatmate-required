@@ -244,7 +244,7 @@ export default function EditListingPage() {
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
                     {photos.map((url, i) => (
                       <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-border group">
-                        <Image src={url} alt={`Photo ${i + 1}`} fill className="object-cover" />
+                        <Image src={url} alt={`Photo ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 20vw" className="object-cover" />
                         <button type="button" onClick={() => removePhoto(i)} className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
                           <Trash2 className="h-4 w-4 text-white" />
                         </button>

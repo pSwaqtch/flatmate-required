@@ -4,6 +4,7 @@ import { CalendarDays, MapPin, Snowflake, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FormattedDate } from "@/components/formatted-date";
+import { safeImageUrl } from "@/lib/image-url";
 
 interface Listing {
   id: string;
@@ -23,15 +24,17 @@ const GENDER_LABEL: Record<string, string> = { male: "Boys", female: "Girls", an
 
 export function ListingCardRow({ listing }: { listing: Listing }) {
   const price = (listing.rent_share_per_person || listing.total_rent).toLocaleString();
+  const photo = safeImageUrl(listing.photos?.[0], FALLBACK_IMAGE);
 
   return (
     <Link href={`/listings/${listing.id}`} className={listing.is_active === false ? "opacity-60 grayscale" : ""}>
       <div className="group bg-white rounded-xl border border-border overflow-hidden flex flex-row shadow-sm hover:shadow-md transition-shadow duration-200 h-24">
         <div className="relative w-36 shrink-0 overflow-hidden">
           <Image
-            src={listing.photos?.[0] || FALLBACK_IMAGE}
+            src={photo}
             alt={listing.title}
             fill
+            sizes="144px"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </div>

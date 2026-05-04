@@ -17,9 +17,9 @@ export async function POST() {
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070",
       "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=2070",
       "https://images.unsplash.com/photo-1493809842364-78817add7ffb?q=80&w=2070",
-      "https://images.unsplash.com/photo-1536376074432-bf1340112449?q=80&w=2070",
       "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?q=80&w=2070",
       "https://images.unsplash.com/photo-1554995207-c18c203602cb?q=80&w=2070",
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=2070",
     ];
 
     const names = [
@@ -230,8 +230,10 @@ export async function POST() {
       listingsCreated: listingsCount,
       flatmateProfilesCreated: flatmatesCount,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Seed error:", error);
-    return NextResponse.json({ error: error.message, stack: error.stack }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Unknown error";
+    const stack = error instanceof Error ? error.stack : undefined;
+    return NextResponse.json({ error: message, stack }, { status: 500 });
   }
 }

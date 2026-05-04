@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import { MapPin, GraduationCap, ShieldCheck, Calendar, Wind, CircleParking, Flame, ShieldAlert, UtensilsCrossed, Waves, Tv2, BedDouble, Wifi, Dumbbell, Refrigerator, ChefHat } from "lucide-react";
 import { FormattedDate } from "@/components/formatted-date";
+import { safeImageUrl } from "@/lib/image-url";
 
 interface FlatmateProfile {
   id: string;
@@ -79,6 +80,7 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
     style: "bg-primary/8 text-primary border-primary/20",
   }));
   const tags = [...amenityTags, ...highlightTags];
+  const avatar = safeImageUrl(profile.avatar_url, "");
 
   return (
     <Link href={`/flatmates/${profile.id}`} className="group block">
@@ -89,11 +91,12 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
           <div className="flex items-start gap-3.5">
             {/* Avatar */}
             <div className="h-12 w-12 rounded-xl bg-primary/10 border border-border overflow-hidden shrink-0 relative">
-              {profile.avatar_url ? (
+              {avatar ? (
                 <Image
-                  src={profile.avatar_url}
+                  src={avatar}
                   alt={profile.full_name}
                   fill
+                  sizes="48px"
                   className="object-cover"
                   unoptimized
                 />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, CalendarDays, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { FormattedDate } from "@/components/formatted-date";
+import { safeImageUrl } from "@/lib/image-url";
 
 type Listing = {
   id: string;
@@ -56,7 +57,8 @@ function initials(name: string) {
 
 function ListingCard({ item }: { item: Listing }) {
   const price = item.rent_share_per_person || item.total_rent;
-  const photo = item.photos?.[0];
+  const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop";
+  const photo = safeImageUrl(item.photos?.[0], FALLBACK_IMAGE);
 
   return (
     <Link
@@ -65,7 +67,7 @@ function ListingCard({ item }: { item: Listing }) {
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
         {photo ? (
-          <Image src={photo} alt={item.title} fill className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          <Image src={photo} alt={item.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(122,31,43,0.14),_transparent_40%),linear-gradient(135deg,_#f8fafc,_#eef2f7)]" />
         )}
@@ -147,6 +149,9 @@ function FlatmateCard({ item }: { item: FlatmateProfile }) {
       : null;
 
   const code = initials(item.full_name || "Flatmate");
+  const avatar = item.avatar_url
+    ? safeImageUrl(item.avatar_url, "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop")
+    : null;
 
   return (
     <Link
@@ -155,8 +160,12 @@ function FlatmateCard({ item }: { item: FlatmateProfile }) {
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 text-sm font-semibold text-white">
-            {code}
+          <div className="relative h-11 w-11 overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 text-sm font-semibold text-white">
+            {avatar ? (
+              <Image src={avatar} alt={item.full_name} fill sizes="44px" className="object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">{code}</div>
+            )}
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-950">{item.full_name}</p>

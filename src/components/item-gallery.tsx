@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ImageOff } from "lucide-react";
+import { safeImageUrl } from "@/lib/image-url";
 
 interface ItemGalleryProps {
   images: string[];
@@ -10,7 +11,7 @@ interface ItemGalleryProps {
 }
 
 export function ItemGallery({ images, title }: ItemGalleryProps) {
-  const normalized = images.filter(Boolean);
+  const normalized = images.map((image) => safeImageUrl(image, "")).filter(Boolean);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = normalized[activeIndex] || normalized[0];
 
@@ -19,13 +20,13 @@ export function ItemGallery({ images, title }: ItemGalleryProps) {
       <div className="relative overflow-hidden rounded-[1.75rem] border border-slate-200 bg-slate-100">
         <div className="aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10]">
           {activeImage ? (
-            <Image
-              src={activeImage}
-              alt={title}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 900px"
-              className="object-cover"
-              priority
+              <Image
+                src={activeImage}
+                alt={title}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 900px"
+                className="object-cover"
+                priority
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200">
@@ -49,7 +50,7 @@ export function ItemGallery({ images, title }: ItemGalleryProps) {
               }`}
             >
               <div className="aspect-square">
-                <Image src={image} alt={`${title} photo ${index + 1}`} fill className="object-cover" />
+                <Image src={image} alt={`${title} photo ${index + 1}`} fill sizes="96px" className="object-cover" />
               </div>
             </button>
           ))}

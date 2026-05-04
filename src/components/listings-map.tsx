@@ -70,11 +70,11 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
       const marker = new g.google.maps.marker.AdvancedMarkerElement({
         map,
         position: pos,
-        content: pinEl.element,
+        content: pinEl,
         title: pin.title,
       });
 
-      marker.addListener("click", () => setSelected(pin));
+      marker.addEventListener("gmp-click", () => setSelected(pin));
       markers.current.push(marker);
       bounds.extend(pos);
     });

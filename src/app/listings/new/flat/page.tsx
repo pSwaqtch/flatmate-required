@@ -290,7 +290,7 @@ export default function CreateListingPage() {
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
                 {photos.map((url, i) => (
                   <div key={i} className="group relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-                    <Image src={url} alt={`Photo ${i + 1}`} fill className="object-cover" />
+                    <Image src={url} alt={`Photo ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 20vw" className="object-cover" />
                     <button
                       type="button"
                       onClick={() => removePhoto(i)}
