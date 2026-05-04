@@ -4,10 +4,15 @@ const path = require("path");
 const { mkdir, writeFile, readFile, stat } = require("fs/promises");
 
 const PORT = Number(process.env.MEDIA_PORT || 4100);
-const HOST = process.env.MEDIA_HOST || "0.0.0.0";
+const HOST = process.env.MEDIA_HOST || "127.0.0.1";
 const STORAGE_DIR = path.resolve(process.env.MEDIA_STORAGE_DIR || "/var/www/uploads");
 const UPLOAD_TOKEN = process.env.MEDIA_UPLOAD_TOKEN || "";
 const MAX_BYTES = 5 * 1024 * 1024;
+
+if (!UPLOAD_TOKEN) {
+  console.error("FATAL: MEDIA_UPLOAD_TOKEN is not set. Refusing to start.");
+  process.exit(1);
+}
 const ROBOTS_HEADER = "noindex, nofollow, noarchive, nosnippet, noimageindex";
 
 function json(res, statusCode, payload, extraHeaders = {}) {

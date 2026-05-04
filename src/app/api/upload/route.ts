@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       }
 
       const payload = (await upstream.json()) as { url?: string };
-      if (!payload.url) {
+      if (!payload.url || !payload.url.startsWith("/uploads/")) {
         return NextResponse.json({ error: "Upload failed" }, { status: 502 });
       }
 
