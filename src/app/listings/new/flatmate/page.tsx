@@ -18,18 +18,18 @@ import { CreateFlowShell } from "@/components/create-flow-shell";
 import { POST_ACCENT } from "@/lib/accent";
 
 const AMENITIES = [
-  { key: "wifi",         label: "WiFi",           emoji: "📶" },
-  { key: "ac",           label: "AC",              emoji: "❄️" },
-  { key: "fridge",       label: "Fridge",          emoji: "🧊" },
-  { key: "tv",           label: "TV",              emoji: "📺" },
-  { key: "washing",      label: "Washing Machine", emoji: "🫧" },
-  { key: "kitchen",      label: "Kitchen",         emoji: "🍳" },
-  { key: "power_backup", label: "Power Backup",    emoji: "🔋" },
-  { key: "parking",      label: "Parking",         emoji: "🅿️" },
-  { key: "cook",         label: "Cook",            emoji: "👨‍🍳" },
-  { key: "geyser",       label: "Geyser",          emoji: "🚿" },
-  { key: "gym",          label: "Gym",             emoji: "🏋️" },
-  { key: "cctv",         label: "CCTV",            emoji: "📷" },
+  { key: "wifi",         label: "WiFi" },
+  { key: "ac",           label: "AC" },
+  { key: "fridge",       label: "Fridge" },
+  { key: "tv",           label: "TV" },
+  { key: "washing",      label: "Washing Machine" },
+  { key: "kitchen",      label: "Kitchen" },
+  { key: "power_backup", label: "Power Backup" },
+  { key: "parking",      label: "Parking" },
+  { key: "cook",         label: "Cook" },
+  { key: "geyser",       label: "Geyser" },
+  { key: "gym",          label: "Gym" },
+  { key: "cctv",         label: "CCTV" },
 ];
 
 const HIGHLIGHTS = [
@@ -279,8 +279,8 @@ export default function NewFlatmatePage() {
                     onChange={val => set("gender_preference", val)}
                     options={[
                       { value: "any", label: "Any" },
-                      { value: "male", label: "Boys only", emoji: "👦" },
-                      { value: "female", label: "Girls only", emoji: "👧" },
+                      { value: "male", label: "Boys only" },
+                      { value: "female", label: "Girls only" },
                     ]}
                   />
                 </div>
@@ -332,8 +332,7 @@ export default function NewFlatmatePage() {
                               : "border-border bg-muted/40 hover:border-muted-foreground/30"
                           }`}
                         >
-                          <span className="text-2xl leading-none">{a.emoji}</span>
-                          <span className={`text-[11px] font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
+                          <span className={`text-sm font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
                         </button>
                       );
                     })}
@@ -389,7 +388,7 @@ export default function NewFlatmatePage() {
                     className="mt-0.5"
                   />
                   <div>
-                      <p className={`flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors group-hover:${POST_ACCENT.text}`}>
+                    <p className={`flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors ${POST_ACCENT.groupHoverText}`}>
                       <Phone className="h-3.5 w-3.5" />
                       Also share my phone number
                     </p>

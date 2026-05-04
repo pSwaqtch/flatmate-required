@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 
 const GENDER_FLAT = [
-  { value: "male",   label: "👦 Boys only" },
-  { value: "female", label: "👧 Girls only" },
+  { value: "male",   label: "Boys only" },
+  { value: "female", label: "Girls only" },
   { value: "any",    label: "Co-ed" },
 ];
 const GENDER_FLATMATE = [
-  { value: "male",   label: "👦 Boys" },
-  { value: "female", label: "👧 Girls" },
+  { value: "male",   label: "Boys" },
+  { value: "female", label: "Girls" },
   { value: "any",    label: "Any" },
 ];
 const ROOM_OPTS = [
@@ -27,38 +27,27 @@ interface FilterContentProps {
 export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
   const router = useRouter();
   const sp = useSearchParams();
-
-  const [area,     setArea]     = useState(sp.get("area") || "");
-  const [gender,   setGender]   = useState(sp.get("gender") || "");
-  const [budget,   setBudget]   = useState(sp.get("budget_max") || "");
-  const [ac,       setAc]       = useState(sp.get("ac") === "true");
-  const [veg,      setVeg]      = useState(sp.get("veg") === "true");
-  const [roomType, setRoomType] = useState(sp.get("room_type") || "");
-
-  useEffect(() => {
-    setArea(sp.get("area") || "");
-    setGender(sp.get("gender") || "");
-    setBudget(sp.get("budget_max") || "");
-    setAc(sp.get("ac") === "true");
-    setVeg(sp.get("veg") === "true");
-    setRoomType(sp.get("room_type") || "");
-  }, [sp]);
+  const area = sp.get("area") || "";
+  const gender = sp.get("gender") || "";
+  const budget = sp.get("budget_max") || "";
+  const ac = sp.get("ac") === "true";
+  const veg = sp.get("veg") === "true";
+  const roomType = sp.get("room_type") || "";
 
   const applyFilters = (s = { area, gender, budget, ac, veg, roomType }) => {
     const p = new URLSearchParams(sp.toString());
-    s.area     ? p.set("area", s.area)                 : p.delete("area");
-    s.gender   ? p.set("gender", s.gender)             : p.delete("gender");
-    s.budget   ? p.set("budget_max", String(s.budget)) : p.delete("budget_max");
-    s.ac       ? p.set("ac", "true")                   : p.delete("ac");
-    s.veg      ? p.set("veg", "true")                  : p.delete("veg");
-    s.roomType ? p.set("room_type", String(s.roomType)) : p.delete("room_type");
+    if (s.area) p.set("area", s.area); else p.delete("area");
+    if (s.gender) p.set("gender", s.gender); else p.delete("gender");
+    if (s.budget) p.set("budget_max", String(s.budget)); else p.delete("budget_max");
+    if (s.ac) p.set("ac", "true"); else p.delete("ac");
+    if (s.veg) p.set("veg", "true"); else p.delete("veg");
+    if (s.roomType) p.set("room_type", String(s.roomType)); else p.delete("room_type");
     router.push(`/listings?${p.toString()}`);
     onApply?.();
   };
 
   const clear = () => {
     const cleared = { area: "", gender: "", budget: "", ac: false, veg: false, roomType: "" };
-    setArea(""); setGender(""); setBudget(""); setAc(false); setVeg(false); setRoomType("");
     applyFilters(cleared);
   };
 
@@ -87,16 +76,16 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
           type="text"
           placeholder="e.g. Gota, SG Road…"
           value={area}
-          onChange={(e) => setArea(e.target.value)}
+          onChange={(e) => applyFilters({ area: e.target.value, gender, budget, ac, veg, roomType })}
           className="w-full h-10 px-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
       </div>
 
       <div className="space-y-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender</p>
-        <div className="flex flex-wrap gap-2">
-          {genderOpts.map((opt) => (
-            <button key={opt.value} type="button" onClick={() => setGender(gender === opt.value ? "" : opt.value)} className={pill(gender === opt.value)}>
+          <div className="flex flex-wrap gap-2">
+            {genderOpts.map((opt) => (
+            <button key={opt.value} type="button" onClick={() => applyFilters({ area, gender: gender === opt.value ? "" : opt.value, budget, ac, veg, roomType })} className={pill(gender === opt.value)}>
               {opt.label}
             </button>
           ))}
@@ -105,9 +94,9 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
 
       <div className="space-y-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</p>
-        <div className="flex flex-wrap gap-2">
-          {ROOM_OPTS.map((opt) => (
-            <button key={opt.value} type="button" onClick={() => setRoomType(roomType === opt.value ? "" : opt.value)} className={pill(roomType === opt.value)}>
+          <div className="flex flex-wrap gap-2">
+            {ROOM_OPTS.map((opt) => (
+            <button key={opt.value} type="button" onClick={() => applyFilters({ area, gender, budget, ac, veg, roomType: roomType === opt.value ? "" : opt.value })} className={pill(roomType === opt.value)}>
               {opt.label}
             </button>
           ))}
@@ -122,7 +111,7 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
             type="number"
             placeholder="e.g. 10000"
             value={budget}
-            onChange={(e) => setBudget(e.target.value)}
+            onChange={(e) => applyFilters({ area, gender, budget: e.target.value, ac, veg, roomType })}
             className="w-full h-10 pl-7 pr-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
@@ -132,8 +121,8 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
         <div className="space-y-2">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Extras</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setAc(!ac)} className={pill(ac)}>❄️ AC included</button>
-            <button type="button" onClick={() => setVeg(!veg)} className={pill(veg)}>🥦 Veg only</button>
+            <button type="button" onClick={() => applyFilters({ area, gender, budget, ac: !ac, veg, roomType })} className={pill(ac)}>AC included</button>
+            <button type="button" onClick={() => applyFilters({ area, gender, budget, ac, veg: !veg, roomType })} className={pill(veg)}>Veg only</button>
           </div>
         </div>
       )}

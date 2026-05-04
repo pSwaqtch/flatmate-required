@@ -20,8 +20,8 @@ interface Pin {
 }
 
 const GENDER_LABEL: Record<string, string> = {
-  male: "👦 Boys",
-  female: "👧 Girls",
+  male: "Boys",
+  female: "Girls",
   any: "Co-ed",
 };
 

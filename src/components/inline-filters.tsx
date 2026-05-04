@@ -1,18 +1,18 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 
 const GENDER_FLAT = [
-  { value: "male",   label: "👦 Boys" },
-  { value: "female", label: "👧 Girls" },
+  { value: "male",   label: "Boys" },
+  { value: "female", label: "Girls" },
   { value: "any",    label: "Co-ed" },
 ];
 
 const GENDER_FLATMATE = [
-  { value: "male",   label: "👦 Boys" },
-  { value: "female", label: "👧 Girls" },
+  { value: "male",   label: "Boys" },
+  { value: "female", label: "Girls" },
   { value: "any",    label: "Any" },
 ];
 
@@ -30,32 +30,23 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
   const sp = useSearchParams();
   const budgetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [area,     setArea]     = useState(sp.get("area") || "");
-  const [gender,   setGender]   = useState(sp.get("gender") || "");
-  const [budget,   setBudget]   = useState(sp.get("budget_max") || "");
-  const [ac,       setAc]       = useState(sp.get("ac") === "true");
-  const [veg,      setVeg]      = useState(sp.get("veg") === "true");
-  const [roomType, setRoomType] = useState(sp.get("room_type") || "");
-
-  useEffect(() => {
-    setArea(sp.get("area") || "");
-    setGender(sp.get("gender") || "");
-    setBudget(sp.get("budget_max") || "");
-    setAc(sp.get("ac") === "true");
-    setVeg(sp.get("veg") === "true");
-    setRoomType(sp.get("room_type") || "");
-  }, [sp]);
+  const area = sp.get("area") || "";
+  const gender = sp.get("gender") || "";
+  const budget = sp.get("budget_max") || "";
+  const ac = sp.get("ac") === "true";
+  const veg = sp.get("veg") === "true";
+  const roomType = sp.get("room_type") || "";
 
   const push = (overrides: Record<string, string | boolean>) => {
     const p = new URLSearchParams(sp.toString());
     const state = { area, gender, budget, ac, veg, roomType, ...overrides };
 
-    state.area     ? p.set("area", state.area)           : p.delete("area");
-    state.gender   ? p.set("gender", state.gender)       : p.delete("gender");
-    state.budget   ? p.set("budget_max", String(state.budget)) : p.delete("budget_max");
-    state.ac       ? p.set("ac", "true")                 : p.delete("ac");
-    state.veg      ? p.set("veg", "true")                : p.delete("veg");
-    state.roomType ? p.set("room_type", String(state.roomType)) : p.delete("room_type");
+    if (state.area) p.set("area", state.area); else p.delete("area");
+    if (state.gender) p.set("gender", state.gender); else p.delete("gender");
+    if (state.budget) p.set("budget_max", String(state.budget)); else p.delete("budget_max");
+    if (state.ac) p.set("ac", "true"); else p.delete("ac");
+    if (state.veg) p.set("veg", "true"); else p.delete("veg");
+    if (state.roomType) p.set("room_type", String(state.roomType)); else p.delete("room_type");
 
     router.push(`/listings?${p.toString()}`);
   };
@@ -82,7 +73,6 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
               type="button"
               onClick={() => {
                 const next = gender === opt.value ? "" : opt.value;
-                setGender(next);
                 push({ gender: next });
               }}
               className={pill(gender === opt.value)}
@@ -100,7 +90,6 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
               type="button"
               onClick={() => {
                 const next = roomType === opt.value ? "" : opt.value;
-                setRoomType(next);
                 push({ roomType: next });
               }}
               className={pill(roomType === opt.value)}
@@ -118,7 +107,6 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
             placeholder="Max budget"
             value={budget}
             onChange={(e) => {
-              setBudget(e.target.value);
               if (budgetTimer.current) clearTimeout(budgetTimer.current);
               budgetTimer.current = setTimeout(() => push({ budget: e.target.value }), 400);
             }}
@@ -131,17 +119,17 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
           <>
             <button
               type="button"
-              onClick={() => { const next = !ac; setAc(next); push({ ac: next }); }}
+              onClick={() => { const next = !ac; push({ ac: next }); }}
               className={pill(ac)}
             >
-              ❄️ AC
+              AC
             </button>
             <button
               type="button"
-              onClick={() => { const next = !veg; setVeg(next); push({ veg: next }); }}
+              onClick={() => { const next = !veg; push({ veg: next }); }}
               className={pill(veg)}
             >
-              🥦 Veg only
+              Veg only
             </button>
           </>
         )}
@@ -151,7 +139,6 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
           <button
             type="button"
             onClick={() => {
-              setArea(""); setGender(""); setBudget(""); setAc(false); setVeg(false); setRoomType("");
               push({ area: "", gender: "", budget: "", ac: false, veg: false, roomType: "" });
             }}
             className="h-8 px-2 rounded-full text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
@@ -169,13 +156,12 @@ export function AreaSearch() {
   const router = useRouter();
   const sp = useSearchParams();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [area, setArea] = useState(sp.get("area") || "");
-
-  useEffect(() => { setArea(sp.get("area") || ""); }, [sp]);
+  const area = sp.get("area") || "";
 
   const push = (val: string) => {
     const p = new URLSearchParams(sp.toString());
-    val ? p.set("area", val) : p.delete("area");
+    if (val) p.set("area", val);
+    else p.delete("area");
     router.push(`/listings?${p.toString()}`);
   };
 
@@ -187,7 +173,6 @@ export function AreaSearch() {
         placeholder="Area or landmark…"
         value={area}
         onChange={(e) => {
-          setArea(e.target.value);
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => push(e.target.value), 350);
         }}

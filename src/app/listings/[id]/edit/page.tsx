@@ -85,7 +85,7 @@ export default function EditListingPage() {
     })();
   }, [user, listingId, router]);
 
-  const handleChange = (field: string, value: any) =>
+  const handleChange = (field: string, value: unknown) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
 
   // Upload one or more images sequentially
@@ -330,8 +330,8 @@ export default function EditListingPage() {
                       onChange={(val) => handleChange("genderPreference", val)}
                       options={[
                         { value: "any", label: "Any" },
-                        { value: "male", label: "Boys only", emoji: "👦" },
-                        { value: "female", label: "Girls only", emoji: "👧" },
+                        { value: "male", label: "Boys only" },
+                        { value: "female", label: "Girls only" },
                       ]}
                     />
                   </div>

@@ -37,12 +37,6 @@ const GENDER_STYLE: Record<string, string> = {
   female: "bg-pink-50 text-pink-700 border-pink-100",
   other: "bg-slate-50 text-slate-600 border-slate-200",
 };
-
-const AMENITY_EMOJI: Record<string, string> = {
-  wifi: "📶", ac: "❄️", fridge: "🧊", tv: "📺", washing: "🫧",
-  kitchen: "🍳", power_backup: "🔋", parking: "🅿️", cook: "👨‍🍳",
-  geyser: "🚿", gym: "🏋️", cctv: "📷",
-};
 const AMENITY_LABEL: Record<string, string> = {
   wifi: "WiFi", ac: "AC", fridge: "Fridge", tv: "TV", washing: "Washer",
   kitchen: "Kitchen", power_backup: "Backup", parking: "Parking", cook: "Cook",
@@ -59,9 +53,9 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
       ? `From ${fmt(profile.budget_min)}`
       : null;
 
-  // Combine amenities (emoji + short label) + highlights as capsule tags
+  // Combine amenities + highlights as capsule tags
   const amenityTags = (profile.amenities ?? []).slice(0, 4).map((key) => ({
-    label: `${AMENITY_EMOJI[key] ?? "✨"} ${AMENITY_LABEL[key] ?? key}`,
+    label: AMENITY_LABEL[key] ?? key,
     style: "bg-slate-50 text-slate-700 border-slate-200",
   }));
   const highlightTags = (profile.highlights ?? []).slice(0, 3).map((h) => ({

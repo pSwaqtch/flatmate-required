@@ -83,10 +83,10 @@ export function ListingCard({ listing }: { listing: Listing }) {
               </span>
             )}
             {listing.amenities?.includes("ac") && (
-              <span className="text-[11px] font-medium bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">❄️ AC</span>
+              <span className="text-[11px] font-medium bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">AC</span>
             )}
             {listing.highlights?.includes("Veg only") && (
-              <span className="text-[11px] font-medium bg-green-50 text-green-700 px-2 py-0.5 rounded-full">🥦 Veg</span>
+              <span className="text-[11px] font-medium bg-green-50 text-green-700 px-2 py-0.5 rounded-full">Veg</span>
             )}
             {listing.room_type && (
               <span className="text-[11px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-full capitalize">

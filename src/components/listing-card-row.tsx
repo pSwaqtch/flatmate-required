@@ -46,7 +46,7 @@ export function ListingCardRow({ listing }: { listing: Listing }) {
             </p>
             <div className="flex items-center gap-1.5 mt-1.5">
               {listing.amenities?.includes("ac") && (
-                <span className="bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">❄️ AC</span>
+                <span className="bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">AC</span>
               )}
               <span className="inline-flex bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">
                 {GENDER_LABEL[listing.gender_preference] ?? listing.gender_preference}
