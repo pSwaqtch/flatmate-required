@@ -32,7 +32,7 @@ function rentLabel(pin: Pin) {
   return r ? `₹${r.toLocaleString("en-IN")}/mo` : null;
 }
 
-export function ListingsMap() {
+export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<google.maps.Map | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
@@ -41,8 +41,9 @@ export function ListingsMap() {
   const [selected, setSelected] = useState<Pin | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Keep ref in sync so addMarkers always sees latest pins
-  pinsRef.current = pins;
+  useEffect(() => {
+    pinsRef.current = pins;
+  }, [pins]);
 
   const addMarkers = () => {
     const g = window as Window & { google: typeof google };
@@ -113,8 +114,21 @@ export function ListingsMap() {
 
   useEffect(() => {
     if (mapInstance.current && pins.length > 0) addMarkers();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pins]);
+
+  useEffect(() => {
+    if (!focusListingId) return;
+    const pin = pins.find((entry) => entry.id === focusListingId);
+    if (!pin) return;
+    const frame = requestAnimationFrame(() => {
+      setSelected(pin);
+      if (mapInstance.current) {
+        mapInstance.current.setZoom(15);
+        mapInstance.current.setCenter({ lat: Number(pin.latitude), lng: Number(pin.longitude) });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusListingId, pins]);
 
   return (
     <div className="relative w-full rounded-2xl overflow-hidden border border-border shadow-sm" style={{ height: 420 }}>
@@ -151,8 +165,8 @@ export function ListingsMap() {
             <span className="text-xs text-muted-foreground">{GENDER_LABEL[selected.gender_preference]}</span>
           </div>
           <Link
-            href={`/listings/${selected.id}`}
-            className="mt-2 block w-full text-center text-xs font-semibold bg-primary text-white rounded-lg py-1.5 hover:bg-primary/90 transition-colors"
+            href={`/item/${selected.id}`}
+            className="mt-2 block w-full rounded-lg bg-primary py-1.5 text-center text-xs font-semibold text-white transition-colors hover:bg-primary/90"
           >
             View listing
           </Link>

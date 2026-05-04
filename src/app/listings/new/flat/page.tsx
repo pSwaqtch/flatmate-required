@@ -14,6 +14,8 @@ import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCi
 import { Checkbox } from "@/components/ui/checkbox";
 import Image from "next/image";
 import { LocationPicker } from "@/components/location-picker";
+import { CreateFlowShell } from "@/components/create-flow-shell";
+import { POST_ACCENT } from "@/lib/accent";
 
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 5;
@@ -199,14 +201,14 @@ export default function CreateListingPage() {
       if (response.ok) {
         clearDraft();
         const data = await response.json();
-        router.push(`/listings/${data.id}`);
+        router.push(`/item/${data.id}`);
       } else {
         const err = await response.json();
         console.log("Listing API error:", err);
         if (err.details) {
-          const fields = Object.entries(err.details)
+          const fields = Object.entries(err.details as Record<string, { _errors?: string[] }>)
             .filter(([k]) => k !== "_errors")
-            .map(([k, v]: [string, any]) => `${k}: ${v._errors?.join(", ")}`)
+            .map(([k, v]) => `${k}: ${v._errors?.join(", ")}`)
             .join(" | ");
           setError(fields || err.error || "Validation failed");
         } else {
@@ -223,14 +225,20 @@ export default function CreateListingPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background py-10">
-        <div className="max-w-4xl mx-auto px-4">
+      <CreateFlowShell
+        eyebrow="Post a flat"
+        title="Listing details"
+        subtitle="Enter the flat details and publish."
+        backHref="/post"
+        backLabel="Back"
+        steps={["Photos", "Location", "Contact"]}
+      >
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">Post a Listing</h1>
-              <p className="text-muted-foreground text-sm mt-0.5">Reach Nirma students looking for flats</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Post a listing</h1>
+              <p className="mt-0.5 text-sm text-slate-500">Publish the flat with its location and contact details.</p>
             </div>
-            <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground font-medium rounded-xl">
+            <Button variant="ghost" onClick={() => router.back()} className="rounded-xl font-medium text-slate-500 hover:text-slate-950">
               Cancel
             </Button>
           </div>
@@ -255,7 +263,7 @@ export default function CreateListingPage() {
               <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Camera className="h-4 w-4 text-primary" />
+                    <Camera className={`h-4 w-4 ${POST_ACCENT.text}`} />
                     Photos
                   </CardTitle>
                   <span className="text-sm text-muted-foreground">{photos.length}/{MAX_PHOTOS}</span>
@@ -267,16 +275,16 @@ export default function CreateListingPage() {
               <CardContent className="p-6">
                 {/* Drop zone */}
                 {photos.length < MAX_PHOTOS && uploading === null && (
-                  <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-border rounded-xl hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer mb-4 gap-2">
+                  <label className={`mb-4 flex h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 transition-colors ${POST_ACCENT.hoverBorder} ${POST_ACCENT.hoverBgSoft}`}>
                     <Upload className="h-5 w-5 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground font-medium">Drag photos here or click to upload</span>
                     <input type="file" ref={fileInputRef} accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
                   </label>
                 )}
                 {uploading !== null && (
-                  <div className="flex items-center justify-center w-full h-28 border-2 border-dashed border-primary/30 rounded-xl bg-primary/5 mb-4 gap-2">
-                    <Loader2 className="h-5 w-5 text-primary animate-spin" />
-                    <span className="text-sm text-primary font-medium">Uploading…</span>
+                  <div className={`mb-4 flex h-28 w-full items-center justify-center gap-2 rounded-xl border-2 ${POST_ACCENT.tint30} ${POST_ACCENT.tint10}`}>
+                    <Loader2 className={`h-5 w-5 animate-spin ${POST_ACCENT.text}`} />
+                    <span className={`text-sm font-medium ${POST_ACCENT.text}`}>Uploading…</span>
                   </div>
                 )}
                 {photos.length > 0 && (
@@ -313,7 +321,7 @@ export default function CreateListingPage() {
             <Card className="rounded-xl border-border shadow-sm overflow-hidden">
               <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-primary" />
+                  <Sparkles className={`h-4 w-4 ${POST_ACCENT.text}`} />
                   Listing Details
                 </CardTitle>
               </CardHeader>
@@ -382,7 +390,7 @@ export default function CreateListingPage() {
             <Card className="rounded-xl border-border shadow-sm overflow-hidden">
               <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <IndianRupee className="h-4 w-4 text-primary" />
+                  <IndianRupee className={`h-4 w-4 ${POST_ACCENT.text}`} />
                   Rent & Preferences
                 </CardTitle>
               </CardHeader>
@@ -447,7 +455,7 @@ export default function CreateListingPage() {
             <Card className="rounded-xl border-border shadow-sm overflow-hidden">
               <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <Sofa className="h-4 w-4 text-primary" />
+                  <Sofa className={`h-4 w-4 ${POST_ACCENT.text}`} />
                   Amenities & Highlights
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">Select what your flat offers. This helps seekers filter better.</CardDescription>
@@ -471,12 +479,12 @@ export default function CreateListingPage() {
                           }}
                           className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all text-center ${
                             selected
-                              ? "border-primary bg-primary/5"
+                              ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.tint5}`
                               : "border-border bg-muted/40 hover:border-muted-foreground/30"
                           }`}
                         >
                           <span className="text-2xl leading-none">{a.emoji}</span>
-                          <span className={`text-[11px] font-medium leading-tight ${selected ? "text-primary" : "text-muted-foreground"}`}>{a.label}</span>
+                          <span className={`text-[11px] font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
                         </button>
                       );
                     })}
@@ -501,7 +509,7 @@ export default function CreateListingPage() {
                           }}
                           className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition-all ${
                             selected
-                              ? "border-primary bg-primary/10 text-primary"
+                              ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.tint10} ${POST_ACCENT.text}`
                               : "border-border bg-muted/40 text-muted-foreground hover:border-muted-foreground/40"
                           }`}
                         >
@@ -521,7 +529,7 @@ export default function CreateListingPage() {
               </CardHeader>
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start gap-3 text-sm text-foreground">
-                  <Mail className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                  <Mail className={`h-4 w-4 mt-0.5 shrink-0 ${POST_ACCENT.text}`} />
                   <div>
                     <p className="font-medium">Nirma email is always shared</p>
                     <p className="text-xs text-muted-foreground mt-0.5">Seekers can reach you via your @nirmauni.ac.in address by default.</p>
@@ -535,7 +543,7 @@ export default function CreateListingPage() {
                     className="mt-0.5"
                   />
                   <div>
-                    <p className="text-sm font-medium text-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                      <p className={`flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors ${POST_ACCENT.groupHoverText}`}>
                       <Phone className="h-3.5 w-3.5" />
                       Also share my phone number
                     </p>
@@ -552,14 +560,13 @@ export default function CreateListingPage() {
               <Button
                 type="submit"
                 disabled={loading || photos.length < MIN_PHOTOS}
-                className="h-10 px-10 bg-primary hover:bg-primary/90 rounded-xl font-semibold shadow-sm disabled:opacity-60"
+                className={`h-10 px-10 rounded-xl font-semibold shadow-sm disabled:opacity-60 ${POST_ACCENT.bg} ${POST_ACCENT.hoverBg}`}
               >
                 {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Posting…</> : "Post Listing"}
               </Button>
             </div>
           </form>
-        </div>
-      </div>
+      </CreateFlowShell>
     </ProtectedRoute>
   );
 }

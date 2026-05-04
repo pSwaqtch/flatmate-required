@@ -10,10 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { RadioCapsules } from "@/components/radio-capsules";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Save, Loader2, Eye, EyeOff, Phone, Mail, Sofa } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import { CreateFlowShell } from "@/components/create-flow-shell";
+import { POST_ACCENT } from "@/lib/accent";
 
 const AMENITIES = [
   { key: "wifi",         label: "WiFi",           emoji: "📶" },
@@ -103,7 +105,7 @@ export default function NewFlatmatePage() {
     })();
   }, [user]);
 
-  const set = (key: keyof FlatmateForm, value: any) =>
+  const set = <K extends keyof FlatmateForm>(key: K, value: FlatmateForm[K]) =>
     setForm(f => ({ ...f, [key]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -133,13 +135,13 @@ export default function NewFlatmatePage() {
       });
       if (res.ok) {
         toast.success("Profile published — flat owners can now find you!");
-        router.push("/listings?tab=flatmates");
+        router.push("/browse?mode=flatmates");
       } else {
         const err = await res.json();
         toast.error(err.message || "Failed to save");
       }
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save");
     } finally {
       setSaving(false);
     }
@@ -149,7 +151,7 @@ export default function NewFlatmatePage() {
     return (
       <ProtectedRoute>
         <div className="flex items-center justify-center min-h-[60vh]">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <Loader2 className={`h-6 w-6 animate-spin ${POST_ACCENT.text}`} />
         </div>
       </ProtectedRoute>
     );
@@ -157,16 +159,22 @@ export default function NewFlatmatePage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background py-10">
-        <div className="max-w-2xl mx-auto px-4">
+      <CreateFlowShell
+        eyebrow="Post a seeker profile"
+        title="Seeker profile"
+        subtitle="Enter your preferences and publish."
+        backHref="/post"
+        backLabel="Back"
+        steps={["Budget", "Areas", "Contact"]}
+      >
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">I'm looking for a flat</h1>
-              <p className="text-muted-foreground text-sm mt-0.5">Set your preferences — flat owners will reach out to you.</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">I&apos;m looking for a flat</h1>
+              <p className="mt-0.5 text-sm text-slate-500">Share your budget, areas, and move-in timing.</p>
             </div>
             <button
               onClick={() => router.back()}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className={`flex items-center gap-1.5 text-sm text-slate-500 transition-colors ${POST_ACCENT.textHover}`}
             >
               <ArrowLeft className="h-4 w-4" />
               Back
@@ -180,7 +188,7 @@ export default function NewFlatmatePage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {form.is_visible
-                      ? <Eye className="h-4 w-4 text-primary" />
+                      ? <Eye className={`h-4 w-4 ${POST_ACCENT.text}`} />
                       : <EyeOff className="h-4 w-4 text-muted-foreground" />}
                     <div>
                       <p className="font-semibold text-foreground text-sm">
@@ -306,10 +314,9 @@ export default function NewFlatmatePage() {
             <Card className="rounded-xl border-border shadow-sm overflow-hidden">
               <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Sofa className="h-4 w-4 text-primary" />
-                  What do you need?
+                  <Sofa className={`h-4 w-4 ${POST_ACCENT.text}`} />
+                  Preferences
                 </CardTitle>
-                <CardDescription className="text-xs mt-1">Select amenities you want and highlights that matter to you.</CardDescription>
               </CardHeader>
               <CardContent className="p-5 space-y-5">
                 {/* Amenities */}
@@ -328,12 +335,12 @@ export default function NewFlatmatePage() {
                           )}
                           className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all text-center ${
                             selected
-                              ? "border-primary bg-primary/5"
+                              ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.tint5}`
                               : "border-border bg-muted/40 hover:border-muted-foreground/30"
                           }`}
                         >
                           <span className="text-2xl leading-none">{a.emoji}</span>
-                          <span className={`text-[11px] font-medium leading-tight ${selected ? "text-primary" : "text-muted-foreground"}`}>{a.label}</span>
+                          <span className={`text-[11px] font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
                         </button>
                       );
                     })}
@@ -356,7 +363,7 @@ export default function NewFlatmatePage() {
                           )}
                           className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition-all ${
                             selected
-                              ? "border-primary bg-primary/10 text-primary"
+                              ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.tint10} ${POST_ACCENT.text}`
                               : "border-border bg-muted/40 text-muted-foreground hover:border-muted-foreground/40"
                           }`}
                         >
@@ -376,7 +383,7 @@ export default function NewFlatmatePage() {
               </CardHeader>
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start gap-3 text-sm text-foreground">
-                  <Mail className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                  <Mail className={`h-4 w-4 mt-0.5 shrink-0 ${POST_ACCENT.text}`} />
                   <div>
                     <p className="font-medium">Nirma email is always shared</p>
                     <p className="text-xs text-muted-foreground mt-0.5">Flat owners can reach you via your @nirmauni.ac.in address by default.</p>
@@ -390,7 +397,7 @@ export default function NewFlatmatePage() {
                     className="mt-0.5"
                   />
                   <div>
-                    <p className="text-sm font-medium text-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                      <p className={`flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors group-hover:${POST_ACCENT.text}`}>
                       <Phone className="h-3.5 w-3.5" />
                       Also share my phone number
                     </p>
@@ -411,7 +418,7 @@ export default function NewFlatmatePage() {
               <Button
                 type="submit"
                 disabled={saving}
-                className="h-10 px-8 bg-primary hover:bg-primary/90 rounded-xl font-semibold shadow-sm"
+                className={`h-10 px-8 rounded-xl font-semibold shadow-sm ${POST_ACCENT.bg} ${POST_ACCENT.hoverBg}`}
               >
                 {saving
                   ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Saving…</>
@@ -419,8 +426,7 @@ export default function NewFlatmatePage() {
               </Button>
             </div>
           </form>
-        </div>
-      </div>
+      </CreateFlowShell>
     </ProtectedRoute>
   );
 }

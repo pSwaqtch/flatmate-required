@@ -35,7 +35,7 @@ export function Navbar() {
 
   const navLinks = [
     { name: "Browse", href: "/listings", icon: Search },
-    { name: "Add Listing", href: "/listings/new", icon: PlusCircle },
+    { name: "Add Listing", href: "/post", icon: PlusCircle },
   ];
 
   const isActive = (href: string) => pathname === href;
@@ -95,12 +95,12 @@ export function Navbar() {
               </DropdownMenu>
             ) : (
               <div className="flex items-center gap-2">
-                <Link href="/login">
+                <Link href="/auth">
                   <Button variant="ghost" className="font-semibold text-muted-foreground hover:text-foreground rounded-xl">
                     Sign In
                   </Button>
                 </Link>
-                <Link href="/signup">
+                <Link href="/auth?mode=signup">
                   <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-semibold px-5 shadow-sm">
                     Join Now
                   </Button>
@@ -161,10 +161,10 @@ export function Navbar() {
 
                   {!user && (
                     <div className="p-4 border-t border-border space-y-2">
-                      <Link href="/login" className="block" onClick={() => setIsOpen(false)}>
+                      <Link href="/auth" className="block" onClick={() => setIsOpen(false)}>
                         <Button variant="outline" className="w-full h-11 rounded-xl font-semibold border-border">Sign In</Button>
                       </Link>
-                      <Link href="/signup" className="block" onClick={() => setIsOpen(false)}>
+                      <Link href="/auth?mode=signup" className="block" onClick={() => setIsOpen(false)}>
                         <Button className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-semibold shadow-sm">
                           Join Now
                         </Button>
