@@ -1,5 +1,6 @@
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { UserService } from "@/services/user.service";
+import { getJwtSecretBytes } from "@/lib/jwt-secret";
 
 export async function getAuthUser(req: Request) {
   const bearer = req.headers.get("authorization");
@@ -38,8 +39,7 @@ export async function getServerUser() {
   }
 
   try {
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_super_secret_jwt_key_for_development_only");
-    const { payload } = await jwtVerify(sessionCookie, secret);
+    const { payload } = await jwtVerify(sessionCookie, getJwtSecretBytes());
     
     if (!payload.uid || typeof payload.uid !== "string") {
       return null;

@@ -81,20 +81,20 @@ export const ListingService = {
     return rows;
   },
 
-  async getById(id: string, currentUserId: string | null = null, isAuthenticated = false): Promise<Listing | null> {
+  async getById(id: string, currentUserId: string | null = null): Promise<Listing | null> {
     const sql = `
       SELECT l.*,
              u.full_name as poster_name, u.avatar_url as poster_avatar, u.gender as poster_gender,
              EXISTS (
                SELECT 1 FROM bookmarks b
-               WHERE b.listing_id = l.id AND b.user_id = $3
+               WHERE b.listing_id = l.id AND b.user_id = $2::uuid
              ) as is_bookmarked
       FROM listings l
       JOIN users u ON u.id = l.user_id
-      WHERE l.id = $1 AND (l.is_active = true OR l.user_id = $3)
+      WHERE l.id = $1 AND (l.is_active = true OR l.user_id = $2::uuid)
     `;
 
-    const { rows } = await db.query(sql, [id, isAuthenticated, currentUserId]);
+    const { rows } = await db.query(sql, [id, currentUserId]);
     return rows[0] || null;
   },
 

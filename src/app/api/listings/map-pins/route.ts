@@ -12,9 +12,13 @@ export async function GET() {
         AND latitude IS NOT NULL
         AND longitude IS NOT NULL
       ORDER BY created_at DESC
-      LIMIT 200
+      LIMIT 50
     `);
-    return NextResponse.json(rows);
+    return NextResponse.json(rows, {
+      headers: {
+        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
+      },
+    });
   } catch {
     return NextResponse.json([], { status: 200 });
   }

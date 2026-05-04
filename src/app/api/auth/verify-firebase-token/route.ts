@@ -4,6 +4,7 @@ import { UserService } from "@/services/user.service";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SignJWT } from "jose";
+import { getJwtSecretBytes } from "@/lib/jwt-secret";
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     
     // Check if sign-in was via phone
     const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
-    const phoneNumber = decodedToken.phone_number || profileData?.phone || null;
+    const phoneNumber = decodedToken.phone_number || null;
 
     // Enforce Nirma University email domain (only for email/google auth)
     if (!isPhoneAuth && !decodedToken.email?.endsWith("@nirmauni.ac.in")) {
@@ -34,13 +35,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log("Upserting user:", {
-      uid: decodedToken.uid,
-      email: decodedToken.email,
-      name: profileData?.fullName || decodedToken.name,
-      avatar: profileData?.avatarUrl || decodedToken.picture
-    });
-
     // Upsert user in Postgres database
     try {
       const userPayload = {
@@ -49,27 +43,24 @@ export async function POST(req: NextRequest) {
         full_name: profileData?.fullName || decodedToken.name || "Nirma Student",
         avatar_url: profileData?.avatarUrl || decodedToken.picture || undefined,
         phone: phoneNumber || undefined,
-        phone_verified: isPhoneAuth || !!profileData?.phoneVerified,
+        phone_verified: isPhoneAuth,
         gender: profileData?.gender || undefined,
         year_of_study: profileData?.year ? parseInt(profileData.year) : undefined,
         branch: profileData?.branch || undefined
       };
       
       const result = await UserService.createOrUpdate(userPayload);
-      console.log("Upsert result:", result);
-    } catch (dbError: any) {
-      console.error("Database upsert failed:", dbError.message);
+    } catch (dbError: unknown) {
+      console.error("Database upsert failed:", dbError instanceof Error ? dbError.message : dbError);
     }
 
     // Create session cookie using jose
     const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_super_secret_jwt_key_for_development_only");
-    
     const sessionCookie = await new SignJWT({ uid: decodedToken.uid })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("5d")
       .setIssuedAt()
-      .sign(secret);
+      .sign(getJwtSecretBytes());
 
     const cookieStore = await cookies();
     cookieStore.set("session", sessionCookie, { 
@@ -85,10 +76,10 @@ export async function POST(req: NextRequest) {
       uid: decodedToken.uid,
       email: decodedToken.email 
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error verifying Firebase token:", error);
     return NextResponse.json(
-      { error: "Internal server error", message: error.message },
+      { error: "Internal server error", message: error instanceof Error ? error.message : "Unknown error" },
       { status: 500 }
     );
   }

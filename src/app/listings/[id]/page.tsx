@@ -55,7 +55,7 @@ type ListingDetail = Listing & {
 export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getServerUser();
   const { id } = await params;
-  const listing = (await ListingService.getById(id, user?.id || null, !!user)) as ListingDetail | null;
+  const listing = (await ListingService.getById(id, user?.id || null)) as ListingDetail | null;
 
   if (!listing) {
     redirect("/browse");

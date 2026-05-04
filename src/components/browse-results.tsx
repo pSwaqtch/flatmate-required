@@ -15,14 +15,14 @@ type Listing = {
   room_type?: string;
   amenities?: string[];
   highlights?: string[];
-  poster_name: string;
+  poster_name?: string;
   created_at: string;
   photos?: string[];
 };
 
 type FlatmateProfile = {
   id: string;
-  full_name: string;
+  full_name?: string;
   budget_min?: number | null;
   budget_max?: number | null;
   preferred_areas?: string[];
@@ -32,6 +32,7 @@ type FlatmateProfile = {
   move_in_date?: string | null;
   highlights?: string[];
   amenities?: string[];
+  avatar_url?: string;
   updated_at: string;
 };
 
@@ -162,7 +163,7 @@ function FlatmateCard({ item }: { item: FlatmateProfile }) {
         <div className="flex items-center gap-3">
           <div className="relative h-11 w-11 overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 text-sm font-semibold text-white">
             {avatar ? (
-              <Image src={avatar} alt={item.full_name} fill sizes="44px" className="object-cover" />
+              <Image src={avatar} alt={item.full_name || "Flatmate"} fill sizes="44px" className="object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center">{code}</div>
             )}

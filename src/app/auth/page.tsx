@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { AuthPage } from "@/components/auth-page";
 
 export default function AuthRoutePage() {
-  return <AuthPage />;
+  return (
+    <Suspense fallback={null}>
+      <AuthPage />
+    </Suspense>
+  );
 }

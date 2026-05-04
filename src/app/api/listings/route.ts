@@ -8,20 +8,25 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const user = await getAuthUser(req);
+    const limitParam = Number(searchParams.get("limit") || "50");
+    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 50) : 50;
     const filters = {
-      gender: searchParams.get("gender"),
-      budget_max: searchParams.get("budget_max") ? Number(searchParams.get("budget_max")) : null,
-      area: searchParams.get("area"),
+      gender: searchParams.get("gender") || undefined,
+      budget_max: searchParams.get("budget_max") ? Number(searchParams.get("budget_max")) : undefined,
+      area: searchParams.get("area") || undefined,
       ac: searchParams.get("ac") === "true",
       exclude_user_id: user?.id,
     };
 
     // Note: Since all listings are 'has_flat' now, we don't need a type filter
-    const listings = await ListingService.getAll(filters);
+    const listings = (await ListingService.getAll(filters)).slice(0, limit);
 
     return NextResponse.json(listings);
-  } catch (error: any) {
-    return NextResponse.json({ error: "Failed to fetch listings", details: JSON.stringify(error) }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: "Failed to fetch listings", details: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 }
+    );
   }
 }
 
@@ -73,7 +78,7 @@ export async function POST(req: NextRequest) {
 
     // Map body camelCase to snake_case for DB if using raw query in service
     const listingData = {
-      type: "has_flat" as "has_flat",
+      type: "has_flat" as const,
       title: validatedData.title,
       description: validatedData.description,
       location_area: validatedData.locationArea,
@@ -94,8 +99,11 @@ export async function POST(req: NextRequest) {
 
     const newListing = await ListingService.create(user.id, listingData);
     return NextResponse.json(newListing);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST listing error:", error);
-    return NextResponse.json({ error: "Failed to create listing", message: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create listing", message: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 }
+    );
   }
 }

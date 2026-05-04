@@ -4,6 +4,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "FlatMate Required | Find Your Perfect Flatmate at Nirma University",
   description: "A premium platform for Nirma University students to find flats and flatmates. Secure, verified, and easy to use.",
+  robots: {
+    index: false,
+    follow: false,
+    noarchive: true,
+    nosnippet: true,
+    noimageindex: true,
+  },
 };
 
 import { AuthProvider } from "@/components/auth-provider";

@@ -17,6 +17,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
+    const mimeMatch = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    const mimeType = mimeMatch?.[1] || "";
+    const allowedTypes: Record<string, string> = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/jpg": "jpg",
+      "image/webp": "webp",
+    };
+    const extension = allowedTypes[mimeType];
+    if (!extension) {
+      return NextResponse.json({ error: "Unsupported image type" }, { status: 400 });
+    }
+
     // Extract base64 data
     const base64Data = image.split(",")[1];
     if (!base64Data) {
@@ -35,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     // Define path
     const uploadDir = join(process.cwd(), "public", "uploads");
-    const fileName = `${crypto.randomUUID()}.webp`;
+    const fileName = `${crypto.randomUUID()}.${extension}`;
     const filePath = join(uploadDir, fileName);
 
     // Ensure directory exists

@@ -77,6 +77,7 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
   }));
   const highlightTags = (profile.highlights ?? []).slice(0, 3).map((h) => ({
     label: h,
+    icon: undefined as LucideIcon | undefined,
     style: "bg-primary/8 text-primary border-primary/20",
   }));
   const tags = [...amenityTags, ...highlightTags];
@@ -164,7 +165,7 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
           <div className="px-5 pb-4 flex flex-wrap gap-1.5">
             {tags.map((t, i) => (
               <span key={i} className={`text-xs font-medium px-2.5 py-1 rounded-full border ${t.style}`}>
-                <t.icon className="mr-1 inline-block h-3 w-3" />
+                {t.icon ? <t.icon className="mr-1 inline-block h-3 w-3" /> : null}
                 {t.label}
               </span>
             ))}

@@ -7,9 +7,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params;
     const user = await getAuthUser(req);
-    const isAuthenticated = !!user;
 
-    const listing = await ListingService.getById(id, user?.id || null, isAuthenticated);
+    const listing = await ListingService.getById(id, user?.id || null);
 
     if (!listing) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });

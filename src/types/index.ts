@@ -21,9 +21,11 @@ export interface Listing {
   description: string;
   location_area: string;
   location_landmark?: string;
+  location_link?: string;
   total_rent?: number;
   rent_share_per_person?: number;
   deposit?: number;
+  share_phone?: boolean;
   broker_phone?: string;
   gender_preference: "male" | "female" | "any";
   room_type: "private" | "shared" | "entire_flat";
@@ -32,6 +34,8 @@ export interface Listing {
   veg_only: boolean;
   move_in_date?: string;
   photos: string[];
+  amenities?: string[];
+  highlights?: string[];
   is_active: boolean;
   created_at: string;
   updated_at: string;
