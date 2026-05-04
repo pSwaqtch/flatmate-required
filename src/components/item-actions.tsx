@@ -79,70 +79,58 @@ export function ItemActions({
 
   const isReady = !loading && !!user;
 
+  if (contact) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-start gap-3">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Email</p>
+            <a href={`mailto:${contact.email || ""}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
+              {contact.email || "Not available"}
+            </a>
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Phone</p>
+            {contact.phone ? (
+              <a href={`tel:${contact.phone}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
+                {contact.phone}
+              </a>
+            ) : (
+              <p className="mt-1 text-sm font-medium text-slate-500">Not shared</p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Actions</p>
-        <div className="mt-3 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={revealContact}
-            disabled={revealing || loading}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
-          >
-            {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
-            {isReady ? "Reveal contact" : "Sign in to continue"}
-          </button>
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={revealContact}
+        disabled={revealing || loading}
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+      >
+        {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
+        {isReady ? "Reveal contact" : "Sign in to continue"}
+      </button>
 
-          {showBookmark && (
-            <button
-              type="button"
-              onClick={toggleBookmark}
-              disabled={saving || loading}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />}
-              {bookmarked ? "Saved" : "Save"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Contact</p>
-        <div className="mt-3 space-y-3">
-          {contact ? (
-            <>
-              <div className="flex items-start gap-3 text-sm text-slate-700">
-                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                <div>
-                  <p className="font-medium text-slate-950">Email</p>
-                  <a href={`mailto:${contact.email || ""}`} className="text-slate-600 hover:text-slate-950">
-                    {contact.email || "Not available"}
-                  </a>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 text-sm text-slate-700">
-                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                <div>
-                  <p className="font-medium text-slate-950">Phone</p>
-                  {contact.phone ? (
-                    <a href={`tel:${contact.phone}`} className="text-slate-600 hover:text-slate-950">
-                      {contact.phone}
-                    </a>
-                  ) : (
-                    <p className="text-slate-500">Not shared</p>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm leading-relaxed text-slate-500">
-              Contact details stay hidden until you reveal them.
-            </p>
-          )}
-        </div>
-      </div>
+      {showBookmark && (
+        <button
+          type="button"
+          onClick={toggleBookmark}
+          disabled={saving || loading}
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+        >
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />}
+          {bookmarked ? "Saved" : "Save"}
+        </button>
+      )}
     </div>
   );
 }

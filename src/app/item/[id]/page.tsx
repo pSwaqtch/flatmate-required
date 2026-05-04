@@ -4,10 +4,6 @@ import {
   ArrowLeft,
   MapPin,
   ShieldCheck,
-  Sparkles,
-  Users,
-  BedDouble,
-  Home,
 } from "lucide-react";
 import { ListingService } from "@/services/listing.service";
 import { FlatmateService } from "@/services/flatmate.service";
@@ -86,8 +82,8 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
       ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+      <div className="mb-5 flex items-center justify-between gap-3">
         <Link
           href="/browse"
           className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-950"
@@ -95,39 +91,22 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
           <ArrowLeft className="h-4 w-4" />
           Browse
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-          <Sparkles className="h-3.5 w-3.5 text-slate-950" />
-          Detail
-        </span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_340px]">
-        <section className="min-w-0 space-y-5">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_320px]">
+        <section className="min-w-0 space-y-6">
           <ItemGallery images={images} title={title} />
 
-          <div className="border-b border-slate-100 pb-4">
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-950 px-3 py-1 text-xs font-semibold text-white">
-                {isListing ? "Flat listing" : "Flatmate profile"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
-                <Users className="h-3.5 w-3.5" />
-                {isListing ? genderLabel(listing?.gender_preference) : genderLabel(profile?.gender_preference)}
-              </span>
-              {isListing ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
-                  <BedDouble className="h-3.5 w-3.5" />
-                  {listing?.room_type?.replace("_", " ") || "Room"}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
-                  <Home className="h-3.5 w-3.5" />
-                  {profile?.room_type?.replace("_", " ") || "Room"}
-                </span>
-              )}
+          <div className="border-b border-slate-100 pb-5">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+              <span>{isListing ? "Flat listing" : "Flatmate profile"}</span>
+              <span>•</span>
+              <span>{isListing ? genderLabel(listing?.gender_preference) : genderLabel(profile?.gender_preference)}</span>
+              <span>•</span>
+              <span>{isListing ? listing?.room_type?.replace("_", " ") || "Room" : profile?.room_type?.replace("_", " ") || "Room"}</span>
             </div>
 
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
                 <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{title}</h1>
                 <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
@@ -135,16 +114,16 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
                   <span className="truncate">{subtitle}</span>
                 </p>
               </div>
-              <p className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+              <p className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
                 {priceText || "Flexible"}
               </p>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Move-in</p>
-              <p className="mt-2 text-sm font-medium text-slate-950">
+          <div className="grid gap-4 border-b border-slate-100 pb-5 sm:grid-cols-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">Move-in</p>
+              <p className="mt-1 text-base font-semibold text-slate-950">
                 {isListing ? (
                   listing?.move_in_date ? (
                     <FormattedDate date={listing.move_in_date} options={{ month: "short", day: "numeric" }} />
@@ -158,77 +137,56 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
                 )}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Posted by</p>
-              <p className="mt-2 text-sm font-medium text-slate-950">
+            <div className="sm:border-l sm:border-slate-100 sm:pl-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">Posted by</p>
+              <p className="mt-1 text-base font-semibold text-slate-950">
                 {isListing ? listing?.poster_name : profile?.full_name}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Trust</p>
-              <p className="mt-2 flex items-center gap-2 text-sm font-medium text-slate-950">
+            <div className="sm:border-l sm:border-slate-100 sm:pl-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">Trust</p>
+              <p className="mt-1 flex items-center gap-2 text-base font-semibold text-slate-950">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 Verified students
               </p>
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Quick details</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {quickTags.filter(Boolean).map((tag) => (
-                  <span key={tag} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                    {tag}
-                  </span>
-                ))}
-              </div>
+          <div className="space-y-3 border-b border-slate-100 pb-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">Details</p>
+            <div className="flex flex-wrap gap-2">
+              {quickTags.filter(Boolean).map((tag) => (
+                <span key={tag} className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700">
+                  {tag}
+                </span>
+              ))}
             </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Short note</p>
-              <p className="mt-2 line-clamp-4 text-sm leading-relaxed text-slate-600">
-                {briefNote || "No note added yet."}
-              </p>
-            </div>
+            <p className="max-w-3xl text-base leading-7 text-slate-600">
+              {briefNote || "No note added yet."}
+            </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-950">Map</h2>
-              <p className="text-xs text-slate-500">Location context</p>
-            </div>
+          <div className="space-y-3">
             <ListingsMap focusListingId={isListing ? id : undefined} />
           </div>
         </section>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 self-start">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">At a glance</p>
-            <div className="mt-3 space-y-3">
-              <div>
-                <p className="text-sm text-slate-500">Price / budget</p>
-                <p className="text-2xl font-semibold tracking-tight text-slate-950">{priceText || "Flexible"}</p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-500">Posted by</p>
-                <p className="text-base font-medium text-slate-950">{isListing ? listing?.poster_name : profile?.full_name}</p>
-              </div>
-            </div>
+        <aside className="space-y-5 lg:sticky lg:top-24 self-start">
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">Contact</p>
+            <ItemActions
+              itemId={id}
+              itemType={isListing ? "listing" : "flatmate"}
+              initialBookmarked={Boolean(listing?.is_bookmarked)}
+              showBookmark={isListing}
+            />
           </div>
 
-          <ItemActions
-            itemId={id}
-            itemType={isListing ? "listing" : "flatmate"}
-            initialBookmarked={Boolean(listing?.is_bookmarked)}
-            showBookmark={isListing}
-          />
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Signals</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">Signals</p>
+            <div className="flex flex-wrap gap-2">
               {signalTags.map((tag) => (
-                <span key={tag} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                <span key={tag} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-600">
                   {tag}
                 </span>
               ))}
