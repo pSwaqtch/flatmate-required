@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Bookmark, CheckCircle2, ShieldCheck, Home, Users } from "lucide-react";
+import { ArrowRight, Bookmark, CheckCircle2, ShieldCheck, Home, Users, MapPin, Plus } from "lucide-react";
 import { getServerUser } from "@/lib/auth-helper";
 import { UserService } from "@/services/user.service";
 import { ListingService } from "@/services/listing.service";
@@ -17,131 +17,152 @@ export default async function AccountPage() {
     ListingService.getByUserId(user.id),
     FlatmateService.getByUserId(user.id),
     db.query(
-      `
-        SELECT COUNT(*)::int as count
-        FROM bookmarks b
-        WHERE b.user_id = $1
-      `,
+      `SELECT COUNT(*)::int as count FROM bookmarks b WHERE b.user_id = $1`,
       [user.id]
     ),
   ]);
 
   const bookmarkCount = Number(bookmarksResult.rows[0]?.count || 0);
+  const initials = profile?.full_name
+    ? profile.full_name.split(" ").map((w: string) => w[0]).slice(0, 2).join("")
+    : user.email?.slice(0, 2).toUpperCase();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-      <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Account</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Account</h1>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/post" className="inline-flex h-11 items-center gap-2 rounded-full bg-slate-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-slate-800">
-              <ArrowRight className="h-4 w-4" />
-              Create a post
-            </Link>
-            <Link href="/saved" className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50">
-              <Bookmark className="h-4 w-4" />
-              Saved items
-            </Link>
-          </div>
-
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Listings</p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{listings.length}</p>
-            </div>
-            <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Saved</p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{bookmarkCount}</p>
-            </div>
-            <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Flatmate</p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{flatmateProfile ? "On" : "Off"}</p>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-3 md:grid-cols-2">
-            <div className="rounded-[1.25rem] border border-slate-200 bg-white p-4">
-              <div className="flex items-center gap-3">
-                <div className="relative h-12 w-12 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                  {profile?.avatar_url ? (
-                    <Image src={profile.avatar_url} alt={profile.full_name || "Profile"} fill className="object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-slate-600">
-                      {profile?.full_name?.slice(0, 1) || user.email?.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-950">{profile?.full_name || "New user"}</p>
-                  <p className="truncate text-xs text-slate-500">{user.email}</p>
-                </div>
-              </div>
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-500">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {profile?.phone_verified ? "Phone verified" : "Phone not verified"}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between rounded-[1.25rem] border border-slate-200 bg-white p-4">
-              <p className="text-sm font-semibold text-slate-950">Next move</p>
-              <Link href="/post" className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-950 px-4 py-2 text-xs font-semibold text-white">
-                <ArrowRight className="h-3.5 w-3.5" />
-                Create
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <aside className="space-y-6">
-          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                <Home className="h-4 w-4" />
-              </div>
-              <p className="text-sm font-semibold text-slate-950">Your listings</p>
-            </div>
-
-            <div className="mt-5 divide-y divide-slate-200">
-              {listings.length === 0 ? (
-                <p className="py-6 text-sm text-slate-500">No listings yet.</p>
+    <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+      <div className="border-b border-slate-100 pb-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+              {profile?.avatar_url ? (
+                <Image src={profile.avatar_url} alt={profile.full_name || ""} fill sizes="56px" className="object-cover" />
               ) : (
-                listings.map((listing) => (
-                  <Link key={listing.id} href={`/item/${listing.id}`} className="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-slate-50/70">
-                    <div>
-                      <p className="font-medium text-slate-950">{listing.title}</p>
-                      <p className="text-xs text-slate-500">{listing.location_area}</p>
-                    </div>
-                    <span className={`rounded-full border px-3 py-1 text-xs font-medium ${listing.is_active ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-500"}`}>
-                      {listing.is_active ? "Active" : "Paused"}
-                    </span>
-                  </Link>
-                ))
+                <span className="flex h-full w-full items-center justify-center text-base font-semibold text-slate-600">
+                  {initials}
+                </span>
               )}
             </div>
-          </section>
-
-          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                <Users className="h-4 w-4" />
-              </div>
-              <p className="text-sm font-semibold text-slate-950">Flatmate profile</p>
+            <div className="min-w-0">
+              <h1 className="truncate text-xl font-semibold tracking-tight text-slate-950">
+                {profile?.full_name || "New user"}
+              </h1>
+              <p className="truncate text-sm text-slate-500">{user.email}</p>
             </div>
+          </div>
 
-            {flatmateProfile ? (
-              <div className="mt-5 flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-4">
-                <p className="font-medium text-slate-950">Profile published</p>
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              </div>
-            ) : (
-              <div className="mt-5 rounded-2xl border border-dashed border-slate-200 px-4 py-5 text-sm text-slate-500">
-                No flatmate profile yet.
-              </div>
-            )}
-          </section>
-        </aside>
+          <span className={`inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-medium ${
+            profile?.phone_verified
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-slate-200 bg-slate-50 text-slate-500"
+          }`}>
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {profile?.phone_verified ? "Verified" : "Unverified"}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-slate-100 py-3">
+        <div>
+          <p className="text-2xl font-semibold text-slate-950">{listings.length}</p>
+          <p className="mt-0.5 text-xs text-slate-500">Listings</p>
+        </div>
+        <div>
+          <p className="text-2xl font-semibold text-slate-950">{bookmarkCount}</p>
+          <p className="mt-0.5 text-xs text-slate-500">Saved</p>
+        </div>
+        <div>
+          <p className="text-2xl font-semibold text-slate-950">{flatmateProfile ? "On" : "Off"}</p>
+          <p className="mt-0.5 text-xs text-slate-500">Flatmate profile</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href="/saved" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+          <Bookmark className="h-3.5 w-3.5" />
+          Saved
+        </Link>
+        <Link href="/post" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-slate-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800">
+          <ArrowRight className="h-3.5 w-3.5" />
+          Post
+        </Link>
+      </div>
+
+      <section className="mt-7">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-slate-950 flex items-center gap-2">
+            <Home className="h-4 w-4 text-slate-400" />
+            Your listings
+          </h2>
+          <Link href="/post" className="text-xs font-medium text-slate-500 transition-colors hover:text-slate-950 flex items-center gap-1">
+            <Plus className="h-3 w-3" />
+            New
+          </Link>
+        </div>
+
+        {listings.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-slate-200 px-5 py-7 text-center">
+            <p className="text-sm text-slate-500">No listings yet.</p>
+            <Link href="/post" className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 transition-colors hover:text-slate-950">
+              Create your first listing
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-4 divide-y divide-slate-100 border-y border-slate-100">
+            {listings.map((listing) => (
+              <Link
+                key={listing.id}
+                href={`/listings/${listing.id}`}
+                className="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-slate-50/70"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-950">{listing.title}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    {listing.location_area}
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
+                  listing.is_active
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}>
+                  {listing.is_active ? "Active" : "Paused"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6 border-t border-slate-100 pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100">
+              <Users className="h-4 w-4 text-slate-600" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-950">Flatmate profile</p>
+              <p className="text-xs text-slate-500">
+                {flatmateProfile ? "Visible to people searching for flatmates" : "Not set up yet"}
+              </p>
+            </div>
+          </div>
+          {flatmateProfile ? (
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                On
+              </span>
+              <Link href="/listings/new/flatmate" className="text-xs font-semibold text-slate-700 transition-colors hover:text-slate-950">
+                Edit
+              </Link>
+            </div>
+          ) : (
+            <Link href="/listings/new/flatmate" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800">
+              Set up <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
+        </div>
       </section>
     </div>
   );

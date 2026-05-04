@@ -48,7 +48,7 @@ export default async function SavedPage() {
           </div>
           <div className="divide-y divide-slate-200">
             {rows.map((row) => (
-              <Link key={row.id} href={`/item/${row.id}`} className="group block px-4 py-5 transition-colors hover:bg-slate-50/70">
+              <Link key={row.id} href={`/listings/${row.id}`} className="group block px-4 py-5 transition-colors hover:bg-slate-50/70">
                 <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr_0.6fr] lg:items-center">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">

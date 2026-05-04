@@ -62,7 +62,7 @@ function ListingCard({ item }: { item: Listing }) {
 
   return (
     <Link
-      href={`/item/${item.id}`}
+      href={`/listings/${item.id}`}
       className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-slate-300"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
@@ -155,7 +155,7 @@ function FlatmateCard({ item }: { item: FlatmateProfile }) {
 
   return (
     <Link
-      href={`/item/${item.id}`}
+      href={`/flatmates/${item.id}`}
       className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-slate-300"
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">

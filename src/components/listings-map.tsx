@@ -131,7 +131,7 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
   }, [focusListingId, pins]);
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-border shadow-sm" style={{ height: 320 }}>
+    <div className="relative w-full overflow-hidden rounded-2xl border border-border shadow-sm" style={{ height: "100%", minHeight: 400 }}>
       <div ref={mapRef} className="w-full h-full" />
 
       {loading && (
@@ -168,7 +168,7 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
             </span>
           </div>
           <Link
-            href={`/item/${selected.id}`}
+            href={`/listings/${selected.id}`}
             className="mt-2 block w-full rounded-lg bg-primary py-1.5 text-center text-xs font-semibold text-white transition-colors hover:bg-primary/90"
           >
             View listing

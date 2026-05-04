@@ -214,7 +214,7 @@ export default function CreateListingPage() {
       if (response.ok) {
         clearDraft();
         const data = await response.json();
-        router.push(`/item/${data.id}`);
+        router.push(`/listings/${data.id}`);
       } else {
         const err = await response.json();
         console.log("Listing API error:", err);
