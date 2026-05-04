@@ -9,8 +9,8 @@ import { useAuth } from "@/components/auth-provider";
 type FlatmateProfile = {
   id: string;
   is_visible: boolean;
-  budget_min: number | null;
-  budget_max: number | null;
+  budget_min: number | string | null;
+  budget_max: number | string | null;
   preferred_areas: string[];
   gender_preference: string;
   move_in_date: string | null;
@@ -21,10 +21,17 @@ type FlatmateProfile = {
   highlights: string[];
 };
 
-export function FlatmateOwnerActions({ profile }: { profile: FlatmateProfile }) {
+export function FlatmateOwnerActions({
+  profile,
+  isVisible,
+}: {
+  profile: FlatmateProfile;
+  isVisible: boolean;
+}) {
   const router = useRouter();
   const { user, loading } = useAuth();
   const [busy, setBusy] = useState(false);
+  const toNumberOrNull = (value: number | string | null) => (value === null || value === "" ? null : Number(value));
 
   const saveProfile = async (nextVisible: boolean) => {
     if (!user || busy) return;
@@ -39,8 +46,8 @@ export function FlatmateOwnerActions({ profile }: { profile: FlatmateProfile }) 
         },
         body: JSON.stringify({
           is_visible: nextVisible,
-          budget_min: profile.budget_min,
-          budget_max: profile.budget_max,
+          budget_min: toNumberOrNull(profile.budget_min),
+          budget_max: toNumberOrNull(profile.budget_max),
           preferred_areas: profile.preferred_areas,
           gender_preference: profile.gender_preference,
           move_in_date: profile.move_in_date,
@@ -52,7 +59,9 @@ export function FlatmateOwnerActions({ profile }: { profile: FlatmateProfile }) 
         }),
       });
 
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        router.refresh();
+      }
     } finally {
       setBusy(false);
     }
@@ -88,15 +97,15 @@ export function FlatmateOwnerActions({ profile }: { profile: FlatmateProfile }) 
         Edit
       </Link>
 
-      <button type="button" onClick={() => saveProfile(!profile.is_visible)} disabled={busy || loading} className={cls}>
+      <button type="button" onClick={() => saveProfile(!isVisible)} disabled={busy || loading} className={cls}>
         {busy ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : profile.is_visible ? (
+        ) : isVisible ? (
           <PauseCircle className="h-3.5 w-3.5" />
         ) : (
           <PlayCircle className="h-3.5 w-3.5" />
         )}
-        {profile.is_visible ? "Hide" : "Show"}
+        {isVisible ? "Hide" : "Show"}
       </button>
 
       <button type="button" onClick={deleteProfile} disabled={busy || loading} className={cls}>

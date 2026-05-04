@@ -13,13 +13,25 @@ export async function POST(req: NextRequest) {
     const formData = await req.json();
     const { image } = formData; // Base64 image from client
 
-    if (!image) {
+    if (typeof image !== "string" || !image.startsWith("data:image/")) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
     // Extract base64 data
     const base64Data = image.split(",")[1];
+    if (!base64Data) {
+      return NextResponse.json({ error: "Invalid image data" }, { status: 400 });
+    }
+
+    const estimatedSize = Buffer.byteLength(base64Data, "base64");
+    if (estimatedSize > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: "Image too large" }, { status: 413 });
+    }
+
     const buffer = Buffer.from(base64Data, "base64");
+    if (buffer.length === 0) {
+      return NextResponse.json({ error: "Invalid image data" }, { status: 400 });
+    }
 
     // Define path
     const uploadDir = join(process.cwd(), "public", "uploads");
@@ -29,7 +41,7 @@ export async function POST(req: NextRequest) {
     // Ensure directory exists
     try {
       await mkdir(uploadDir, { recursive: true });
-    } catch (e) {}
+    } catch {}
 
     // Write file
     await writeFile(filePath, buffer);
@@ -38,8 +50,9 @@ export async function POST(req: NextRequest) {
       url: `/uploads/${fileName}`,
       success: true 
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Upload error:", error);
-    return NextResponse.json({ error: "Upload failed: " + error.message }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return NextResponse.json({ error: "Upload failed: " + message }, { status: 500 });
   }
 }

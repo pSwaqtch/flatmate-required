@@ -85,9 +85,6 @@ export const ListingService = {
     const sql = `
       SELECT l.*,
              u.full_name as poster_name, u.avatar_url as poster_avatar, u.gender as poster_gender,
-             CASE WHEN $2 THEN u.email ELSE NULL END as poster_email,
-             CASE WHEN $2 THEN u.phone ELSE NULL END as poster_phone,
-             CASE WHEN $2 THEN l.broker_phone ELSE NULL END as broker_phone_visible,
              EXISTS (
                SELECT 1 FROM bookmarks b
                WHERE b.listing_id = l.id AND b.user_id = $3
@@ -142,12 +139,32 @@ export const ListingService = {
     const values: unknown[] = [];
     let paramIndex = 1;
 
-    for (const [key, value] of Object.entries(updates)) {
-      if (key !== 'id' && key !== 'user_id' && key !== 'created_at') {
-        setClause.push(`${key} = $${paramIndex}`);
-        values.push(value === "" ? null : value);
-        paramIndex++;
-      }
+    const allowedFields: Array<keyof Partial<Listing>> = [
+      "type",
+      "title",
+      "description",
+      "location_area",
+      "location_landmark",
+      "location_link",
+      "gender_preference",
+      "total_rent",
+      "rent_share_per_person",
+      "deposit",
+      "room_type",
+      "furnishing",
+      "move_in_date",
+      "photos",
+      "share_phone",
+      "amenities",
+      "highlights",
+    ];
+
+    for (const key of allowedFields) {
+      const value = updates[key];
+      if (value === undefined) continue;
+      setClause.push(`${key} = $${paramIndex}`);
+      values.push(value === "" ? null : value);
+      paramIndex++;
     }
 
     // Auto-update lat/lng when location_link changes

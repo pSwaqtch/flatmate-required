@@ -31,8 +31,8 @@ export const ProfileSchema = z.object({
 
 export const FlatmateProfileSchema = z.object({
   is_visible: z.boolean(),
-  budget_min: z.number().nonnegative().optional().nullable(),
-  budget_max: z.number().nonnegative().optional().nullable(),
+  budget_min: z.coerce.number().nonnegative().optional().nullable(),
+  budget_max: z.coerce.number().nonnegative().optional().nullable(),
   preferred_areas: z.array(z.string()),
   gender_preference: z.enum(["any", "male", "female"]),
   move_in_date: z.string().optional().nullable(),

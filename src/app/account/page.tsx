@@ -72,7 +72,7 @@ export default async function AccountPage() {
           <p className="mt-0.5 text-xs text-slate-500">Saved</p>
         </div>
         <div>
-          <p className="text-2xl font-semibold text-slate-950">{flatmateProfile ? "On" : "Off"}</p>
+          <p className="text-2xl font-semibold text-slate-950">{flatmateProfile?.is_visible ? "On" : "Off"}</p>
           <p className="mt-0.5 text-xs text-slate-500">Flatmate profile</p>
         </div>
       </div>
@@ -155,7 +155,7 @@ export default async function AccountPage() {
                 }`}>
                   {flatmateProfile.is_visible ? "Visible" : "Hidden"}
                 </span>
-                <FlatmateOwnerActions profile={flatmateProfile} />
+                <FlatmateOwnerActions profile={flatmateProfile} isVisible={flatmateProfile.is_visible} />
               </div>
             </div>
           ) : (

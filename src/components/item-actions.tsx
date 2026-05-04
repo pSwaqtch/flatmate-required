@@ -52,7 +52,17 @@ export function ItemActions({
     setRevealing(true);
     try {
       const idToken = await user.getIdToken();
-      const res = await fetch(`/api/${itemType === "listing" ? "listings" : "flatmates"}/${itemId}/contact`, {
+      const basePath = `/api/${itemType === "listing" ? "listings" : "flatmates"}/${itemId}/contact`;
+      const grantRes = await fetch(basePath, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+
+      if (!grantRes.ok) return;
+
+      const res = await fetch(basePath, {
         headers: {
           Authorization: `Bearer ${idToken}`,
         },

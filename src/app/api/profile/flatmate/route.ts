@@ -24,8 +24,8 @@ export async function PATCH(req: NextRequest) {
     const user = await getAuthUser(req);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Rate limiting: 5 updates per 10 minutes
-    const isAllowed = await SecurityService.checkRateLimit(`update_flatmate:${user.id}`, 5, 600);
+    // Rate limiting: 50 updates per 10 minutes for active testing
+    const isAllowed = await SecurityService.checkRateLimit(`update_flatmate:${user.id}`, 50, 600);
     if (!isAllowed) {
       return NextResponse.json(
         { error: "Rate limit exceeded", message: "You are updating your profile too frequently. Please wait a few minutes." },
