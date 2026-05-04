@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioCapsules } from "@/components/radio-capsules";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2, Phone, Mail, Sofa } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import Image from "next/image";
@@ -228,7 +228,6 @@ export default function CreateListingPage() {
       <CreateFlowShell
         eyebrow="Post a flat"
         title="Listing details"
-        subtitle="Enter the flat details and publish."
         backHref="/post"
         backLabel="Back"
         steps={["Photos", "Location", "Contact"]}
@@ -236,7 +235,6 @@ export default function CreateListingPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Post a listing</h1>
-              <p className="mt-0.5 text-sm text-slate-500">Publish the flat with its location and contact details.</p>
             </div>
             <Button variant="ghost" onClick={() => router.back()} className="rounded-xl font-medium text-slate-500 hover:text-slate-950">
               Cancel
@@ -268,9 +266,6 @@ export default function CreateListingPage() {
                   </CardTitle>
                   <span className="text-sm text-muted-foreground">{photos.length}/{MAX_PHOTOS}</span>
                 </div>
-                <CardDescription className="text-sm">
-                  Upload at least {MIN_PHOTOS} clear photos (max {MAX_PHOTOS}).
-                </CardDescription>
               </CardHeader>
               <CardContent className="p-6">
                 {/* Drop zone */}
@@ -458,7 +453,6 @@ export default function CreateListingPage() {
                   <Sofa className={`h-4 w-4 ${POST_ACCENT.text}`} />
                   Amenities & Highlights
                 </CardTitle>
-                <CardDescription className="text-xs mt-1">Select what your flat offers. This helps seekers filter better.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-6">
                 {/* Amenities grid */}
@@ -530,10 +524,7 @@ export default function CreateListingPage() {
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start gap-3 text-sm text-foreground">
                   <Mail className={`h-4 w-4 mt-0.5 shrink-0 ${POST_ACCENT.text}`} />
-                  <div>
-                    <p className="font-medium">Nirma email is always shared</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Seekers can reach you via your @nirmauni.ac.in address by default.</p>
-                  </div>
+                  <p className="font-medium">Nirma email is shared</p>
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer group">
                   <Checkbox
@@ -547,7 +538,6 @@ export default function CreateListingPage() {
                       <Phone className="h-3.5 w-3.5" />
                       Also share my phone number
                     </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Logged-in seekers can reveal your number to call or WhatsApp you directly.</p>
                   </div>
                 </label>
               </CardContent>

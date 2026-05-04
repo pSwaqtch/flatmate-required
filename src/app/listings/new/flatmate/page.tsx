@@ -162,7 +162,6 @@ export default function NewFlatmatePage() {
       <CreateFlowShell
         eyebrow="Post a seeker profile"
         title="Seeker profile"
-        subtitle="Enter your preferences and publish."
         backHref="/post"
         backLabel="Back"
         steps={["Budget", "Areas", "Contact"]}
@@ -170,7 +169,6 @@ export default function NewFlatmatePage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-slate-950">I&apos;m looking for a flat</h1>
-              <p className="mt-0.5 text-sm text-slate-500">Share your budget, areas, and move-in timing.</p>
             </div>
             <button
               onClick={() => router.back()}
@@ -193,11 +191,6 @@ export default function NewFlatmatePage() {
                     <div>
                       <p className="font-semibold text-foreground text-sm">
                         {form.is_visible ? "Visible to flat owners" : "Hidden"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {form.is_visible
-                          ? "Your profile appears in the FlatMates tab"
-                          : "Turn on to let flat owners find you"}
                       </p>
                     </div>
                   </div>
@@ -386,7 +379,6 @@ export default function NewFlatmatePage() {
                   <Mail className={`h-4 w-4 mt-0.5 shrink-0 ${POST_ACCENT.text}`} />
                   <div>
                     <p className="font-medium">Nirma email is always shared</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Flat owners can reach you via your @nirmauni.ac.in address by default.</p>
                   </div>
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer group">
@@ -401,7 +393,6 @@ export default function NewFlatmatePage() {
                       <Phone className="h-3.5 w-3.5" />
                       Also share my phone number
                     </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Flat owners who are logged in can reveal your number to call or WhatsApp you directly.</p>
                   </div>
                 </label>
               </CardContent>
