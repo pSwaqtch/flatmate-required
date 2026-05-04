@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(listings);
   } catch (error: unknown) {
     console.error("GET listings error:", error);
-    return NextResponse.json({ error: "Failed to fetch listings" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch listings", _debug: String(error) }, { status: 500 });
   }
 }
 
