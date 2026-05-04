@@ -1,0 +1,18 @@
+export const POST_ACCENT = {
+  text: "text-[#7a1f2b]",
+  textHover: "hover:text-[#7a1f2b]",
+  groupHoverText: "group-hover:text-[#7a1f2b]",
+  bg: "bg-[#7a1f2b]",
+  hoverBg: "hover:bg-[#611824]",
+  bgSoft: "bg-[#fbf5f6]",
+  hoverBgSoft: "hover:bg-[#fbf5f6]",
+  tint5: "bg-[#7a1f2b]/5",
+  tint10: "bg-[#7a1f2b]/10",
+  tint30: "border-[#7a1f2b]/30",
+  border: "border-[#dcc4c7]",
+  borderSoft: "border-[#e1c5ca]",
+  borderHover: "border-[#c79aa0]",
+  hoverBorder: "hover:border-[#c79aa0]",
+  shadow: "shadow-[0_24px_60px_-30px_rgba(122,31,43,0.18)]",
+  ring: "border-[#d8b6bc]",
+};

@@ -6,10 +6,10 @@ import { ListingsMap } from "@/components/listings-map";
 import { Button } from "@/components/ui/button";
 
 const FLOW_POINTS = [
-  { icon: House, title: "Search a place", text: "Start with area, rent, and availability instead of scrolling through mixed content." },
-  { icon: Users, title: "Find a person", text: "Switch into flatmate mode without changing the page or losing context." },
-  { icon: MapPinned, title: "Read the map", text: "Use location as a decision tool, not a decorative element." },
-  { icon: ShieldCheck, title: "Act with trust", text: "Verified student access, phone checks, and direct owner profiles." },
+  { icon: House, title: "Search a place" },
+  { icon: Users, title: "Find a person" },
+  { icon: MapPinned, title: "Read the map" },
+  { icon: ShieldCheck, title: "Act with trust" },
 ];
 
 export default function LandingPage() {
@@ -27,9 +27,6 @@ export default function LandingPage() {
               <h1 className="text-4xl font-semibold tracking-tight text-slate-950 md:text-6xl md:leading-[0.95]">
                 Find a flat, or the person who should live in it.
               </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
-                FlatMate is a verified housing marketplace built around one job: help Nirma students discover, evaluate, save, and post housing without navigating a maze of pages.
-              </p>
             </div>
 
             <div className="max-w-2xl">
@@ -58,10 +55,7 @@ export default function LandingPage() {
 
           <div className="rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_30px_70px_-40px_rgba(15,23,42,0.35)]">
             <div className="flex items-center justify-between px-2 pb-4">
-              <div>
-                <p className="text-sm font-semibold text-slate-950">Live campus map</p>
-                <p className="text-xs text-slate-500">Use the map as a spatial filter, not as decoration.</p>
-              </div>
+              <p className="text-sm font-semibold text-slate-950">Live campus map</p>
               <Link href="/browse" className="text-xs font-semibold text-slate-600 hover:text-slate-950">
                 Open browse
               </Link>
@@ -75,14 +69,11 @@ export default function LandingPage() {
         <div className="grid gap-6 border-t border-slate-200 pt-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="space-y-3">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">How it works</p>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">A cleaner flow from search to contact.</h2>
-            <p className="max-w-xl text-sm leading-relaxed text-slate-600">
-              The new structure keeps browsing and posting as separate, obvious modes. Users do not need to learn the product by hunting through mixed cards or duplicated controls.
-            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Search to contact</h2>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {FLOW_POINTS.map(({ icon: Icon, title, text }, index) => (
+            {FLOW_POINTS.map(({ icon: Icon, title }, index) => (
               <div key={title} className="rounded-[1.5rem] border border-slate-200 bg-white p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-white">
@@ -90,7 +81,6 @@ export default function LandingPage() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-slate-950">{String(index + 1).padStart(2, "0")} {title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500">{text}</p>
                   </div>
                 </div>
               </div>
