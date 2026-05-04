@@ -22,32 +22,30 @@ export async function POST() {
       "https://images.unsplash.com/photo-1554995207-c18c203602cb?q=80&w=2070",
     ];
 
-    const avatars = [
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Felix",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Aneka",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Raj",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Priya",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Arjun",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Neha",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Dev",
-      "https://api.dicebear.com/7.x/avataaars/svg?seed=Meera",
-    ];
-
     const names = [
-      { name: "Arjun Mehta", gender: "male" },
-      { name: "Priya Shah", gender: "female" },
-      { name: "Dev Patel", gender: "male" },
-      { name: "Neha Joshi", gender: "female" },
-      { name: "Raj Thakkar", gender: "male" },
-      { name: "Aneka Verma", gender: "female" },
-      { name: "Felix D'Souza", gender: "male" },
-      { name: "Meera Iyer", gender: "female" },
+      { name: "Arjun Mehta",     gender: "male",   seed: "Arjun" },
+      { name: "Priya Shah",      gender: "female",  seed: "Priya" },
+      { name: "Dev Patel",       gender: "male",   seed: "Dev" },
+      { name: "Neha Joshi",      gender: "female",  seed: "Neha" },
+      { name: "Raj Thakkar",     gender: "male",   seed: "Raj" },
+      // flatmate seekers
+      { name: "Aneka Verma",     gender: "female",  seed: "Aneka" },
+      { name: "Felix D'Souza",   gender: "male",   seed: "Felix" },
+      { name: "Meera Iyer",      gender: "female",  seed: "Meera" },
+      { name: "Yash Trivedi",    gender: "male",   seed: "Yash" },
+      { name: "Pooja Rani",      gender: "female",  seed: "Pooja" },
+      { name: "Karan Solanki",   gender: "male",   seed: "Karan" },
+      { name: "Shreya Desai",    gender: "female",  seed: "Shreya" },
+      { name: "Nikhil Bhatt",    gender: "male",   seed: "Nikhil" },
+      { name: "Riya Agarwal",    gender: "female",  seed: "Riya" },
+      { name: "Sarthak Modi",    gender: "male",   seed: "Sarthak" },
     ];
 
-    // 1. Create 8 seed users
+    // 1. Create 15 seed users
     const users: string[] = [];
-    for (let i = 0; i < 8; i++) {
-      const { name, gender } = names[i];
+    for (let i = 0; i < names.length; i++) {
+      const { name, gender, seed } = names[i];
+      const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`;
       const res = await db.query(
         `INSERT INTO users (full_name, email, phone, phone_verified, gender, year_of_study, branch, avatar_url, firebase_uid)
          VALUES ($1, $2, $3, true, $4, $5, $6, $7, $8)
@@ -56,11 +54,11 @@ export async function POST() {
         [
           name,
           `seed${i + 1}@nirmauni.ac.in`,
-          `+9190000000${String(i).padStart(2, "0")}`,
+          `+919000000${String(i).padStart(3, "0")}`,
           gender,
           (i % 4) + 1,
           branches[i % branches.length],
-          avatars[i],
+          avatar,
           `seed_user_${i + 1}`,
         ]
       );
@@ -68,6 +66,16 @@ export async function POST() {
     }
 
     // 2. First 5 users get flat listings (15 total, 3 per user)
+    const AMENITY_POOL = ["wifi", "ac", "fridge", "tv", "washing", "kitchen", "power_backup", "parking", "cook", "geyser", "gym", "cctv"];
+    const HIGHLIGHT_POOL = [
+      "Attached washroom", "Attached balcony", "Gated society", "Newly built",
+      "Separate washrooms", "Market nearby", "Public transport nearby", "Park nearby",
+      "No restriction on timing", "House keeping", "Girls only building", "Close to Nirma",
+    ];
+
+    const pickRandom = <T>(arr: T[], n: number): T[] =>
+      [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+
     let listingsCount = 0;
     for (let i = 0; i < 15; i++) {
       const userId = users[i % 5];
@@ -75,13 +83,16 @@ export async function POST() {
       const landmark = landmarks[i % landmarks.length];
       const rent = 5000 + Math.round(Math.random() * 8000);
       const genderPref = ["any", "male", "female", "any"][i % 4];
+      const amenities = pickRandom(AMENITY_POOL, 3 + (i % 4));
+      const highlights = pickRandom(HIGHLIGHT_POOL, 2 + (i % 4));
       const res = await db.query(
         `INSERT INTO listings (
           user_id, type, title, description, location_area, location_landmark, location_link,
           gender_preference, total_rent, rent_share_per_person, room_type,
-          has_ac, furnishing, veg_only, move_in_date, photos
+          furnishing, move_in_date, photos, share_phone,
+          amenities, highlights
         )
-        VALUES ($1,'has_flat',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,now() + interval '${i * 3} days',$14)
+        VALUES ($1,'has_flat',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now() + interval '${i * 3} days',$12,$13,$14,$15)
         ON CONFLICT DO NOTHING
         RETURNING id`,
         [
@@ -90,65 +101,131 @@ export async function POST() {
           `Fully verified Nirma student posting this flat. Great connectivity to campus. Listing #${i + 1}.`,
           area,
           landmark,
-          `https://www.google.com/maps?q=${23.1 + (i * 0.01)},${72.5 + (i * 0.01)}`, // Mock coordinates
+          `https://www.google.com/maps?q=${23.1 + i * 0.01},${72.5 + i * 0.01}`,
           genderPref,
           rent * 2,
           rent,
           i % 2 === 0 ? "private" : "shared",
-          i % 3 === 0,
           i % 2 === 0 ? "furnished" : "semi_furnished",
-          i % 2 === 0,
           [images[i % images.length], images[(i + 1) % images.length]],
+          Math.random() > 0.4,
+          amenities,
+          highlights,
         ]
       );
       if (res.rowCount && res.rowCount > 0) listingsCount++;
     }
 
-    // 3. Last 3 users (index 5,6,7) get flatmate seeker profiles
-    const flatmateAbouts = [
-      "Final year CS student looking for a quiet flat near campus. I work late on projects but I'm clean and respectful of shared spaces.",
-      "2nd year IT girl looking for female flatmates only. Love cooking, prefer veg household. Looking for something affordable and close to Nirma.",
-      "Mech student, easy-going and social. Looking for a shared room or private room within budget. Don't mind sharing cooking duties!",
-    ];
-    const flatmateAreas = [
-      ["Gota", "Chandkheda", "Zundal"],
-      ["Sola", "SG Road", "Adalaj"],
-      ["Tragad", "Vaishnodevi Circle", "Chandkheda"],
+    // 3. Users index 5–14 (10 flatmate seekers)
+    const flatmateData = [
+      {
+        about: "Final year CS student looking for a quiet flat near campus. I work late on projects but I'm clean and respectful of shared spaces.",
+        areas: ["Gota", "Chandkheda", "Zundal"],
+        budget: [5000, 8000],
+        gender_pref: "any",
+        room_type: "shared",
+        days: 0,
+      },
+      {
+        about: "2nd year IT girl, love cooking, prefer a veg household. Looking for female flatmates only. Something affordable near Nirma.",
+        areas: ["Sola", "SG Road", "Adalaj"],
+        budget: [4000, 7000],
+        gender_pref: "female",
+        room_type: "private",
+        days: 15,
+      },
+      {
+        about: "Mech student, easy-going and social. Looking for a shared room within budget. Don't mind sharing cooking duties!",
+        areas: ["Tragad", "Vaishnodevi Circle", "Chandkheda"],
+        budget: [6000, 9000],
+        gender_pref: "male",
+        room_type: "shared",
+        days: 7,
+      },
+      {
+        about: "Civil Engg 3rd year. Quiet, studious. Prefer a private room with AC. Non-veg household okay. Available immediately.",
+        areas: ["Gota", "Adalaj"],
+        budget: [7000, 11000],
+        gender_pref: "male",
+        room_type: "private",
+        days: 0,
+      },
+      {
+        about: "Chemical Engg student. Early riser, keep things tidy. Looking for girls-only flat, veg preferred. Commute to Nirma daily.",
+        areas: ["SG Road", "Gota", "Chandkheda"],
+        budget: [4500, 7500],
+        gender_pref: "female",
+        room_type: "shared",
+        days: 20,
+      },
+      {
+        about: "IT 1st year student. New to Ahmedabad, looking for a safe and friendly place close to university. Flexible on room type.",
+        areas: ["Zundal", "Tragad", "Vaishnodevi Circle"],
+        budget: [5000, 8000],
+        gender_pref: "any",
+        room_type: "shared",
+        days: 30,
+      },
+      {
+        about: "CS 4th year. Working on startup side-projects so need stable WiFi and a quiet environment. Can cook, keeps space clean.",
+        areas: ["Chandkheda", "Sola", "Adalaj"],
+        budget: [6000, 10000],
+        gender_pref: "male",
+        room_type: "private",
+        days: 5,
+      },
+      {
+        about: "MBA aspirant finishing engineering. Looking for motivated flatmates. Prefer co-ed or girls flat. AC is a must in summer.",
+        areas: ["SG Road", "Gota"],
+        budget: [8000, 12000],
+        gender_pref: "female",
+        room_type: "private",
+        days: 10,
+      },
+      {
+        about: "Electrical Engg 2nd year. Budget-conscious, looking for shared room. Flexible on area as long as bus connectivity is good.",
+        areas: ["Adalaj", "Chandkheda", "Tragad", "Gota"],
+        budget: [3500, 6000],
+        gender_pref: "male",
+        room_type: "shared",
+        days: 45,
+      },
+      {
+        about: "Final sem student, leaving in 6 months. Looking for short-notice, month-to-month arrangement. Clean, responsible.",
+        areas: ["Gota", "Zundal", "Vaishnodevi Circle"],
+        budget: [5500, 9000],
+        gender_pref: "any",
+        room_type: "shared",
+        days: 0,
+      },
     ];
 
     let flatmatesCount = 0;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < flatmateData.length; i++) {
+      const d = flatmateData[i];
       const userId = users[5 + i];
-      const budget = 5000 + i * 2000;
+      const amenities = pickRandom(AMENITY_POOL, 2 + (i % 4));
+      const highlights = pickRandom(HIGHLIGHT_POOL, 1 + (i % 4));
       const res = await db.query(
         `INSERT INTO flatmate_profiles
           (user_id, is_visible, budget_min, budget_max, preferred_areas,
-           gender_preference, move_in_date, room_type, has_ac, veg_only, about)
-         VALUES ($1, true, $2, $3, $4, $5, now() + interval '${i * 15} days', $6, $7, $8, $9)
+           gender_preference, move_in_date, room_type, about, share_phone,
+           amenities, highlights)
+         VALUES ($1, true, $2, $3, $4, $5, now() + interval '${d.days} days', $6, $7, $8, $9, $10)
          ON CONFLICT (user_id) DO UPDATE SET
-           budget_min = EXCLUDED.budget_min,
-           budget_max = EXCLUDED.budget_max,
-           about = EXCLUDED.about,
+           budget_min = EXCLUDED.budget_min, budget_max = EXCLUDED.budget_max,
+           preferred_areas = EXCLUDED.preferred_areas, about = EXCLUDED.about,
+           share_phone = EXCLUDED.share_phone,
+           amenities = EXCLUDED.amenities, highlights = EXCLUDED.highlights,
            updated_at = now()
          RETURNING id`,
-        [
-          userId,
-          budget,
-          budget + 3000,
-          flatmateAreas[i],
-          i === 1 ? "female" : (i === 2 ? "male" : "any"),
-          i === 1 ? "private" : "shared",
-          i % 2 === 0,
-          i === 1,
-          flatmateAbouts[i],
-        ]
+        [userId, d.budget[0], d.budget[1], d.areas, d.gender_pref, d.room_type, d.about, Math.random() > 0.4, amenities, highlights]
       );
       if (res.rowCount && res.rowCount > 0) flatmatesCount++;
     }
 
     return NextResponse.json({
       success: true,
-      message: "Seed data created: flat listings + flatmate seekers",
       usersCreated: users.length,
       listingsCreated: listingsCount,
       flatmateProfilesCreated: flatmatesCount,

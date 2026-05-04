@@ -10,9 +10,10 @@ export interface FlatmateProfile {
   gender_preference: string;
   move_in_date: string | null;
   room_type: string | null;
-  has_ac: boolean;
-  veg_only: boolean;
   about: string | null;
+  share_phone: boolean;
+  amenities: string[];
+  highlights: string[];
   created_at: string;
   updated_at: string;
   // joined from users
@@ -94,18 +95,31 @@ export const FlatmateService = {
     return rows[0] || null;
   },
 
+  async getById(id: string): Promise<(FlatmateProfile & { phone?: string }) | null> {
+    const { rows } = await db.query(
+      `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.phone
+       FROM flatmate_profiles fp
+       JOIN users u ON u.id = fp.user_id
+       WHERE fp.id = $1 AND fp.is_visible = true`,
+      [id]
+    );
+    return rows[0] || null;
+  },
+
   async upsert(userId: string, data: Partial<FlatmateProfile>): Promise<FlatmateProfile> {
     const {
       is_visible, budget_min, budget_max, preferred_areas,
-      gender_preference, move_in_date, room_type, has_ac, veg_only, about
-    } = data;
+      gender_preference, move_in_date, room_type, about, share_phone,
+      amenities, highlights
+    } = data as any;
 
     try {
       const { rows } = await db.query(`
         INSERT INTO flatmate_profiles
           (user_id, is_visible, budget_min, budget_max, preferred_areas,
-           gender_preference, move_in_date, room_type, has_ac, veg_only, about)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           gender_preference, move_in_date, room_type, about, share_phone,
+           amenities, highlights)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
         ON CONFLICT (user_id) DO UPDATE SET
           is_visible         = EXCLUDED.is_visible,
           budget_min         = EXCLUDED.budget_min,
@@ -114,9 +128,10 @@ export const FlatmateService = {
           gender_preference  = EXCLUDED.gender_preference,
           move_in_date       = EXCLUDED.move_in_date,
           room_type          = EXCLUDED.room_type,
-          has_ac             = EXCLUDED.has_ac,
-          veg_only           = EXCLUDED.veg_only,
           about              = EXCLUDED.about,
+          share_phone        = EXCLUDED.share_phone,
+          amenities          = EXCLUDED.amenities,
+          highlights         = EXCLUDED.highlights,
           updated_at         = now()
         RETURNING *
       `, [
@@ -128,9 +143,10 @@ export const FlatmateService = {
         gender_preference ?? "any",
         move_in_date ?? null,
         room_type ?? null,
-        has_ac ?? false,
-        veg_only ?? false,
         about ?? null,
+        share_phone ?? true,
+        amenities ?? [],
+        highlights ?? [],
       ]);
       return rows[0];
     } catch (err) {

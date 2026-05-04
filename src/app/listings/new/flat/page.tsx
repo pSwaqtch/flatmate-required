@@ -8,43 +8,106 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { RadioCapsules } from "@/components/radio-capsules";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2, Phone, Mail, Sofa } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import Image from "next/image";
 import { LocationPicker } from "@/components/location-picker";
 
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 5;
 
+const AMENITIES = [
+  { key: "wifi",         label: "WiFi",          emoji: "📶" },
+  { key: "ac",           label: "AC",             emoji: "❄️" },
+  { key: "fridge",       label: "Fridge",         emoji: "🧊" },
+  { key: "tv",           label: "TV",             emoji: "📺" },
+  { key: "washing",      label: "Washing Machine",emoji: "🫧" },
+  { key: "kitchen",      label: "Kitchen",        emoji: "🍳" },
+  { key: "power_backup", label: "Power Backup",   emoji: "🔋" },
+  { key: "parking",      label: "Parking",        emoji: "🅿️" },
+  { key: "cook",         label: "Cook",           emoji: "👨‍🍳" },
+  { key: "geyser",       label: "Geyser",         emoji: "🚿" },
+  { key: "gym",          label: "Gym",            emoji: "🏋️" },
+  { key: "cctv",         label: "CCTV",           emoji: "📷" },
+];
+
+const HIGHLIGHTS = [
+  "Veg only",
+  "Attached washroom",
+  "Attached balcony",
+  "Gated society",
+  "Newly built",
+  "Separate washrooms",
+  "Market nearby",
+  "Public transport nearby",
+  "Park nearby",
+  "No restriction on timing",
+  "House keeping",
+  "Girls only building",
+  "Close to Nirma",
+];
+
+const DRAFT_KEY = "listing_draft";
+
+const DEFAULT_FORM = {
+  type: "has_flat",
+  title: "",
+  description: "",
+  locationArea: "",
+  locationLandmark: "",
+  locationLink: "",
+  genderPreference: "any",
+  moveInDate: "",
+  rentSharePerPerson: "",
+  roomType: "private",
+  furnishing: "semi_furnished",
+  deposit: "",
+  sharePhone: true,
+  amenities: [] as string[],
+  highlights: [] as string[],
+};
+
 export default function CreateListingPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [formData, setFormData] = useState({
-    type: "has_flat",
-    title: "",
-    description: "",
-    locationArea: "",
-    locationLandmark: "",
-    locationLink: "",
-    genderPreference: "any",
-    moveInDate: "",
-    rentSharePerPerson: "",
-    roomType: "private",
-    hasAc: false,
-    furnishing: "semi_furnished",
-    deposit: "",
-    vegOnly: false,
+  const [hasDraft, setHasDraft] = useState(false);
+
+  const [formData, setFormData] = useState(() => {
+    if (typeof window === "undefined") return DEFAULT_FORM;
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) { setHasDraft(true); return { ...DEFAULT_FORM, ...JSON.parse(saved).form }; }
+    } catch {}
+    return DEFAULT_FORM;
   });
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [uploading, setUploading] = useState<number | null>(null); // index being uploaded
+
+  const [photos, setPhotos] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) return JSON.parse(saved).photos ?? [];
+    } catch {}
+    return [];
+  });
+
+  const [uploading, setUploading] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleChange = (field: string, value: unknown) => {
+    setFormData((prev: typeof DEFAULT_FORM) => {
+      const next = { ...prev, [field]: value };
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ form: next, photos })); } catch {}
+      return next;
+    });
+  };
+
+  const clearDraft = () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    setHasDraft(false);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -73,7 +136,11 @@ export default function CreateListingPage() {
             });
             const data = await res.json();
             if (data.url) {
-              setPhotos(prev => [...prev, data.url]);
+              setPhotos(prev => {
+                const next = [...prev, data.url];
+                try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ form: formData, photos: next })); } catch {}
+                return next;
+              });
             }
             resolve();
           };
@@ -88,7 +155,11 @@ export default function CreateListingPage() {
   };
 
   const removePhoto = (index: number) => {
-    setPhotos(prev => prev.filter((_, i) => i !== index));
+    setPhotos(prev => {
+      const next = prev.filter((_, i) => i !== index);
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ form: formData, photos: next })); } catch {}
+      return next;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -115,15 +186,32 @@ export default function CreateListingPage() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${idToken}`
         },
-        body: JSON.stringify({ ...formData, photos })
+        body: JSON.stringify({
+          ...formData,
+          photos,
+          amenities: formData.amenities,
+          highlights: formData.highlights,
+          hasAc: formData.amenities.includes("ac"),
+          vegOnly: formData.highlights.includes("Veg only"),
+        })
       });
 
       if (response.ok) {
+        clearDraft();
         const data = await response.json();
         router.push(`/listings/${data.id}`);
       } else {
         const err = await response.json();
-        setError(err.message || err.error || "Failed to create listing.");
+        console.log("Listing API error:", err);
+        if (err.details) {
+          const fields = Object.entries(err.details)
+            .filter(([k]) => k !== "_errors")
+            .map(([k, v]: [string, any]) => `${k}: ${v._errors?.join(", ")}`)
+            .join(" | ");
+          setError(fields || err.error || "Validation failed");
+        } else {
+          setError(err.message || err.error || "Failed to create listing.");
+        }
       }
     } catch (err) {
       setError("Something went wrong. Please try again.");
@@ -146,6 +234,13 @@ export default function CreateListingPage() {
               Cancel
             </Button>
           </div>
+
+          {hasDraft && (
+            <div className="mb-4 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-sm">
+              <span className="text-amber-800 font-medium">Draft restored from your last session.</span>
+              <button onClick={clearDraft} className="text-amber-700 underline underline-offset-2 text-xs font-semibold">Discard draft</button>
+            </div>
+          )}
 
           {error && (
             <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-xl border border-red-100 flex items-start gap-3 text-sm font-medium">
@@ -264,6 +359,10 @@ export default function CreateListingPage() {
                   <LocationPicker
                     value={formData.locationLink}
                     onChange={(url) => handleChange("locationLink", url)}
+                    onAddressChange={({ area, landmark }) => {
+                      if (area && !formData.locationArea) handleChange("locationArea", area);
+                      if (landmark && !formData.locationLandmark) handleChange("locationLandmark", landmark);
+                    }}
                   />
                 </div>
 
@@ -303,57 +402,146 @@ export default function CreateListingPage() {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-4">
-                  <div className="space-y-1.5">
+                <div className="space-y-4">
+                  <div className="space-y-2">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</Label>
-                    <Select value={formData.roomType} onValueChange={(val) => handleChange("roomType", val)}>
-                      <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="private">Private Room</SelectItem>
-                        <SelectItem value="shared">Shared Room</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <RadioCapsules
+                      value={formData.roomType}
+                      onChange={(val) => handleChange("roomType", val)}
+                      options={[
+                        { value: "private", label: "Private Room" },
+                        { value: "shared", label: "Shared Room" },
+                      ]}
+                    />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Furnishing</Label>
-                    <Select value={formData.furnishing} onValueChange={(val) => handleChange("furnishing", val)}>
-                      <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="unfurnished">Unfurnished</SelectItem>
-                        <SelectItem value="semi_furnished">Semi-Furnished</SelectItem>
-                        <SelectItem value="furnished">Fully Furnished</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <RadioCapsules
+                      value={formData.furnishing}
+                      onChange={(val) => handleChange("furnishing", val)}
+                      options={[
+                        { value: "unfurnished", label: "Unfurnished" },
+                        { value: "semi_furnished", label: "Semi-Furnished" },
+                        { value: "furnished", label: "Fully Furnished" },
+                      ]}
+                    />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender Preference</Label>
-                    <Select value={formData.genderPreference} onValueChange={(val) => handleChange("genderPreference", val)}>
-                      <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="any">Any</SelectItem>
-                        <SelectItem value="male">Male Only</SelectItem>
-                        <SelectItem value="female">Female Only</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <RadioCapsules
+                      value={formData.genderPreference}
+                      onChange={(val) => handleChange("genderPreference", val)}
+                      options={[
+                        { value: "any", label: "Any" },
+                        { value: "male", label: "Boys only", emoji: "👦" },
+                        { value: "female", label: "Girls only", emoji: "👧" },
+                      ]}
+                    />
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-3">
-                  <div className="flex items-center justify-between p-3.5 bg-muted rounded-xl border border-border">
-                    <div>
-                      <Label className="font-medium text-sm cursor-pointer">AC Included?</Label>
-                      <p className="text-xs text-muted-foreground">Listing will be tagged as AC</p>
-                    </div>
-                    <Switch checked={formData.hasAc} onCheckedChange={(val) => handleChange("hasAc", val)} />
-                  </div>
-                  <div className="flex items-center justify-between p-3.5 bg-muted rounded-xl border border-border">
-                    <div>
-                      <Label className="font-medium text-sm cursor-pointer">Veg Only?</Label>
-                      <p className="text-xs text-muted-foreground">Strictly vegetarian household</p>
-                    </div>
-                    <Switch checked={formData.vegOnly} onCheckedChange={(val) => handleChange("vegOnly", val)} />
+              </CardContent>
+            </Card>
+
+            {/* Amenities & Highlights */}
+            <Card className="rounded-xl border-border shadow-sm overflow-hidden">
+              <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <Sofa className="h-4 w-4 text-primary" />
+                  Amenities & Highlights
+                </CardTitle>
+                <CardDescription className="text-xs mt-1">Select what your flat offers. This helps seekers filter better.</CardDescription>
+              </CardHeader>
+              <CardContent className="p-6 space-y-6">
+                {/* Amenities grid */}
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-4">Amenities</p>
+                  <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3">
+                    {AMENITIES.map((a) => {
+                      const selected = formData.amenities.includes(a.key);
+                      return (
+                        <button
+                          key={a.key}
+                          type="button"
+                          onClick={() => {
+                            const next = selected
+                              ? formData.amenities.filter((x: string) => x !== a.key)
+                              : [...formData.amenities, a.key];
+                            handleChange("amenities", next);
+                          }}
+                          className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all text-center ${
+                            selected
+                              ? "border-primary bg-primary/5"
+                              : "border-border bg-muted/40 hover:border-muted-foreground/30"
+                          }`}
+                        >
+                          <span className="text-2xl leading-none">{a.emoji}</span>
+                          <span className={`text-[11px] font-medium leading-tight ${selected ? "text-primary" : "text-muted-foreground"}`}>{a.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+
+                {/* Highlights chips */}
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Highlights</p>
+                  <div className="flex flex-wrap gap-2">
+                    {HIGHLIGHTS.map((h) => {
+                      const selected = formData.highlights.includes(h);
+                      return (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => {
+                            const next = selected
+                              ? formData.highlights.filter((x: string) => x !== h)
+                              : [...formData.highlights, h];
+                            handleChange("highlights", next);
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                            selected
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-muted/40 text-muted-foreground hover:border-muted-foreground/40"
+                          }`}
+                        >
+                          {h}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Contact */}
+            <Card className="rounded-xl border-border shadow-sm">
+              <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
+                <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Contact</CardTitle>
+              </CardHeader>
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-start gap-3 text-sm text-foreground">
+                  <Mail className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium">Nirma email is always shared</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Seekers can reach you via your @nirmauni.ac.in address by default.</p>
+                  </div>
+                </div>
+                <label className="flex items-start gap-3 cursor-pointer group">
+                  <Checkbox
+                    id="sharePhone"
+                    checked={formData.sharePhone}
+                    onCheckedChange={(val) => handleChange("sharePhone", val === true)}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <p className="text-sm font-medium text-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                      <Phone className="h-3.5 w-3.5" />
+                      Also share my phone number
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Logged-in seekers can reveal your number to call or WhatsApp you directly.</p>
+                  </div>
+                </label>
               </CardContent>
             </Card>
 

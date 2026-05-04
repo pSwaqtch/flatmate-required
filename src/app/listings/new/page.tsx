@@ -32,7 +32,7 @@ export default function AddListingPage() {
             </Link>
 
             {/* I'm looking for a flat */}
-            <Link href="/dashboard?tab=flatmate" className="group">
+            <Link href="/listings/new/flatmate" className="group">
               <div className="h-full bg-[#F5F0E8] hover:bg-[#EDE8DE] border border-[#DDD8CE] rounded-xl p-7 flex flex-col justify-between transition-colors cursor-pointer min-h-[220px]">
                 <div>
                   <p className="text-xs font-semibold text-amber-700/70 uppercase tracking-widest mb-2">I need a flat</p>

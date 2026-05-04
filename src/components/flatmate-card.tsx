@@ -1,12 +1,12 @@
 "use client";
 
-import { MapPin, IndianRupee, Calendar, Leaf, Wind, Users, GraduationCap, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import Image from "next/image";
+import { MapPin, GraduationCap, ShieldCheck, Calendar } from "lucide-react";
 import { FormattedDate } from "@/components/formatted-date";
 
 interface FlatmateProfile {
   id: string;
-  user_id: string;
   full_name: string;
   avatar_url?: string;
   gender?: string;
@@ -15,145 +15,148 @@ interface FlatmateProfile {
   budget_min?: number;
   budget_max?: number;
   preferred_areas?: string[];
-  gender_preference?: string;
   move_in_date?: string;
-  room_type?: string;
-  has_ac?: boolean;
-  veg_only?: boolean;
-  about?: string;
+  amenities?: string[];
+  highlights?: string[];
   updated_at: string;
 }
 
-export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
-  const initials = (profile.full_name || "U")
+function initials(name: string) {
+  return (name || "U")
     .split(" ")
     .map((w) => w[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
-
-  return (
-    <div className="group bg-white rounded-xl border border-border overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md transition-shadow duration-200">
-      {/* Header strip */}
-      <div className="h-14 bg-primary relative shrink-0">
-        <div className="absolute top-3 left-3">
-          <span className="bg-white/90 text-primary text-[10px] font-semibold px-2.5 py-1 rounded-full">
-            Looking for flat
-          </span>
-        </div>
-      </div>
-
-      {/* Avatar overlapping header */}
-      <div className="px-4 -mt-7 mb-1 flex items-end justify-between">
-        <div className="h-14 w-14 rounded-xl border-2 border-white shadow-md bg-primary/10 overflow-hidden relative">
-          {profile.avatar_url ? (
-            <Image src={profile.avatar_url} alt={profile.full_name} fill className="object-cover" />
-          ) : (
-            <div className="h-full w-full flex items-center justify-center text-lg font-bold text-primary">
-              {initials}
-            </div>
-          )}
-        </div>
-        {profile.gender && (
-          <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded-full capitalize mb-1">
-            {profile.gender}
-          </span>
-        )}
-      </div>
-
-      {/* Name + course */}
-      <div className="px-4 pt-1 pb-3">
-        <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5">
-          {profile.full_name}
-          <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
-        </h3>
-        {(profile.branch || profile.year_of_study) && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-            <GraduationCap className="h-3 w-3" />
-            {profile.branch}{profile.year_of_study ? `, ${profile.year_of_study}${ordinal(profile.year_of_study)} yr` : ""}
-          </p>
-        )}
-      </div>
-
-      {/* Details */}
-      <div className="px-4 pb-4 flex-1 space-y-2.5 border-t border-border pt-3">
-        {(profile.budget_min || profile.budget_max) && (
-          <div className="flex items-center gap-2">
-            <div className="bg-green-50 p-1.5 rounded-lg shrink-0">
-              <IndianRupee className="h-3.5 w-3.5 text-green-600" />
-            </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide">Budget/month</p>
-              <p className="font-semibold text-foreground text-sm">
-                {profile.budget_min ? `₹${profile.budget_min.toLocaleString()} – ` : "Up to "}
-                ₹{profile.budget_max?.toLocaleString() ?? "—"}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {profile.preferred_areas && profile.preferred_areas.length > 0 && (
-          <div className="flex items-start gap-2">
-            <div className="bg-blue-50 p-1.5 rounded-lg shrink-0 mt-0.5">
-              <MapPin className="h-3.5 w-3.5 text-blue-600" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide">Preferred areas</p>
-              <p className="text-sm font-medium text-foreground truncate">{profile.preferred_areas.join(", ")}</p>
-            </div>
-          </div>
-        )}
-
-        {profile.move_in_date && (
-          <div className="flex items-center gap-2">
-            <div className="bg-amber-50 p-1.5 rounded-lg shrink-0">
-              <Calendar className="h-3.5 w-3.5 text-amber-600" />
-            </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide">Move-in</p>
-              <p className="font-semibold text-foreground text-sm">
-                <FormattedDate date={profile.move_in_date} options={{ month: "short", year: "2-digit" }} />
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-1.5 pt-0.5">
-          {profile.has_ac && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-1 rounded-full">
-              <Wind className="h-3 w-3" /> AC preferred
-            </span>
-          )}
-          {profile.veg_only && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-green-50 text-green-700 px-2 py-1 rounded-full">
-              <Leaf className="h-3 w-3" /> Veg only
-            </span>
-          )}
-          {profile.gender_preference && profile.gender_preference !== "any" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded-full">
-              <Users className="h-3 w-3" /> {profile.gender_preference} flatmates
-            </span>
-          )}
-        </div>
-
-        {profile.about && (
-          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed pt-1">
-            {profile.about}
-          </p>
-        )}
-      </div>
-
-      <div className="px-4 pb-3 border-t border-border pt-2">
-        <p className="text-[10px] text-muted-foreground">
-          Updated <FormattedDate date={profile.updated_at} />
-        </p>
-      </div>
-    </div>
-  );
 }
 
-function ordinal(n: number) {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return s[(v - 20) % 10] || s[v] || s[0];
+const fmt = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+const GENDER_STYLE: Record<string, string> = {
+  male: "bg-blue-50 text-blue-700 border-blue-100",
+  female: "bg-pink-50 text-pink-700 border-pink-100",
+  other: "bg-slate-50 text-slate-600 border-slate-200",
+};
+
+const AMENITY_EMOJI: Record<string, string> = {
+  wifi: "📶", ac: "❄️", fridge: "🧊", tv: "📺", washing: "🫧",
+  kitchen: "🍳", power_backup: "🔋", parking: "🅿️", cook: "👨‍🍳",
+  geyser: "🚿", gym: "🏋️", cctv: "📷",
+};
+const AMENITY_LABEL: Record<string, string> = {
+  wifi: "WiFi", ac: "AC", fridge: "Fridge", tv: "TV", washing: "Washer",
+  kitchen: "Kitchen", power_backup: "Backup", parking: "Parking", cook: "Cook",
+  geyser: "Geyser", gym: "Gym", cctv: "CCTV",
+};
+
+export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
+  const budget =
+    profile.budget_min && profile.budget_max
+      ? `${fmt(profile.budget_min)} – ${fmt(profile.budget_max)}`
+      : profile.budget_max
+      ? `Up to ${fmt(profile.budget_max)}`
+      : profile.budget_min
+      ? `From ${fmt(profile.budget_min)}`
+      : null;
+
+  // Combine amenities (emoji + short label) + highlights as capsule tags
+  const amenityTags = (profile.amenities ?? []).slice(0, 4).map((key) => ({
+    label: `${AMENITY_EMOJI[key] ?? "✨"} ${AMENITY_LABEL[key] ?? key}`,
+    style: "bg-slate-50 text-slate-700 border-slate-200",
+  }));
+  const highlightTags = (profile.highlights ?? []).slice(0, 3).map((h) => ({
+    label: h,
+    style: "bg-primary/8 text-primary border-primary/20",
+  }));
+  const tags = [...amenityTags, ...highlightTags];
+
+  return (
+    <Link href={`/flatmates/${profile.id}`} className="group block">
+      <article className="bg-white rounded-2xl border border-border shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 overflow-hidden">
+
+        {/* ── Header ── */}
+        <div className="p-5 pb-4">
+          <div className="flex items-start gap-3.5">
+            {/* Avatar */}
+            <div className="h-12 w-12 rounded-xl bg-primary/10 border border-border overflow-hidden shrink-0 relative">
+              {profile.avatar_url ? (
+                <Image
+                  src={profile.avatar_url}
+                  alt={profile.full_name}
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              ) : (
+                <div className="h-full w-full flex items-center justify-center text-sm font-bold text-primary select-none">
+                  {initials(profile.full_name)}
+                </div>
+              )}
+            </div>
+
+            {/* Name + course */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-semibold text-[15px] text-foreground group-hover:text-primary transition-colors flex items-center gap-1 leading-snug">
+                  {profile.full_name}
+                  <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+                </h3>
+                {profile.gender && (
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border capitalize shrink-0 ${GENDER_STYLE[profile.gender] ?? "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                    {profile.gender}
+                  </span>
+                )}
+              </div>
+              {(profile.branch || profile.year_of_study) && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                  <GraduationCap className="h-3 w-3 shrink-0" />
+                  {[profile.branch, profile.year_of_study && `Year ${profile.year_of_study}`].filter(Boolean).join(" · ")}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Budget */}
+          {budget && (
+            <div className="mt-3.5">
+              <p className="text-xl font-bold text-foreground tracking-tight leading-none">
+                {budget}
+                <span className="text-muted-foreground font-normal text-sm ml-1.5">/mo</span>
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* ── Location + move-in ── */}
+        <div className="px-5 pb-3 space-y-1">
+          {profile.preferred_areas && profile.preferred_areas.length > 0 && (
+            <p className="text-sm text-foreground/80 flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{profile.preferred_areas.join(", ")}</span>
+            </p>
+          )}
+          {profile.move_in_date && (
+            <p className="text-sm text-foreground/80 flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              Move in by{" "}
+              <span className="font-medium text-foreground">
+                <FormattedDate date={profile.move_in_date} options={{ month: "long", year: "numeric" }} />
+              </span>
+            </p>
+          )}
+        </div>
+
+        {/* ── Capsule tags ── */}
+        {tags.length > 0 ? (
+          <div className="px-5 pb-4 flex flex-wrap gap-1.5">
+            {tags.map((t, i) => (
+              <span key={i} className={`text-xs font-medium px-2.5 py-1 rounded-full border ${t.style}`}>
+                {t.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </article>
+    </Link>
+  );
 }

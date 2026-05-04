@@ -7,15 +7,16 @@ export const ListingSchema = z.object({
   locationLandmark: z.string().optional(),
   locationLink: z.string().url().optional().or(z.literal("")),
   genderPreference: z.enum(["any", "male", "female"]),
-  moveInDate: z.string().optional(), // YYYY-MM-DD
-  totalRent: z.number().positive(),
-  rentSharePerPerson: z.number().positive(),
+  moveInDate: z.string().optional(),
+  totalRent: z.coerce.number().positive().optional(),
+  rentSharePerPerson: z.coerce.number().positive(),
   roomType: z.enum(["private", "shared"]),
-  hasAc: z.boolean(),
   furnishing: z.enum(["unfurnished", "semi_furnished", "furnished"]),
-  deposit: z.number().optional(),
-  vegOnly: z.boolean(),
-  photos: z.array(z.string().url()).min(2, "At least 2 photos required"),
+  deposit: z.coerce.number().optional(),
+  sharePhone: z.boolean().default(true),
+  photos: z.array(z.string().min(1)).min(2, "At least 2 photos required"),
+  amenities: z.array(z.string()).default([]),
+  highlights: z.array(z.string()).default([]),
 });
 
 export const ProfileSchema = z.object({
@@ -35,8 +36,9 @@ export const FlatmateProfileSchema = z.object({
   preferred_areas: z.array(z.string()),
   gender_preference: z.enum(["any", "male", "female"]),
   move_in_date: z.string().optional().nullable(),
-  room_type: z.enum(["private", "shared"]).optional().nullable(),
-  has_ac: z.boolean(),
-  veg_only: z.boolean(),
+  room_type: z.enum(["private", "shared", "any"]).optional().nullable(),
   about: z.string().max(500).optional().nullable(),
+  share_phone: z.boolean().default(true),
+  amenities: z.array(z.string()).default([]),
+  highlights: z.array(z.string()).default([]),
 });

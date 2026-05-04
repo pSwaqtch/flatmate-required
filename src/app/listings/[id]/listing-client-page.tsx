@@ -5,9 +5,9 @@ import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { FormattedDate } from "@/components/formatted-date";
 import {
-  MapPin, Wind, ShieldCheck, Phone, MessageSquare,
+  MapPin, ShieldCheck, Phone, MessageSquare,
   Share2, Bookmark, ArrowLeft, ChevronLeft, ChevronRight,
-  Leaf, Eye
+  Eye, Mail
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,6 +19,17 @@ const FALLBACK = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q
 
 const GENDER_LABEL: Record<string, string> = { male: "Boys only", female: "Girls only", any: "Co-ed" };
 
+const AMENITY_EMOJI: Record<string, string> = {
+  wifi: "📶", ac: "❄️", fridge: "🧊", tv: "📺", washing: "🫧",
+  kitchen: "🍳", power_backup: "🔋", parking: "🅿️", cook: "👨‍🍳",
+  geyser: "🚿", gym: "🏋️", cctv: "📷",
+};
+const AMENITY_LABEL: Record<string, string> = {
+  wifi: "WiFi", ac: "AC", fridge: "Fridge", tv: "TV", washing: "Washing Machine",
+  kitchen: "Kitchen", power_backup: "Power Backup", parking: "Parking", cook: "Cook",
+  geyser: "Geyser", gym: "Gym", cctv: "CCTV",
+};
+
 export default function ListingClientPage({ initialListing, listingId }: { initialListing: any; listingId: string }) {
   const { user } = useAuth();
   const router = useRouter();
@@ -26,6 +37,9 @@ export default function ListingClientPage({ initialListing, listingId }: { initi
   const [isBookmarked, setIsBookmarked] = useState(initialListing.is_bookmarked || false);
   const [bookmarking, setBookmarking] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
+  const [contact, setContact] = useState<{ email: string | null; phone: string | null } | null>(null);
+  const [contactVisible, setContactVisible] = useState(false);
+  const [loadingContact, setLoadingContact] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -176,15 +190,11 @@ export default function ListingClientPage({ initialListing, listingId }: { initi
                 <span className="text-xs font-semibold bg-muted text-muted-foreground px-2.5 py-1 rounded-full">
                   {GENDER_LABEL[listing.gender_preference] ?? listing.gender_preference}
                 </span>
-                {listing.has_ac && (
-                  <span className="text-xs font-semibold bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Wind className="h-3 w-3" /> AC
-                  </span>
+                {listing.amenities?.includes("ac") && (
+                  <span className="text-xs font-semibold bg-muted text-muted-foreground px-2.5 py-1 rounded-full">❄️ AC</span>
                 )}
-                {listing.veg_only && (
-                  <span className="text-xs font-semibold bg-green-50 text-green-700 px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Leaf className="h-3 w-3" /> Veg only
-                  </span>
+                {listing.highlights?.includes("Veg only") && (
+                  <span className="text-xs font-semibold bg-green-50 text-green-700 px-2.5 py-1 rounded-full">🥦 Veg only</span>
                 )}
               </div>
 
@@ -243,6 +253,35 @@ export default function ListingClientPage({ initialListing, listingId }: { initi
               </div>
             )}
 
+            {/* Amenities */}
+            {listing.amenities?.length > 0 && (
+              <div>
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">Amenities</h2>
+                <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3">
+                  {listing.amenities.map((key: string) => (
+                    <div key={key} className="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-muted/50 border border-border text-center">
+                      <span className="text-2xl leading-none">{AMENITY_EMOJI[key] ?? "✨"}</span>
+                      <span className="text-[11px] font-medium text-muted-foreground leading-tight">{AMENITY_LABEL[key] ?? key}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Highlights */}
+            {listing.highlights?.length > 0 && (
+              <div>
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Highlights</h2>
+                <div className="flex flex-wrap gap-2">
+                  {listing.highlights.map((h: string) => (
+                    <span key={h} className="px-3.5 py-1.5 rounded-full text-sm font-medium bg-primary/8 text-primary border border-primary/20">
+                      {h}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Map */}
             {listing.location_link && (
               <div>
@@ -295,27 +334,55 @@ export default function ListingClientPage({ initialListing, listingId }: { initi
 
                 {user ? (
                   <div className="space-y-2">
-                    {posterPhone ? (
+                    {contactVisible && contact ? (
                       <>
-                        <p className="text-xs text-muted-foreground font-medium">Contact</p>
-                        <p className="text-lg font-bold text-foreground tracking-wide">{posterPhone}</p>
-                        <a href={`tel:${posterPhone}`} className="block">
-                          <Button className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-semibold gap-2 shadow-sm">
-                            <Phone className="h-4 w-4" />
-                            Call
-                          </Button>
-                        </a>
-                        {whatsappNumber && (
-                          <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="block">
-                            <Button variant="outline" className="w-full h-10 rounded-xl font-semibold border-border gap-2 text-foreground">
-                              <MessageSquare className="h-4 w-4 text-green-600" />
-                              WhatsApp
-                            </Button>
+                        {contact.email && (
+                          <a href={`mailto:${contact.email}`} className="flex items-center gap-2 text-sm font-medium text-foreground hover:text-primary transition-colors py-1">
+                            <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
+                            {contact.email}
                           </a>
+                        )}
+                        {contact.phone && (
+                          <>
+                            <p className="text-lg font-bold text-foreground tracking-wide pt-1">{contact.phone}</p>
+                            <a href={`tel:${contact.phone}`} className="block">
+                              <Button className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-semibold gap-2 shadow-sm">
+                                <Phone className="h-4 w-4" /> Call
+                              </Button>
+                            </a>
+                            <a href={`https://wa.me/${contact.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="block">
+                              <Button variant="outline" className="w-full h-10 rounded-xl font-semibold border-border gap-2 text-foreground">
+                                <MessageSquare className="h-4 w-4 text-green-600" /> WhatsApp
+                              </Button>
+                            </a>
+                          </>
+                        )}
+                        {!contact.email && !contact.phone && (
+                          <p className="text-sm text-muted-foreground text-center py-2">No contact details available</p>
                         )}
                       </>
                     ) : (
-                      <p className="text-sm text-muted-foreground text-center py-2">No phone number provided</p>
+                      <Button
+                        onClick={async () => {
+                          if (contact) { setContactVisible(true); return; }
+                          setLoadingContact(true);
+                          try {
+                            const idToken = await user.getIdToken();
+                            const res = await fetch(`/api/listings/${listingId}/contact`, {
+                              headers: { Authorization: `Bearer ${idToken}` },
+                            });
+                            if (res.ok) {
+                              setContact(await res.json());
+                              setContactVisible(true);
+                            }
+                          } catch {}
+                          finally { setLoadingContact(false); }
+                        }}
+                        disabled={loadingContact}
+                        className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-semibold"
+                      >
+                        {loadingContact ? "Loading…" : "Show contact"}
+                      </Button>
                     )}
                   </div>
                 ) : (

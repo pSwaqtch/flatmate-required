@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Search, LayoutDashboard, ShieldCheck, Lock, GraduationCap } from "lucide-react";
 import { ListingCard } from "@/components/listing-card";
+import { ListingsMap } from "@/components/listings-map";
 
 const PREVIEW_LISTINGS = [
   {
@@ -17,7 +18,8 @@ const PREVIEW_LISTINGS = [
     rent_share_per_person: 7000,
     gender_preference: "male" as const,
     move_in_date: "2026-06-01",
-    has_ac: true,
+    amenities: ["ac", "wifi"],
+    highlights: [],
     poster_name: "Rohan Mehta",
     poster_avatar: "",
     created_at: new Date().toISOString(),
@@ -33,7 +35,8 @@ const PREVIEW_LISTINGS = [
     rent_share_per_person: 9000,
     gender_preference: "female" as const,
     move_in_date: "2026-05-15",
-    has_ac: true,
+    amenities: ["ac", "fridge"],
+    highlights: ["Girls only building"],
     poster_name: "Priya Shah",
     poster_avatar: "",
     created_at: new Date().toISOString(),
@@ -49,7 +52,8 @@ const PREVIEW_LISTINGS = [
     rent_share_per_person: 5500,
     gender_preference: "any" as const,
     move_in_date: "2026-06-10",
-    has_ac: false,
+    amenities: ["wifi", "kitchen"],
+    highlights: ["Close to Nirma"],
     poster_name: "Arjun Patel",
     poster_avatar: "",
     created_at: new Date().toISOString(),
@@ -69,7 +73,9 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 space-y-16">
+
+        {/* Hero */}
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left — headline + CTAs */}
           <div className="space-y-8">
@@ -135,6 +141,21 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+
+        {/* Map section */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-foreground">Listings near Nirma</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">See where flats are available around campus</p>
+            </div>
+            <Link href="/listings" className="text-sm font-semibold text-primary hover:underline">
+              View all →
+            </Link>
+          </div>
+          <ListingsMap />
+        </div>
+
       </div>
     </div>
   );

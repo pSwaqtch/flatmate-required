@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { RadioCapsules } from "@/components/radio-capsules";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
@@ -38,10 +37,10 @@ export default function EditListingPage() {
     moveInDate: "",
     rentSharePerPerson: "",
     roomType: "private",
-    hasAc: false,
     furnishing: "semi_furnished",
     deposit: "",
-    vegOnly: false,
+    amenities: [] as string[],
+    highlights: [] as string[],
   });
 
   const [photos, setPhotos] = useState<string[]>([]);
@@ -71,10 +70,10 @@ export default function EditListingPage() {
           moveInDate: d.move_in_date ? d.move_in_date.split("T")[0] : "",
           rentSharePerPerson: d.rent_share_per_person || "",
           roomType: d.room_type || "private",
-          hasAc: d.has_ac || false,
           furnishing: d.furnishing || "semi_furnished",
           deposit: d.deposit || "",
-          vegOnly: d.veg_only || false,
+          amenities: Array.isArray(d.amenities) ? d.amenities : [],
+          highlights: Array.isArray(d.highlights) ? d.highlights : [],
         });
 
         setPhotos(Array.isArray(d.photos) ? d.photos : []);
@@ -153,10 +152,10 @@ export default function EditListingPage() {
         move_in_date: formData.moveInDate || null,
         rent_share_per_person: formData.rentSharePerPerson,
         room_type: formData.roomType,
-        has_ac: formData.hasAc,
         furnishing: formData.furnishing,
         deposit: formData.deposit || null,
-        veg_only: formData.vegOnly,
+        amenities: formData.amenities,
+        highlights: formData.highlights,
         photos,
       };
 
@@ -323,54 +322,41 @@ export default function EditListingPage() {
                     <Input type="date" value={formData.moveInDate} onChange={(e) => handleChange("moveInDate", e.target.value)} className="h-10 rounded-xl" />
                   </div>
                 </div>
-                <div className="grid md:grid-cols-3 gap-4">
-                  <div className="space-y-1.5">
+                <div className="space-y-4">
+                  <div className="space-y-2">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender Preference</Label>
-                    <Select value={formData.genderPreference} onValueChange={(val) => handleChange("genderPreference", val)}>
-                      <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="any">Any</SelectItem>
-                        <SelectItem value="male">Male Only</SelectItem>
-                        <SelectItem value="female">Female Only</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <RadioCapsules
+                      value={formData.genderPreference}
+                      onChange={(val) => handleChange("genderPreference", val)}
+                      options={[
+                        { value: "any", label: "Any" },
+                        { value: "male", label: "Boys only", emoji: "👦" },
+                        { value: "female", label: "Girls only", emoji: "👧" },
+                      ]}
+                    />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</Label>
-                    <Select value={formData.roomType} onValueChange={(val) => handleChange("roomType", val)}>
-                      <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="private">Private Room</SelectItem>
-                        <SelectItem value="shared">Shared Room</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <RadioCapsules
+                      value={formData.roomType}
+                      onChange={(val) => handleChange("roomType", val)}
+                      options={[
+                        { value: "private", label: "Private Room" },
+                        { value: "shared", label: "Shared Room" },
+                      ]}
+                    />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Furnishing</Label>
-                    <Select value={formData.furnishing} onValueChange={(val) => handleChange("furnishing", val)}>
-                      <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="unfurnished">Unfurnished</SelectItem>
-                        <SelectItem value="semi_furnished">Semi-Furnished</SelectItem>
-                        <SelectItem value="furnished">Fully Furnished</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-3">
-                  <div className="flex items-center justify-between p-3.5 bg-muted rounded-xl border border-border">
-                    <div>
-                      <Label className="font-medium text-sm cursor-pointer">AC Included?</Label>
-                      <p className="text-xs text-muted-foreground">Listing will be tagged as AC</p>
-                    </div>
-                    <Switch checked={formData.hasAc} onCheckedChange={(val) => handleChange("hasAc", val)} />
-                  </div>
-                  <div className="flex items-center justify-between p-3.5 bg-muted rounded-xl border border-border">
-                    <div>
-                      <Label className="font-medium text-sm cursor-pointer">Veg Only?</Label>
-                      <p className="text-xs text-muted-foreground">Strictly vegetarian household</p>
-                    </div>
-                    <Switch checked={formData.vegOnly} onCheckedChange={(val) => handleChange("vegOnly", val)} />
+                    <RadioCapsules
+                      value={formData.furnishing}
+                      onChange={(val) => handleChange("furnishing", val)}
+                      options={[
+                        { value: "unfurnished", label: "Unfurnished" },
+                        { value: "semi_furnished", label: "Semi-Furnished" },
+                        { value: "furnished", label: "Fully Furnished" },
+                      ]}
+                    />
                   </div>
                 </div>
               </CardContent>

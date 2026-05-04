@@ -32,8 +32,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Rate limiting: 2 listings per hour
-    const isAllowed = await SecurityService.checkRateLimit(`create_listing:${user.id}`, 2, 3600);
+    // Rate limiting: 5 listings per hour per user
+    const isAllowed = await SecurityService.checkRateLimit(`create_listing:${user.id}`, 15, 3600);
     if (!isAllowed) {
       return NextResponse.json(
         { error: "Rate limit exceeded", message: "Too many listing attempts. Please try again in an hour." },
@@ -81,14 +81,15 @@ export async function POST(req: NextRequest) {
       location_link: validatedData.locationLink || undefined,
       gender_preference: validatedData.genderPreference,
       move_in_date: validatedData.moveInDate,
-      total_rent: validatedData.totalRent,
+      total_rent: validatedData.totalRent ?? validatedData.rentSharePerPerson,
       rent_share_per_person: validatedData.rentSharePerPerson,
       room_type: validatedData.roomType,
-      has_ac: validatedData.hasAc,
       furnishing: validatedData.furnishing,
       deposit: validatedData.deposit,
-      veg_only: validatedData.vegOnly,
-      photos: validatedData.photos
+      share_phone: validatedData.sharePhone,
+      photos: validatedData.photos,
+      amenities: validatedData.amenities,
+      highlights: validatedData.highlights,
     };
 
     const newListing = await ListingService.create(user.id, listingData);

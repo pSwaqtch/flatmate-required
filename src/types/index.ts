@@ -36,6 +36,9 @@ export interface Listing {
   created_at: string;
   updated_at: string;
   
+  latitude?: number;
+  longitude?: number;
+
   // Joined fields
   poster_name?: string;
   poster_avatar?: string;

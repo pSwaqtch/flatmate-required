@@ -41,46 +41,19 @@ interface DashboardClientProps {
   initialProfile: UserProfile | null;
   initialListings: Listing[];
   initialBookmarks: Listing[];
+  initialFlatmateProfile: any | null;
 }
 
-export default function DashboardClient({ initialProfile, initialListings, initialBookmarks }: DashboardClientProps) {
+export default function DashboardClient({ initialProfile, initialListings, initialBookmarks, initialFlatmateProfile }: DashboardClientProps) {
   const { user: firebaseUser, logout } = useAuth();
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(initialProfile);
   const [myListings, setMyListings] = useState<Listing[]>(initialListings);
   const [myBookmarks] = useState<Listing[]>(initialBookmarks);
+  const [flatmateProfile] = useState<any | null>(initialFlatmateProfile);
   const [seeding, setSeeding] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
-  // Flatmate profile state
-  const [flatmateProfile, setFlatmateProfile] = useState<any>(null);
-  const [savingFlatmate, setSavingFlatmate] = useState(false);
-
-  interface FlatmateFormState {
-    is_visible: boolean;
-    budget_min: string;
-    budget_max: string;
-    preferred_areas: string;
-    gender_preference: string;
-    move_in_date: string;
-    room_type: string;
-    has_ac: boolean;
-    veg_only: boolean;
-    about: string;
-  }
-
-  const [flatmateForm, setFlatmateForm] = useState<FlatmateFormState>({
-    is_visible: false,
-    budget_min: "",
-    budget_max: "",
-    preferred_areas: "",
-    gender_preference: "any",
-    move_in_date: "",
-    room_type: "shared",
-    has_ac: false,
-    veg_only: false,
-    about: "",
-  });
 
   const refreshSeedData = async () => {
     setSeeding(true);
@@ -100,74 +73,6 @@ export default function DashboardClient({ initialProfile, initialListings, initi
     }
   };
 
-  useEffect(() => {
-    if (!firebaseUser) return;
-    (async () => {
-      try {
-        const idToken = await firebaseUser.getIdToken();
-        const res = await fetch("/api/profile/flatmate", {
-          headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data) {
-            setFlatmateProfile(data);
-            setFlatmateForm({
-              is_visible: Boolean(data.is_visible),
-              budget_min: String(data.budget_min ?? ""),
-              budget_max: String(data.budget_max ?? ""),
-              preferred_areas: (data.preferred_areas || []).join(", "),
-              gender_preference: String(data.gender_preference ?? "any"),
-              move_in_date: data.move_in_date ? data.move_in_date.split("T")[0] : "",
-              room_type: String(data.room_type ?? ""),
-              has_ac: Boolean(data.has_ac),
-              veg_only: Boolean(data.veg_only),
-              about: String(data.about ?? ""),
-            });
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching flatmate profile", err);
-      }
-    })();
-  }, [firebaseUser]);
-
-  const handleSaveFlatmate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingFlatmate(true);
-    try {
-      const idToken = await firebaseUser?.getIdToken();
-      const payload = {
-        is_visible: flatmateForm.is_visible,
-        budget_min: flatmateForm.budget_min ? Number(flatmateForm.budget_min) : null,
-        budget_max: flatmateForm.budget_max ? Number(flatmateForm.budget_max) : null,
-        preferred_areas: flatmateForm.preferred_areas.split(",").map((s) => s.trim()).filter(Boolean),
-        gender_preference: flatmateForm.gender_preference,
-        move_in_date: flatmateForm.move_in_date || null,
-        room_type: flatmateForm.room_type || null,
-        has_ac: flatmateForm.has_ac,
-        veg_only: flatmateForm.veg_only,
-        about: flatmateForm.about,
-      };
-      const res = await fetch("/api/profile/flatmate", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setFlatmateProfile(data);
-        toast.success("FlatMate profile saved!");
-      } else {
-        const errorData = await res.json();
-        toast.error(errorData.message || errorData.error || "Failed to save");
-      }
-    } catch (err: any) {
-      toast.error("System error: " + err.message);
-    } finally {
-      setSavingFlatmate(false);
-    }
-  };
 
   const [saving, setSaving] = useState(false);
   const [showOtpInput, setShowOtpInput] = useState(false);
@@ -323,13 +228,6 @@ export default function DashboardClient({ initialProfile, initialListings, initi
               <TabsTrigger value="profile" className="px-5 py-3 text-sm font-semibold rounded-none border-b-2 border-transparent data-active:border-primary data-active:text-primary text-muted-foreground gap-2">
                 <User className="h-4 w-4" />
                 My Profile
-              </TabsTrigger>
-              <TabsTrigger value="flatmate" className="px-5 py-3 text-sm font-semibold rounded-none border-b-2 border-transparent data-active:border-primary data-active:text-primary text-muted-foreground gap-2 relative">
-                <Users className="h-4 w-4" />
-                FlatMate
-                {flatmateProfile?.is_visible && (
-                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" />
-                )}
               </TabsTrigger>
               <TabsTrigger value="listings" className="px-5 py-3 text-sm font-semibold rounded-none border-b-2 border-transparent data-active:border-primary data-active:text-primary text-muted-foreground gap-2">
                 <List className="h-4 w-4" />
@@ -495,160 +393,121 @@ export default function DashboardClient({ initialProfile, initialListings, initi
               </form>
             </TabsContent>
 
-            {/* ── FlatMate Profile Tab ── */}
-            <TabsContent value="flatmate">
-              <Card className="rounded-xl border-border shadow-sm overflow-hidden">
-                <CardHeader className="bg-white border-b border-border px-6 py-5">
-                  <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Users className="h-4 w-4 text-primary" />
-                    My FlatMate Profile
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Toggle visibility on to appear in the FlatMates tab — let flat owners find you.
-                  </p>
-                </CardHeader>
-                <CardContent className="p-6">
-                  <form onSubmit={handleSaveFlatmate} className="space-y-5">
-                    <div className="flex items-center justify-between p-4 bg-muted rounded-xl border border-border">
-                      <div className="flex items-center gap-3">
-                        {flatmateForm.is_visible ? <Eye className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
-                        <div>
-                          <p className="font-semibold text-foreground text-sm">
-                            {flatmateForm.is_visible ? "Visible to others" : "Hidden from others"}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {flatmateForm.is_visible ? "Your profile appears in the FlatMates browse tab" : "Turn on to show yourself as looking for a flat"}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch checked={flatmateForm.is_visible} onCheckedChange={(val) => setFlatmateForm(f => ({ ...f, is_visible: val }))} />
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Budget Min (₹)</Label>
-                        <Input type="number" placeholder="e.g. 4000" value={flatmateForm.budget_min} onChange={(e) => setFlatmateForm(f => ({ ...f, budget_min: e.target.value }))} className="h-10 rounded-xl" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Budget Max (₹)</Label>
-                        <Input type="number" placeholder="e.g. 8000" value={flatmateForm.budget_max} onChange={(e) => setFlatmateForm(f => ({ ...f, budget_max: e.target.value }))} className="h-10 rounded-xl" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Preferred Areas <span className="normal-case font-normal">(comma-separated)</span></Label>
-                      <Input placeholder="e.g. Gota, Chandkheda, SG Road" value={flatmateForm.preferred_areas} onChange={(e) => setFlatmateForm(f => ({ ...f, preferred_areas: e.target.value }))} className="h-10 rounded-xl" />
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Move In By</Label>
-                        <Input type="date" value={flatmateForm.move_in_date} onChange={(e) => setFlatmateForm(f => ({ ...f, move_in_date: e.target.value }))} className="h-10 rounded-xl" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</Label>
-                        <Select value={flatmateForm.room_type} onValueChange={(val) => val && setFlatmateForm(f => ({ ...f, room_type: val }))}>
-                          <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="private">Private Room</SelectItem>
-                            <SelectItem value="shared">Shared Room</SelectItem>
-                            <SelectItem value="any">Either</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Flatmate Gender Preference</Label>
-                      <Select value={flatmateForm.gender_preference} onValueChange={(val) => val && setFlatmateForm(f => ({ ...f, gender_preference: val }))}>
-                        <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="any">Any</SelectItem>
-                          <SelectItem value="male">Male Only</SelectItem>
-                          <SelectItem value="female">Female Only</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-3">
-                      <div className="flex items-center justify-between p-3.5 bg-muted rounded-xl border border-border">
-                        <Label className="font-medium text-sm cursor-pointer">AC Preferred?</Label>
-                        <Switch checked={flatmateForm.has_ac} onCheckedChange={(val) => setFlatmateForm(f => ({ ...f, has_ac: val }))} />
-                      </div>
-                      <div className="flex items-center justify-between p-3.5 bg-muted rounded-xl border border-border">
-                        <Label className="font-medium text-sm cursor-pointer">Veg Only?</Label>
-                        <Switch checked={flatmateForm.veg_only} onCheckedChange={(val) => setFlatmateForm(f => ({ ...f, veg_only: val }))} />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">About You</Label>
-                      <Textarea placeholder="Tell potential flat owners about yourself…" className="min-h-[90px] rounded-xl resize-none p-3" value={flatmateForm.about} onChange={(e) => setFlatmateForm(f => ({ ...f, about: e.target.value }))} />
-                    </div>
-
-                    <Button type="submit" disabled={savingFlatmate} className="h-10 px-8 bg-primary hover:bg-primary/90 rounded-xl font-semibold shadow-sm">
-                      {savingFlatmate ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Saving…</> : <><Save className="h-4 w-4 mr-2" />Save FlatMate Profile</>}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
 
             {/* ── Listings Tab ── */}
             <TabsContent value="listings">
-              <div className="space-y-5">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-semibold text-foreground">Your Listings</h2>
-                  <div className="flex gap-2">
-                    {process.env.NODE_ENV === "development" && (
-                      <Button variant="outline" onClick={refreshSeedData} disabled={seeding} className="rounded-xl border-border text-muted-foreground font-medium">
-                        {seeding ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <PlusCircle className="h-4 w-4 mr-2" />}
-                        Seed Data
+              <div className="grid lg:grid-cols-2 gap-6 items-start">
+
+                {/* ── Left: Flat listings ── */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold text-foreground">Your Listings</h2>
+                    <div className="flex gap-2">
+                      {process.env.NODE_ENV === "development" && (
+                        <Button variant="outline" onClick={refreshSeedData} disabled={seeding} className="rounded-xl border-border text-muted-foreground font-medium text-xs h-8 px-3">
+                          {seeding ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <PlusCircle className="h-3.5 w-3.5 mr-1.5" />}
+                          Seed
+                        </Button>
+                      )}
+                      <Button
+                        onClick={() => router.push("/listings/new/flat")}
+                        disabled={myListings.some((l: any) => l.is_active)}
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl px-4 font-semibold shadow-sm gap-1.5 disabled:opacity-50 h-8 text-sm"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        {myListings.some((l: any) => l.is_active) ? "Active" : "Post listing"}
                       </Button>
-                    )}
-                    <Button
-                      onClick={() => router.push("/listings/new/flat")}
-                      disabled={myListings.some((l: any) => l.is_active)}
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl px-5 font-semibold shadow-sm gap-2 disabled:opacity-50"
-                    >
-                      <PlusCircle className="h-4 w-4" />
-                      {myListings.some((l: any) => l.is_active) ? "Listing Active" : "Post New Listing"}
-                    </Button>
+                    </div>
                   </div>
+
+                  {myListings.length > 0 ? (
+                    <div className="space-y-3">
+                      {myListings.map((listing: any) => (
+                        <div key={listing.id} className="relative group">
+                          <ListingCard listing={listing} />
+                          {!listing.is_active && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none rounded-2xl">
+                              <span className="bg-slate-700/80 text-white text-xs font-semibold px-3 py-1 rounded-full">Paused</span>
+                            </div>
+                          )}
+                          <div className="absolute top-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                            <Button size="icon" variant="secondary" onClick={(e) => { e.preventDefault(); router.push(`/listings/${listing.id}/edit`); }} className="h-7 w-7 rounded-lg bg-white/95 shadow-sm text-primary hover:bg-white border border-border" title="Edit">
+                              <Edit className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button size="icon" variant="secondary" onClick={(e) => { e.preventDefault(); handleToggleListing(listing.id, listing.is_active !== false); }} className={`h-7 w-7 rounded-lg bg-white/95 shadow-sm hover:bg-white border border-border ${listing.is_active === false ? "text-green-600" : "text-amber-600"}`} title={listing.is_active === false ? "Resume" : "Pause"}>
+                              {listing.is_active === false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                            </Button>
+                            <Button size="icon" variant="secondary" onClick={(e) => { e.preventDefault(); setDeleteTarget(listing.id); }} className="h-7 w-7 rounded-lg bg-white/95 shadow-sm text-destructive hover:bg-white border border-border" title="Delete">
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-xl border-2 border-dashed border-border py-14 text-center">
+                      <p className="text-3xl mb-2">🏠</p>
+                      <h3 className="text-base font-semibold text-foreground mb-1">No listings yet</h3>
+                      <p className="text-muted-foreground text-sm mb-5 max-w-[200px] mx-auto">Post your flat and let students find you.</p>
+                      <Button onClick={() => router.push("/listings/new/flat")} className="bg-primary rounded-xl font-semibold h-9 px-6 text-sm">Post listing</Button>
+                    </div>
+                  )}
                 </div>
 
-                {myListings.length > 0 ? (
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {myListings.map((listing: any) => (
-                      <div key={listing.id} className="relative group">
-                        <ListingCard listing={listing} />
-                        {!listing.is_active && (
-                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none rounded-xl">
-                            <span className="bg-slate-700/80 text-white text-xs font-semibold px-3 py-1 rounded-full">Paused</span>
-                          </div>
-                        )}
-                        <div className="absolute top-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                          <Button size="icon" variant="secondary" onClick={(e) => { e.preventDefault(); router.push(`/listings/${listing.id}/edit`); }} className="h-7 w-7 rounded-lg bg-white/95 shadow-sm text-primary hover:bg-white border border-border" title="Edit">
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button size="icon" variant="secondary" onClick={(e) => { e.preventDefault(); handleToggleListing(listing.id, listing.is_active !== false); }} className={`h-7 w-7 rounded-lg bg-white/95 shadow-sm hover:bg-white border border-border ${listing.is_active === false ? "text-green-600" : "text-amber-600"}`} title={listing.is_active === false ? "Resume listing" : "Pause listing"}>
-                            {listing.is_active === false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                          </Button>
-                          <Button size="icon" variant="secondary" onClick={(e) => { e.preventDefault(); setDeleteTarget(listing.id); }} className="h-7 w-7 rounded-lg bg-white/95 shadow-sm text-destructive hover:bg-white border border-border" title="Delete">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                {/* ── Right: Seeker profile ── */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold text-foreground">Looking for a flat?</h2>
+                    <Button
+                      onClick={() => router.push("/listings/new/flatmate")}
+                      variant="outline"
+                      className="rounded-xl border-border font-semibold gap-1.5 h-8 text-sm px-3"
+                    >
+                      <Edit className="h-3.5 w-3.5" />
+                      {flatmateProfile ? "Edit" : "Set up"}
+                    </Button>
+                  </div>
+
+                  {flatmateProfile ? (
+                    <div className="bg-white rounded-xl border border-border p-5 space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${flatmateProfile.is_visible ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>
+                          {flatmateProfile.is_visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground text-sm">
+                            {flatmateProfile.is_visible ? "Visible to flat owners" : "Profile hidden"}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                            {flatmateProfile.budget_max
+                              ? `Up to ₹${Math.round(Number(flatmateProfile.budget_max)).toLocaleString("en-IN")}/mo`
+                              : "No budget set"}
+                            {flatmateProfile.preferred_areas?.length
+                              ? ` · ${flatmateProfile.preferred_areas.slice(0, 2).join(", ")}`
+                              : ""}
+                          </p>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="bg-white rounded-xl border-2 border-dashed border-border py-20 text-center">
-                    <p className="text-4xl mb-3">🏠</p>
-                    <h3 className="text-lg font-semibold text-foreground mb-1">No listings yet</h3>
-                    <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto">You haven't posted any flat listing yet. Get started now!</p>
-                    <Button onClick={() => router.push("/listings/new/flat")} className="bg-primary rounded-xl font-semibold h-10 px-7">Post your first listing</Button>
-                  </div>
-                )}
+                      <Button
+                        onClick={() => router.push(`/flatmates/${flatmateProfile.id}`)}
+                        variant="outline"
+                        className="w-full rounded-xl border-border text-sm font-semibold"
+                      >
+                        View public profile
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-xl border-2 border-dashed border-border py-14 text-center">
+                      <p className="text-3xl mb-2">👤</p>
+                      <h3 className="text-base font-semibold text-foreground mb-1">No seeker profile</h3>
+                      <p className="text-muted-foreground text-sm mb-5 max-w-[200px] mx-auto">Let flat owners know you're looking.</p>
+                      <Button onClick={() => router.push("/listings/new/flatmate")} className="bg-primary rounded-xl font-semibold h-9 px-6 text-sm">
+                        Set up profile
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
               </div>
             </TabsContent>
 

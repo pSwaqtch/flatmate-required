@@ -2,112 +2,149 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { SlidersHorizontal } from "lucide-react";
+import { X } from "lucide-react";
 
-export function FilterContent() {
+const GENDER_FLAT = [
+  { value: "male",   label: "👦 Boys only" },
+  { value: "female", label: "👧 Girls only" },
+  { value: "any",    label: "Co-ed" },
+];
+const GENDER_FLATMATE = [
+  { value: "male",   label: "👦 Boys" },
+  { value: "female", label: "👧 Girls" },
+  { value: "any",    label: "Any" },
+];
+const ROOM_OPTS = [
+  { value: "private", label: "Private Room" },
+  { value: "shared",  label: "Shared Room" },
+];
+
+interface FilterContentProps {
+  tab?: "flats" | "flatmates";
+  onApply?: () => void;
+}
+
+export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const sp = useSearchParams();
 
-  const [filters, setFilters] = useState({
-    gender: searchParams.get("gender") || "",
-    budget_max: searchParams.get("budget_max") || "",
-    ac: searchParams.get("ac") === "true"
-  });
+  const [area,     setArea]     = useState(sp.get("area") || "");
+  const [gender,   setGender]   = useState(sp.get("gender") || "");
+  const [budget,   setBudget]   = useState(sp.get("budget_max") || "");
+  const [ac,       setAc]       = useState(sp.get("ac") === "true");
+  const [veg,      setVeg]      = useState(sp.get("veg") === "true");
+  const [roomType, setRoomType] = useState(sp.get("room_type") || "");
 
-  // Keep local state synced with URL if it changes externally
   useEffect(() => {
-    setFilters({
-      gender: searchParams.get("gender") || "",
-      budget_max: searchParams.get("budget_max") || "",
-      ac: searchParams.get("ac") === "true"
-    });
-  }, [searchParams]);
+    setArea(sp.get("area") || "");
+    setGender(sp.get("gender") || "");
+    setBudget(sp.get("budget_max") || "");
+    setAc(sp.get("ac") === "true");
+    setVeg(sp.get("veg") === "true");
+    setRoomType(sp.get("room_type") || "");
+  }, [sp]);
 
-  // Debounced update to URL
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      const params = new URLSearchParams(searchParams.toString());
-      
-      if (filters.gender) params.set("gender", filters.gender);
-      else params.delete("gender");
-
-      if (filters.budget_max) params.set("budget_max", filters.budget_max);
-      else params.delete("budget_max");
-
-      if (filters.ac) params.set("ac", "true");
-      else params.delete("ac");
-
-      router.push(`/listings?${params.toString()}`);
-    }, 300);
-
-    return () => clearTimeout(handler);
-  }, [filters, router, searchParams]);
-
-  const clearFilters = () => {
-    setFilters({ gender: "", budget_max: "", ac: false });
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("gender");
-    params.delete("budget_max");
-    params.delete("ac");
-    router.push(`/listings?${params.toString()}`);
+  const applyFilters = (s = { area, gender, budget, ac, veg, roomType }) => {
+    const p = new URLSearchParams(sp.toString());
+    s.area     ? p.set("area", s.area)                 : p.delete("area");
+    s.gender   ? p.set("gender", s.gender)             : p.delete("gender");
+    s.budget   ? p.set("budget_max", String(s.budget)) : p.delete("budget_max");
+    s.ac       ? p.set("ac", "true")                   : p.delete("ac");
+    s.veg      ? p.set("veg", "true")                  : p.delete("veg");
+    s.roomType ? p.set("room_type", String(s.roomType)) : p.delete("room_type");
+    router.push(`/listings?${p.toString()}`);
+    onApply?.();
   };
 
+  const clear = () => {
+    const cleared = { area: "", gender: "", budget: "", ac: false, veg: false, roomType: "" };
+    setArea(""); setGender(""); setBudget(""); setAc(false); setVeg(false); setRoomType("");
+    applyFilters(cleared);
+  };
+
+  const pill = (active: boolean) =>
+    `px-4 py-2 rounded-full text-sm font-medium border transition-all ${
+      active ? "bg-primary text-white border-primary" : "bg-muted/40 border-border text-muted-foreground"
+    }`;
+
+  const genderOpts = tab === "flatmates" ? GENDER_FLATMATE : GENDER_FLAT;
+  const hasFilters = area || gender || budget || ac || veg || roomType;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-foreground flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-primary" />
-          Filters
-        </h2>
-        <Button variant="ghost" size="sm" onClick={clearFilters} className="h-auto p-0 text-xs text-primary hover:text-primary/80">
-          Clear all
-        </Button>
+        <p className="font-semibold text-foreground">Filters</p>
+        {hasFilters && (
+          <button onClick={clear} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+            <X className="h-3.5 w-3.5" /> Clear all
+          </button>
+        )}
       </div>
 
-      <div className="space-y-5">
-        <div className="space-y-2">
-          <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {["male", "female", "any"].map((g) => (
-              <Button
-                key={g}
-                variant={filters.gender === g ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilters({...filters, gender: filters.gender === g ? "" : g})}
-                className={`capitalize h-9 rounded-xl text-xs font-semibold ${filters.gender === g ? "bg-primary hover:bg-primary/90" : "border-border text-muted-foreground"}`}
-              >
-                {g}
-              </Button>
-            ))}
-          </div>
-        </div>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Area / Landmark</p>
+        <input
+          type="text"
+          placeholder="e.g. Gota, SG Road…"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          className="w-full h-10 px-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
 
-        <div className="space-y-2">
-          <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Max Budget (₹)</Label>
-          <Input
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender</p>
+        <div className="flex flex-wrap gap-2">
+          {genderOpts.map((opt) => (
+            <button key={opt.value} type="button" onClick={() => setGender(gender === opt.value ? "" : opt.value)} className={pill(gender === opt.value)}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</p>
+        <div className="flex flex-wrap gap-2">
+          {ROOM_OPTS.map((opt) => (
+            <button key={opt.value} type="button" onClick={() => setRoomType(roomType === opt.value ? "" : opt.value)} className={pill(roomType === opt.value)}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Max Budget</p>
+        <div className="relative">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+          <input
             type="number"
             placeholder="e.g. 10000"
-            value={filters.budget_max}
-            onChange={(e) => setFilters({...filters, budget_max: e.target.value})}
-            className="rounded-xl border-border h-10"
+            value={budget}
+            onChange={(e) => setBudget(e.target.value)}
+            className="w-full h-10 pl-7 pr-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
-        </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          <Checkbox
-            id="ac"
-            checked={filters.ac}
-            onCheckedChange={(checked) => setFilters({...filters, ac: checked === true})}
-          />
-          <Label htmlFor="ac" className="text-sm font-medium text-foreground cursor-pointer">
-            AC included
-          </Label>
         </div>
       </div>
+
+      {tab === "flats" && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Extras</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setAc(!ac)} className={pill(ac)}>❄️ AC included</button>
+            <button type="button" onClick={() => setVeg(!veg)} className={pill(veg)}>🥦 Veg only</button>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => applyFilters()}
+        className="w-full h-11 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition-colors"
+      >
+        Apply filters
+      </button>
     </div>
   );
 }
