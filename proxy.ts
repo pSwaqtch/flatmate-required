@@ -10,16 +10,15 @@ type LimitRule = {
 const ROBOTS_HEADER = "noindex, nofollow, noarchive, nosnippet, noimageindex";
 
 function getClientIp(request: NextRequest) {
+  // Use the rightmost (load-balancer-appended) IP to prevent spoofing via
+  // a client-controlled X-Forwarded-For prefix.
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
+    const parts = forwarded.split(",");
+    return parts[parts.length - 1]?.trim() || "unknown";
   }
 
-  return (
-    request.headers.get("x-real-ip") ||
-    request.headers.get("cf-connecting-ip") ||
-    "unknown"
-  );
+  return request.headers.get("x-real-ip") || "unknown";
 }
 
 function getLimitRule(pathname: string, method: string): LimitRule | null {
@@ -70,7 +69,7 @@ export async function proxy(request: NextRequest) {
 
   if (rule) {
     const ip = getClientIp(request);
-    const key = `ip:${ip}:${rule.key}:${pathname}`;
+    const key = `ip:${ip}:${rule.key}`;
 
     try {
       const allowed = await SecurityService.checkRateLimit(key, rule.limit, rule.windowSeconds);

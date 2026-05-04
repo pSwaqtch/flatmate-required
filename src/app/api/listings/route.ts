@@ -23,10 +23,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(listings);
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: "Failed to fetch listings", details: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 }
-    );
+    console.error("GET listings error:", error);
+    return NextResponse.json({ error: "Failed to fetch listings" }, { status: 500 });
   }
 }
 
@@ -101,9 +99,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(newListing);
   } catch (error: unknown) {
     console.error("POST listing error:", error);
-    return NextResponse.json(
-      { error: "Failed to create listing", message: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to create listing" }, { status: 500 });
   }
 }

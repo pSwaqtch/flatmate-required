@@ -46,6 +46,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid image data" }, { status: 400 });
     }
 
+    // Verify actual file magic bytes match the declared MIME type to prevent
+    // polyglot uploads where the data URI prefix is spoofed.
+    const detectedExtension = detectImageExtension(buffer);
+    if (!detectedExtension || detectedExtension !== extension) {
+      return NextResponse.json({ error: "File content does not match declared image type" }, { status: 400 });
+    }
+
     // Define path
     const uploadDir = join(process.cwd(), "public", "uploads");
     const fileName = `${crypto.randomUUID()}.${extension}`;
@@ -65,7 +72,19 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("Upload error:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ error: "Upload failed: " + message }, { status: 500 });
+    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
+}
+
+function detectImageExtension(buf: Buffer): string | null {
+  // PNG: 89 50 4E 47
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "png";
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpg";
+  // WebP: RIFF????WEBP
+  if (
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) return "webp";
+  return null;
 }

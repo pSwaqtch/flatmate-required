@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth-helper";
 import { NextRequest, NextResponse } from "next/server";
 import { ListingService } from "@/services/listing.service";
+import { ListingSchema } from "@/lib/validations";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -40,18 +41,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (!toggled) return NextResponse.json({ error: "Not found or forbidden" }, { status: 403 });
       return NextResponse.json(toggled);
     }
-    
-    // Convert undefined to null for empty fields using our service logic or just pass body
+
+    const validation = ListingSchema.partial().safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validation.error.format() },
+        { status: 400 }
+      );
+    }
+
     const updatedListing = await ListingService.update(id, user.id, body);
-    
+
     if (!updatedListing) {
       return NextResponse.json({ error: "No fields to update or not found" }, { status: 400 });
     }
 
     return NextResponse.json(updatedListing);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PATCH listing error:", error);
-    if (error.message.includes("Unauthorized")) {
+    if (error instanceof Error && error.message.includes("Unauthorized")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
