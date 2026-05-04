@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin } from "lucide-react";
+import { CalendarDays, MapPin, Salad, Snowflake, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FormattedDate } from "@/components/formatted-date";
@@ -59,6 +59,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
           {/* Gender chip — top right */}
           <div className="absolute top-3 right-3">
             <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${GENDER_COLOR[listing.gender_preference] ?? "bg-slate-100 text-slate-600"}`}>
+              <Users className="mr-1 inline-block h-3 w-3" />
               {GENDER_LABEL[listing.gender_preference] ?? listing.gender_preference}
             </span>
           </div>
@@ -79,14 +80,21 @@ export function ListingCard({ listing }: { listing: Listing }) {
           <div className="flex items-center gap-1.5 flex-wrap">
             {listing.move_in_date && (
               <span className="text-[11px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
+                <CalendarDays className="mr-1 inline-block h-3 w-3" />
                 From <FormattedDate date={listing.move_in_date} options={{ month: "short", year: "2-digit" }} />
               </span>
             )}
             {listing.amenities?.includes("ac") && (
-              <span className="text-[11px] font-medium bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">AC</span>
+              <span className="text-[11px] font-medium bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
+                <Snowflake className="mr-1 inline-block h-3 w-3" />
+                AC
+              </span>
             )}
             {listing.highlights?.includes("Veg only") && (
-              <span className="text-[11px] font-medium bg-green-50 text-green-700 px-2 py-0.5 rounded-full">Veg</span>
+              <span className="text-[11px] font-medium bg-green-50 text-green-700 px-2 py-0.5 rounded-full">
+                <Salad className="mr-1 inline-block h-3 w-3" />
+                Veg
+              </span>
             )}
             {listing.room_type && (
               <span className="text-[11px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-full capitalize">

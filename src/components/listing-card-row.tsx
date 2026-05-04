@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin } from "lucide-react";
+import { CalendarDays, MapPin, Snowflake, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FormattedDate } from "@/components/formatted-date";
@@ -46,9 +46,13 @@ export function ListingCardRow({ listing }: { listing: Listing }) {
             </p>
             <div className="flex items-center gap-1.5 mt-1.5">
               {listing.amenities?.includes("ac") && (
-                <span className="bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">AC</span>
+                <span className="bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  <Snowflake className="mr-1 inline-block h-3 w-3" />
+                  AC
+                </span>
               )}
               <span className="inline-flex bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                <Users className="mr-1 inline-block h-3 w-3" />
                 {GENDER_LABEL[listing.gender_preference] ?? listing.gender_preference}
               </span>
             </div>
@@ -56,6 +60,7 @@ export function ListingCardRow({ listing }: { listing: Listing }) {
           <div className="text-right shrink-0">
             <p className="text-base font-bold text-foreground">₹{price}/mo</p>
             <p className="text-xs text-muted-foreground mt-0.5">
+              <CalendarDays className="mr-1 inline-block h-3 w-3" />
               <FormattedDate date={listing.move_in_date} options={{ month: "short", year: "2-digit" }} />
             </p>
           </div>

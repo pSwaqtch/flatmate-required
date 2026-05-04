@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { RadioCapsules } from "@/components/radio-capsules";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Save, Loader2, Eye, EyeOff, Phone, Mail, Sofa } from "lucide-react";
+import { ArrowLeft, Save, Loader2, Eye, EyeOff, Phone, Mail, Sofa, Users, BedDouble, Wifi, Snowflake, Refrigerator, Tv2, Waves, UtensilsCrossed, BatteryCharging, CarFront, ChefHat, Flame, Dumbbell, ShieldCheck, Sparkles } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { CreateFlowShell } from "@/components/create-flow-shell";
@@ -31,6 +31,20 @@ const AMENITIES = [
   { key: "gym",          label: "Gym" },
   { key: "cctv",         label: "CCTV" },
 ];
+const AMENITY_ICON: Record<string, React.ElementType> = {
+  wifi: Wifi,
+  ac: Snowflake,
+  fridge: Refrigerator,
+  tv: Tv2,
+  washing: Waves,
+  kitchen: UtensilsCrossed,
+  power_backup: BatteryCharging,
+  parking: CarFront,
+  cook: ChefHat,
+  geyser: Flame,
+  gym: Dumbbell,
+  cctv: ShieldCheck,
+};
 
 const HIGHLIGHTS = [
   "Veg only",
@@ -265,9 +279,9 @@ export default function NewFlatmatePage() {
                     value={form.room_type}
                     onChange={val => set("room_type", val)}
                     options={[
-                      { value: "private", label: "Private Room" },
-                      { value: "shared", label: "Shared Room" },
-                      { value: "any", label: "Either" },
+                      { value: "private", label: "Private Room", icon: BedDouble },
+                      { value: "shared", label: "Shared Room", icon: BedDouble },
+                      { value: "any", label: "Either", icon: BedDouble },
                     ]}
                   />
                 </div>
@@ -278,9 +292,9 @@ export default function NewFlatmatePage() {
                     value={form.gender_preference}
                     onChange={val => set("gender_preference", val)}
                     options={[
-                      { value: "any", label: "Any" },
-                      { value: "male", label: "Boys only" },
-                      { value: "female", label: "Girls only" },
+                      { value: "any", label: "Any", icon: Users },
+                      { value: "male", label: "Boys only", icon: Users },
+                      { value: "female", label: "Girls only", icon: Users },
                     ]}
                   />
                 </div>
@@ -318,6 +332,7 @@ export default function NewFlatmatePage() {
                   <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
                     {AMENITIES.map((a) => {
                       const selected = form.amenities.includes(a.key);
+                      const Icon = AMENITY_ICON[a.key] ?? Sparkles;
                       return (
                         <button
                           key={a.key}
@@ -332,6 +347,7 @@ export default function NewFlatmatePage() {
                               : "border-border bg-muted/40 hover:border-muted-foreground/30"
                           }`}
                         >
+                          <Icon className={`h-4 w-4 ${selected ? POST_ACCENT.text : "text-muted-foreground"}`} />
                           <span className={`text-sm font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
                         </button>
                       );

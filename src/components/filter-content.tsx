@@ -2,21 +2,21 @@
 
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
+import { X, Snowflake, Salad, Users, House, BedDouble } from "lucide-react";
 
 const GENDER_FLAT = [
-  { value: "male",   label: "Boys only" },
-  { value: "female", label: "Girls only" },
-  { value: "any",    label: "Co-ed" },
+  { value: "male",   label: "Boys only", icon: Users },
+  { value: "female", label: "Girls only", icon: Users },
+  { value: "any",    label: "Co-ed", icon: House },
 ];
 const GENDER_FLATMATE = [
-  { value: "male",   label: "Boys" },
-  { value: "female", label: "Girls" },
-  { value: "any",    label: "Any" },
+  { value: "male",   label: "Boys", icon: Users },
+  { value: "female", label: "Girls", icon: Users },
+  { value: "any",    label: "Any", icon: House },
 ];
 const ROOM_OPTS = [
-  { value: "private", label: "Private Room" },
-  { value: "shared",  label: "Shared Room" },
+  { value: "private", label: "Private Room", icon: BedDouble },
+  { value: "shared",  label: "Shared Room", icon: BedDouble },
 ];
 
 interface FilterContentProps {
@@ -84,8 +84,9 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
       <div className="space-y-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender</p>
           <div className="flex flex-wrap gap-2">
-            {genderOpts.map((opt) => (
+          {genderOpts.map((opt) => (
             <button key={opt.value} type="button" onClick={() => applyFilters({ area, gender: gender === opt.value ? "" : opt.value, budget, ac, veg, roomType })} className={pill(gender === opt.value)}>
+              <opt.icon className="h-3.5 w-3.5" />
               {opt.label}
             </button>
           ))}
@@ -95,8 +96,9 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
       <div className="space-y-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</p>
           <div className="flex flex-wrap gap-2">
-            {ROOM_OPTS.map((opt) => (
+          {ROOM_OPTS.map((opt) => (
             <button key={opt.value} type="button" onClick={() => applyFilters({ area, gender, budget, ac, veg, roomType: roomType === opt.value ? "" : opt.value })} className={pill(roomType === opt.value)}>
+              <opt.icon className="h-3.5 w-3.5" />
               {opt.label}
             </button>
           ))}
@@ -121,8 +123,14 @@ export function FilterContent({ tab = "flats", onApply }: FilterContentProps) {
         <div className="space-y-2">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Extras</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => applyFilters({ area, gender, budget, ac: !ac, veg, roomType })} className={pill(ac)}>AC included</button>
-            <button type="button" onClick={() => applyFilters({ area, gender, budget, ac, veg: !veg, roomType })} className={pill(veg)}>Veg only</button>
+            <button type="button" onClick={() => applyFilters({ area, gender, budget, ac: !ac, veg, roomType })} className={pill(ac)}>
+              <Snowflake className="h-3.5 w-3.5" />
+              AC included
+            </button>
+            <button type="button" onClick={() => applyFilters({ area, gender, budget, ac, veg: !veg, roomType })} className={pill(veg)}>
+              <Salad className="h-3.5 w-3.5" />
+              Veg only
+            </button>
           </div>
         </div>
       )}

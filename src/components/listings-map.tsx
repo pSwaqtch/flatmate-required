@@ -3,7 +3,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { loadGoogleMaps } from "@/lib/google-maps";
 
 interface Pin {
@@ -162,7 +162,10 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
             {rentLabel(selected) && (
               <span className="text-xs font-bold text-primary">{rentLabel(selected)}</span>
             )}
-            <span className="text-xs text-muted-foreground">{GENDER_LABEL[selected.gender_preference]}</span>
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Users className="h-3 w-3" />
+              {GENDER_LABEL[selected.gender_preference]}
+            </span>
           </div>
           <Link
             href={`/item/${selected.id}`}

@@ -2,23 +2,23 @@
 
 import React, { useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search, X, Snowflake, Salad, Users, BedDouble, Home } from "lucide-react";
 
 const GENDER_FLAT = [
-  { value: "male",   label: "Boys" },
-  { value: "female", label: "Girls" },
-  { value: "any",    label: "Co-ed" },
+  { value: "male",   label: "Boys", icon: Users },
+  { value: "female", label: "Girls", icon: Users },
+  { value: "any",    label: "Co-ed", icon: Home },
 ];
 
 const GENDER_FLATMATE = [
-  { value: "male",   label: "Boys" },
-  { value: "female", label: "Girls" },
-  { value: "any",    label: "Any" },
+  { value: "male",   label: "Boys", icon: Users },
+  { value: "female", label: "Girls", icon: Users },
+  { value: "any",    label: "Any", icon: Home },
 ];
 
 const ROOM_OPTS = [
-  { value: "private", label: "Private" },
-  { value: "shared",  label: "Shared" },
+  { value: "private", label: "Private", icon: BedDouble },
+  { value: "shared",  label: "Shared", icon: BedDouble },
 ];
 
 interface InlineFiltersProps {
@@ -77,6 +77,7 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
               }}
               className={pill(gender === opt.value)}
             >
+              <opt.icon className="h-3.5 w-3.5" />
               {opt.label}
             </button>
           ))}
@@ -94,6 +95,7 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
               }}
               className={pill(roomType === opt.value)}
             >
+              <opt.icon className="h-3.5 w-3.5" />
               {opt.label}
             </button>
           ))}
@@ -122,6 +124,7 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
               onClick={() => { const next = !ac; push({ ac: next }); }}
               className={pill(ac)}
             >
+              <Snowflake className="h-3.5 w-3.5" />
               AC
             </button>
             <button
@@ -129,6 +132,7 @@ export function InlineFilters({ tab = "flats" }: InlineFiltersProps) {
               onClick={() => { const next = !veg; push({ veg: next }); }}
               className={pill(veg)}
             >
+              <Salad className="h-3.5 w-3.5" />
               Veg only
             </button>
           </>

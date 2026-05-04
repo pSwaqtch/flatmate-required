@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioCapsules } from "@/components/radio-capsules";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2, Phone, Mail, Sofa } from "lucide-react";
+import { MapPin, IndianRupee, Sparkles, Camera, Upload, Trash2, Loader2, AlertCircle, CheckCircle2, Phone, Mail, Sofa, Snowflake, Users, BedDouble, Wifi, Refrigerator, Tv2, Waves, UtensilsCrossed, BatteryCharging, CarFront, ChefHat, Flame, Dumbbell, ShieldCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import Image from "next/image";
 import { LocationPicker } from "@/components/location-picker";
@@ -34,6 +34,20 @@ const AMENITIES = [
   { key: "gym",          label: "Gym" },
   { key: "cctv",         label: "CCTV" },
 ];
+const AMENITY_ICON: Record<string, React.ElementType> = {
+  wifi: Wifi,
+  ac: Snowflake,
+  fridge: Refrigerator,
+  tv: Tv2,
+  washing: Waves,
+  kitchen: UtensilsCrossed,
+  power_backup: BatteryCharging,
+  parking: CarFront,
+  cook: ChefHat,
+  geyser: Flame,
+  gym: Dumbbell,
+  cctv: ShieldCheck,
+};
 
 const HIGHLIGHTS = [
   "Veg only",
@@ -362,10 +376,6 @@ export default function CreateListingPage() {
                   <LocationPicker
                     value={formData.locationLink}
                     onChange={(url) => handleChange("locationLink", url)}
-                    onAddressChange={({ area, landmark }) => {
-                      if (area && !formData.locationArea) handleChange("locationArea", area);
-                      if (landmark && !formData.locationLandmark) handleChange("locationLandmark", landmark);
-                    }}
                   />
                 </div>
 
@@ -412,8 +422,8 @@ export default function CreateListingPage() {
                       value={formData.roomType}
                       onChange={(val) => handleChange("roomType", val)}
                       options={[
-                        { value: "private", label: "Private Room" },
-                        { value: "shared", label: "Shared Room" },
+                        { value: "private", label: "Private Room", icon: BedDouble },
+                        { value: "shared", label: "Shared Room", icon: BedDouble },
                       ]}
                     />
                   </div>
@@ -423,9 +433,9 @@ export default function CreateListingPage() {
                       value={formData.furnishing}
                       onChange={(val) => handleChange("furnishing", val)}
                       options={[
-                        { value: "unfurnished", label: "Unfurnished" },
-                        { value: "semi_furnished", label: "Semi-Furnished" },
-                        { value: "furnished", label: "Fully Furnished" },
+                        { value: "unfurnished", label: "Unfurnished", icon: Sofa },
+                        { value: "semi_furnished", label: "Semi-Furnished", icon: Sofa },
+                        { value: "furnished", label: "Fully Furnished", icon: Sofa },
                       ]}
                     />
                   </div>
@@ -435,9 +445,9 @@ export default function CreateListingPage() {
                       value={formData.genderPreference}
                       onChange={(val) => handleChange("genderPreference", val)}
                       options={[
-                        { value: "any", label: "Any" },
-                        { value: "male", label: "Boys only" },
-                        { value: "female", label: "Girls only" },
+                        { value: "any", label: "Any", icon: Users },
+                        { value: "male", label: "Boys only", icon: Users },
+                        { value: "female", label: "Girls only", icon: Users },
                       ]}
                     />
                   </div>
@@ -461,6 +471,7 @@ export default function CreateListingPage() {
                   <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3">
                     {AMENITIES.map((a) => {
                       const selected = formData.amenities.includes(a.key);
+                      const Icon = AMENITY_ICON[a.key] ?? Sparkles;
                       return (
                         <button
                           key={a.key}
@@ -477,6 +488,7 @@ export default function CreateListingPage() {
                               : "border-border bg-muted/40 hover:border-muted-foreground/30"
                           }`}
                         >
+                          <Icon className={`h-4 w-4 ${selected ? POST_ACCENT.text : "text-muted-foreground"}`} />
                           <span className={`text-sm font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
                         </button>
                       );

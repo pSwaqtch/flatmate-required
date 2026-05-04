@@ -1,7 +1,10 @@
+import type { LucideIcon } from "lucide-react";
+
 interface Option {
   value: string;
   label: string;
   emoji?: string;
+  icon?: LucideIcon;
 }
 
 interface RadioCapsulesProps {
@@ -27,6 +30,7 @@ export function RadioCapsules({ options, value, onChange, className = "" }: Radi
                 : "border-border bg-muted/40 text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground"
             }`}
           >
+            {opt.icon && <opt.icon className="mr-1.5 h-3.5 w-3.5" />}
             {opt.emoji && <span className="mr-1.5">{opt.emoji}</span>}
             {opt.label}
           </button>

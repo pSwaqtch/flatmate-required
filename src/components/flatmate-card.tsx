@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, GraduationCap, ShieldCheck, Calendar } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { MapPin, GraduationCap, ShieldCheck, Calendar, Wind, CircleParking, Flame, ShieldAlert, UtensilsCrossed, Waves, Tv2, BedDouble, Wifi, Dumbbell, Refrigerator, ChefHat } from "lucide-react";
 import { FormattedDate } from "@/components/formatted-date";
 
 interface FlatmateProfile {
@@ -42,6 +43,20 @@ const AMENITY_LABEL: Record<string, string> = {
   kitchen: "Kitchen", power_backup: "Backup", parking: "Parking", cook: "Cook",
   geyser: "Geyser", gym: "Gym", cctv: "CCTV",
 };
+const AMENITY_ICON: Record<string, LucideIcon> = {
+  wifi: Wifi,
+  ac: Wind,
+  fridge: Refrigerator,
+  tv: Tv2,
+  washing: Waves,
+  kitchen: UtensilsCrossed,
+  power_backup: ShieldAlert,
+  parking: CircleParking,
+  cook: ChefHat,
+  geyser: Flame,
+  gym: Dumbbell,
+  cctv: ShieldCheck,
+};
 
 export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
   const budget =
@@ -56,6 +71,7 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
   // Combine amenities + highlights as capsule tags
   const amenityTags = (profile.amenities ?? []).slice(0, 4).map((key) => ({
     label: AMENITY_LABEL[key] ?? key,
+    icon: AMENITY_ICON[key] ?? BedDouble,
     style: "bg-slate-50 text-slate-700 border-slate-200",
   }));
   const highlightTags = (profile.highlights ?? []).slice(0, 3).map((h) => ({
@@ -145,6 +161,7 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
           <div className="px-5 pb-4 flex flex-wrap gap-1.5">
             {tags.map((t, i) => (
               <span key={i} className={`text-xs font-medium px-2.5 py-1 rounded-full border ${t.style}`}>
+                <t.icon className="mr-1 inline-block h-3 w-3" />
                 {t.label}
               </span>
             ))}
