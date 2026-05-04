@@ -131,7 +131,7 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
   }, [focusListingId, pins]);
 
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden border border-border shadow-sm" style={{ height: 420 }}>
+    <div className="relative w-full overflow-hidden rounded-2xl border border-border shadow-sm" style={{ height: 320 }}>
       <div ref={mapRef} className="w-full h-full" />
 
       {loading && (
