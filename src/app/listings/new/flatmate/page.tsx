@@ -178,260 +178,217 @@ export default function NewFlatmatePage() {
         title="Seeker profile"
         backHref="/post"
         backLabel="Back"
-        steps={["Budget", "Areas", "Contact"]}
       >
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">I&apos;m looking for a flat</h1>
+        <form onSubmit={handleSubmit} className="space-y-10">
+          <section className="space-y-4 border-b border-slate-200 pb-8">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+                {form.is_visible
+                  ? <Eye className={`h-4 w-4 ${POST_ACCENT.text}`} />
+                  : <EyeOff className="h-4 w-4 text-slate-400" />}
+                Visibility
+              </h2>
+              <Switch
+                checked={form.is_visible}
+                onCheckedChange={(val) => set("is_visible", val)}
+              />
             </div>
-            <button
-              onClick={() => router.back()}
-              className={`flex items-center gap-1.5 text-sm text-slate-500 transition-colors ${POST_ACCENT.textHover}`}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </button>
-          </div>
+            <p className="text-sm text-slate-600">
+              {form.is_visible ? "Visible to flat owners" : "Hidden from browse results"}
+            </p>
+          </section>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Visibility toggle */}
-            <Card className="rounded-xl border-border shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {form.is_visible
-                      ? <Eye className={`h-4 w-4 ${POST_ACCENT.text}`} />
-                      : <EyeOff className="h-4 w-4 text-muted-foreground" />}
-                    <div>
-                      <p className="font-semibold text-foreground text-sm">
-                        {form.is_visible ? "Visible to flat owners" : "Hidden"}
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={form.is_visible}
-                    onCheckedChange={val => set("is_visible", val)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Budget */}
-            <Card className="rounded-xl border-border shadow-sm">
-              <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
-                <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Budget</CardTitle>
-              </CardHeader>
-              <CardContent className="p-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Min (₹/mo)</Label>
-                    <Input
-                      type="number"
-                      placeholder="e.g. 4000"
-                      value={form.budget_min}
-                      onChange={e => set("budget_min", e.target.value)}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Max (₹/mo)</Label>
-                    <Input
-                      type="number"
-                      placeholder="e.g. 8000"
-                      value={form.budget_max}
-                      onChange={e => set("budget_max", e.target.value)}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Preferences */}
-            <Card className="rounded-xl border-border shadow-sm">
-              <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
-                <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Preferences</CardTitle>
-              </CardHeader>
-              <CardContent className="p-5 space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Preferred Areas <span className="normal-case font-normal">(comma-separated)</span></Label>
-                  <Input
-                    placeholder="e.g. Gota, Chandkheda, SG Road"
-                    value={form.preferred_areas}
-                    onChange={e => set("preferred_areas", e.target.value)}
-                    className="h-10 rounded-xl"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Move In By</Label>
-                  <Input
-                    type="date"
-                    value={form.move_in_date}
-                    onChange={e => set("move_in_date", e.target.value)}
-                    className="h-10 rounded-xl"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Room Type</Label>
-                  <RadioCapsules
-                    value={form.room_type}
-                    onChange={val => set("room_type", val)}
-                    options={[
-                      { value: "private", label: "Private Room", icon: BedDouble },
-                      { value: "shared", label: "Shared Room", icon: BedDouble },
-                      { value: "any", label: "Either", icon: BedDouble },
-                    ]}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Flatmate Gender Preference</Label>
-                  <RadioCapsules
-                    value={form.gender_preference}
-                    onChange={val => set("gender_preference", val)}
-                    options={[
-                      { value: "any", label: "Any", icon: Users },
-                      { value: "male", label: "Boys only", icon: Users },
-                      { value: "female", label: "Girls only", icon: Users },
-                    ]}
-                  />
-                </div>
-
-              </CardContent>
-            </Card>
-
-            {/* About */}
-            <Card className="rounded-xl border-border shadow-sm">
-              <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
-                <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">About You</CardTitle>
-              </CardHeader>
-              <CardContent className="p-5">
-                <Textarea
-                  placeholder="Tell flat owners about yourself — your routine, what you're looking for, etc."
-                  className="min-h-[100px] rounded-xl resize-none p-3"
-                  value={form.about}
-                  onChange={e => set("about", e.target.value)}
+          <section className="space-y-5 border-b border-slate-200 pb-8">
+            <h2 className="text-sm font-semibold text-slate-950">Budget</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Min per month</Label>
+                <Input
+                  type="number"
+                  placeholder="4000"
+                  value={form.budget_min}
+                  onChange={e => set("budget_min", e.target.value)}
+                  className="h-11 rounded-2xl border-slate-200 bg-white"
                 />
-              </CardContent>
-            </Card>
-
-            {/* Amenities & Highlights */}
-            <Card className="rounded-xl border-border shadow-sm overflow-hidden">
-              <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
-                <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Sofa className={`h-4 w-4 ${POST_ACCENT.text}`} />
-                  Preferences
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-5 space-y-5">
-                {/* Amenities */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Amenities</p>
-                  <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
-                    {AMENITIES.map((a) => {
-                      const selected = form.amenities.includes(a.key);
-                      const Icon = AMENITY_ICON[a.key] ?? Sparkles;
-                      return (
-                        <button
-                          key={a.key}
-                          type="button"
-                          onClick={() => set("amenities", selected
-                            ? form.amenities.filter((x: string) => x !== a.key)
-                            : [...form.amenities, a.key]
-                          )}
-                          className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all text-center ${
-                            selected
-                              ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.tint5}`
-                              : "border-border bg-muted/40 hover:border-muted-foreground/30"
-                          }`}
-                        >
-                          <Icon className={`h-4 w-4 ${selected ? POST_ACCENT.text : "text-muted-foreground"}`} />
-                          <span className={`text-sm font-medium leading-tight ${selected ? POST_ACCENT.text : "text-muted-foreground"}`}>{a.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Highlights */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2.5">Highlights</p>
-                  <div className="flex flex-wrap gap-2">
-                    {HIGHLIGHTS.map((h) => {
-                      const selected = form.highlights.includes(h);
-                      return (
-                        <button
-                          key={h}
-                          type="button"
-                          onClick={() => set("highlights", selected
-                            ? form.highlights.filter((x: string) => x !== h)
-                            : [...form.highlights, h]
-                          )}
-                          className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition-all ${
-                            selected
-                              ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.tint10} ${POST_ACCENT.text}`
-                              : "border-border bg-muted/40 text-muted-foreground hover:border-muted-foreground/40"
-                          }`}
-                        >
-                          {h}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Contact visibility */}
-            <Card className="rounded-xl border-border shadow-sm">
-              <CardHeader className="px-5 pt-5 pb-3 border-b border-border">
-                <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Contact</CardTitle>
-              </CardHeader>
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-start gap-3 text-sm text-foreground">
-                  <Mail className={`h-4 w-4 mt-0.5 shrink-0 ${POST_ACCENT.text}`} />
-                  <div>
-                    <p className="font-medium">Nirma email is always shared</p>
-                  </div>
-                </div>
-                <label className="flex items-start gap-3 cursor-pointer group">
-                  <Checkbox
-                    id="share_phone"
-                    checked={form.share_phone}
-                    onCheckedChange={val => set("share_phone", val === true)}
-                    className="mt-0.5"
-                  />
-                  <div>
-                    <p className={`flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors ${POST_ACCENT.groupHoverText}`}>
-                      <Phone className="h-3.5 w-3.5" />
-                      Also share my phone number
-                    </p>
-                  </div>
-                </label>
-              </CardContent>
-            </Card>
-
-            <div className="flex items-center justify-end gap-3 pb-8">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-4 py-2"
-              >
-                Cancel
-              </button>
-              <Button
-                type="submit"
-                disabled={saving}
-                className={`h-10 px-8 rounded-xl font-semibold shadow-sm ${POST_ACCENT.bg} ${POST_ACCENT.hoverBg}`}
-              >
-                {saving
-                  ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Saving…</>
-                  : <><Save className="h-4 w-4 mr-2" />Publish Profile</>}
-              </Button>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Max per month</Label>
+                <Input
+                  type="number"
+                  placeholder="8000"
+                  value={form.budget_max}
+                  onChange={e => set("budget_max", e.target.value)}
+                  className="h-11 rounded-2xl border-slate-200 bg-white"
+                />
+              </div>
             </div>
-          </form>
+          </section>
+
+          <section className="space-y-5 border-b border-slate-200 pb-8">
+            <h2 className="text-sm font-semibold text-slate-950">Preferences</h2>
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Preferred areas</Label>
+                <Input
+                  placeholder="Gota, Chandkheda, SG Road"
+                  value={form.preferred_areas}
+                  onChange={e => set("preferred_areas", e.target.value)}
+                  className="h-11 rounded-2xl border-slate-200 bg-white"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Move in by</Label>
+                <Input
+                  type="date"
+                  value={form.move_in_date}
+                  onChange={e => set("move_in_date", e.target.value)}
+                  className="h-11 rounded-2xl border-slate-200 bg-white"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Room type</Label>
+                <RadioCapsules
+                  value={form.room_type}
+                  onChange={val => set("room_type", val)}
+                  options={[
+                    { value: "private", label: "Private room", icon: BedDouble },
+                    { value: "shared", label: "Shared room", icon: BedDouble },
+                    { value: "any", label: "Either", icon: BedDouble },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Flatmate gender preference</Label>
+                <RadioCapsules
+                  value={form.gender_preference}
+                  onChange={val => set("gender_preference", val)}
+                  options={[
+                    { value: "any", label: "Any", icon: Users },
+                    { value: "male", label: "Boys only", icon: Users },
+                    { value: "female", label: "Girls only", icon: Users },
+                  ]}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4 border-b border-slate-200 pb-8">
+            <h2 className="text-sm font-semibold text-slate-950">About</h2>
+            <Textarea
+              placeholder="Short note about your routine and what you need"
+              className="min-h-[120px] resize-none rounded-2xl border-slate-200 bg-white p-4"
+              value={form.about}
+              onChange={e => set("about", e.target.value)}
+            />
+          </section>
+
+          <section className="space-y-5 border-b border-slate-200 pb-8">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+              <Sofa className={`h-4 w-4 ${POST_ACCENT.text}`} />
+              Amenities & highlights
+            </h2>
+
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Amenities</p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {AMENITIES.map((a) => {
+                  const selected = form.amenities.includes(a.key);
+                  const Icon = AMENITY_ICON[a.key] ?? Sparkles;
+                  return (
+                    <button
+                      key={a.key}
+                      type="button"
+                      onClick={() => set("amenities", selected
+                        ? form.amenities.filter((x: string) => x !== a.key)
+                        : [...form.amenities, a.key]
+                      )}
+                      className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
+                        selected
+                          ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.bgSoft}`
+                          : "border-slate-200 bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${selected ? POST_ACCENT.text : "text-slate-500"}`} />
+                      <span className={`text-sm font-medium ${selected ? POST_ACCENT.text : "text-slate-700"}`}>{a.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Highlights</p>
+              <div className="flex flex-wrap gap-2">
+                {HIGHLIGHTS.map((h) => {
+                  const selected = form.highlights.includes(h);
+                  return (
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => set("highlights", selected
+                        ? form.highlights.filter((x: string) => x !== h)
+                        : [...form.highlights, h]
+                      )}
+                      className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+                        selected
+                          ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.bgSoft} ${POST_ACCENT.text}`
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {h}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <h2 className="text-sm font-semibold text-slate-950">Contact</h2>
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-start gap-3 text-sm text-slate-700">
+                <Mail className={`mt-0.5 h-4 w-4 shrink-0 ${POST_ACCENT.text}`} />
+                <p className="font-medium">Nirma email is always shared</p>
+              </div>
+              <label className="flex items-start gap-3 cursor-pointer group">
+                <Checkbox
+                  id="share_phone"
+                  checked={form.share_phone}
+                  onCheckedChange={(val) => set("share_phone", val === true)}
+                  className="mt-0.5"
+                />
+                <div>
+                  <p className={`flex items-center gap-1.5 text-sm font-medium text-slate-700 transition-colors ${POST_ACCENT.groupHoverText}`}>
+                    <Phone className="h-3.5 w-3.5" />
+                    Also share my phone number
+                  </p>
+                </div>
+              </label>
+            </div>
+          </section>
+
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-end">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="rounded-2xl px-4 py-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-950"
+            >
+              Cancel
+            </button>
+            <Button
+              type="submit"
+              disabled={saving}
+              className={`h-11 rounded-2xl px-8 font-semibold shadow-sm ${POST_ACCENT.bg} ${POST_ACCENT.hoverBg}`}
+            >
+              {saving
+                ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving…</>
+                : <><Save className="mr-2 h-4 w-4" />Publish profile</>}
+            </Button>
+          </div>
+        </form>
       </CreateFlowShell>
     </ProtectedRoute>
   );
