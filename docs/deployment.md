@@ -181,3 +181,83 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
 - [ ] Caddy blocks public upload endpoint: `curl https://media.yourdomain.com/api/upload` → 404
 - [ ] `systemctl status flatemate-media` → active (running)
 - [ ] First test upload works end-to-end after deploy
+
+---
+
+## 9 — Oracle Linux 9 specifics (what differs from the guide above)
+
+The guide above was written for Ubuntu/Debian. These notes record what was actually done on the Oracle Linux 9.7 (aarch64) VM.
+
+### Package manager
+
+Use `dnf`, not `apt`. EPEL is available as `oracle-epel-release-el9`.
+
+### Caddy
+
+Installed from EPEL (v2.6.4). The default Caddyfile at `/etc/caddy/Caddyfile` ships with an `http://` placeholder block that must be replaced entirely.
+
+```bash
+sudo dnf install -y epel-release
+sudo dnf install -y caddy
+sudo systemctl enable --now caddy
+```
+
+Nginx was pre-installed on the VM and held port 80. It was stopped and disabled:
+
+```bash
+sudo systemctl stop nginx && sudo systemctl disable nginx
+```
+
+### PostgreSQL 16
+
+```bash
+sudo dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-aarch64/pgdg-redhat-repo-latest.noarch.rpm
+sudo dnf -qy module disable postgresql
+sudo dnf install -y postgresql16-server postgresql16 postgresql16-contrib
+sudo /usr/pgsql-16/bin/postgresql-16-setup initdb
+sudo systemctl enable --now postgresql-16
+```
+
+`postgresql16-contrib` is required for the `pgcrypto` and `uuid-ossp` extensions used by the schema. The `psql` binary is at `/usr/pgsql-16/bin/psql`.
+
+The schema file at `/home/opc/flatemate-required/schema.sql` must be copied to a world-readable path before running as the `postgres` user:
+
+```bash
+sudo cp /home/opc/flatemate-required/schema.sql /tmp/schema.sql
+sudo -u postgres /usr/pgsql-16/bin/psql -d flatmate -f /tmp/schema.sql
+```
+
+pg_hba.conf is at `/var/lib/pgsql/16/data/pg_hba.conf`.
+
+### Firewall
+
+Oracle Linux uses `firewalld`. `http` and `https` services were already allowed. Port 4100 and 5432 are not opened — they remain internal.
+
+```bash
+sudo firewall-cmd --permanent --add-service=http
+sudo firewall-cmd --permanent --add-service=https
+sudo firewall-cmd --reload
+```
+
+> **Oracle Cloud Security List** — firewalld alone is not sufficient. Ports 4100 and 5432 must also be absent from the VCN Security List in the Oracle Cloud Console (Networking → VCN → Security Lists). Only 22, 80, 443 should be open inbound.
+
+### Repo location
+
+The project was copied to `/opt/flatemate` (not git-cloned):
+
+```bash
+sudo cp -r /home/opc/flatemate-required /opt/flatemate
+sudo chown -R opc:opc /opt/flatemate
+```
+
+### Credentials
+
+Secrets are stored only in `/opt/flatemate/media-server/.env` (on the VM) and in Vercel environment variables. Never commit them to git.
+
+### What still needs doing
+
+1. ~~**Domain** — replace `media.yourdomain.com` in `/etc/caddy/Caddyfile`~~ ✅ set to `media.krupalvirani.com`
+2. **DNS** — add an A record: `media.krupalvirani.com` → `140.238.224.189`
+3. **Oracle Security List** — confirm only 22, 80, 443 are open inbound in the cloud console.
+4. **Vercel env vars** — set `DATABASE_URL`, `MEDIA_UPLOAD_URL`, `MEDIA_UPLOAD_TOKEN`, `NEXT_PUBLIC_MEDIA_BASE_URL`, `JWT_SECRET`, and all Firebase/Maps keys (see §5).
+5. **Persistent storage** — confirm `/var/www/uploads` is on a block volume, not the boot disk.
