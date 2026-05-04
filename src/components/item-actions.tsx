@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Bookmark, Loader2, Mail, Phone } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
@@ -14,7 +14,7 @@ export function ItemActions({
   itemId,
   itemType,
   initialBookmarked = false,
-  showBookmark = true,
+  showBookmark = itemType === "listing",
 }: {
   itemId: string;
   itemType: "listing" | "flatmate";
@@ -23,10 +23,49 @@ export function ItemActions({
 }) {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [bookmarked, setBookmarked] = useState(initialBookmarked);
-  const [saving, setSaving] = useState(false);
   const [contact, setContact] = useState<ContactInfo | null>(null);
   const [revealing, setRevealing] = useState(false);
+  const [bookmarked, setBookmarked] = useState(initialBookmarked);
+  const [saving, setSaving] = useState(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearHideTimer = () => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  };
+
+  const scheduleHide = () => {
+    clearHideTimer();
+    hideTimerRef.current = setTimeout(() => {
+      setContact(null);
+    }, 3000);
+  };
+
+  const revealContact = async () => {
+    if (!user) {
+      router.push("/auth");
+      return;
+    }
+
+    setRevealing(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/${itemType === "listing" ? "listings" : "flatmates"}/${itemId}/contact`, {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+
+      if (!res.ok) return;
+      const data = (await res.json()) as ContactInfo;
+      setContact(data);
+      scheduleHide();
+    } finally {
+      setRevealing(false);
+    }
+  };
 
   const toggleBookmark = async () => {
     if (!user) {
@@ -54,83 +93,66 @@ export function ItemActions({
     }
   };
 
-  const revealContact = async () => {
-    if (!user) {
-      router.push("/auth");
-      return;
-    }
-
-    setRevealing(true);
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch(`/api/${itemType === "listing" ? "listings" : "flatmates"}/${itemId}/contact`, {
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-
-      if (!res.ok) return;
-      const data = (await res.json()) as ContactInfo;
-      setContact(data);
-    } finally {
-      setRevealing(false);
-    }
-  };
+  useEffect(() => clearHideTimer, []);
 
   const isReady = !loading && !!user;
 
-  if (contact) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-start gap-3">
-          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Email</p>
-            <a href={`mailto:${contact.email || ""}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
-              {contact.email || "Not available"}
-            </a>
-          </div>
-        </div>
-        <div className="flex items-start gap-3">
-          <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Phone</p>
-            {contact.phone ? (
-              <a href={`tel:${contact.phone}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
-                {contact.phone}
-              </a>
-            ) : (
-              <p className="mt-1 text-sm font-medium text-slate-500">Not shared</p>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={revealContact}
-        disabled={revealing || loading}
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
-      >
-        {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
-        {isReady ? "Reveal contact" : "Sign in to continue"}
-      </button>
+    <div className="space-y-2">
+      {contact ? (
+        <div
+          className="space-y-3"
+          onMouseMove={scheduleHide}
+          onMouseEnter={scheduleHide}
+          onTouchStart={scheduleHide}
+          onFocusCapture={scheduleHide}
+        >
+          {contact.email ? (
+            <div className="flex items-start gap-3">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Email</p>
+                <a href={`mailto:${contact.email}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
+                  {contact.email}
+                </a>
+              </div>
+            </div>
+          ) : null}
+          {contact.phone ? (
+            <div className="flex items-start gap-3">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Phone</p>
+                <a href={`tel:${contact.phone}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
+                  {contact.phone}
+                </a>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={revealContact}
+          disabled={revealing || loading}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+        >
+          {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
+          {isReady ? "Reveal contact" : "Sign in to continue"}
+        </button>
+      )}
 
-      {showBookmark && (
+      {showBookmark ? (
         <button
           type="button"
           onClick={toggleBookmark}
           disabled={saving || loading}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />}
           {bookmarked ? "Saved" : "Save"}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

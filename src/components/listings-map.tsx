@@ -32,7 +32,7 @@ function rentLabel(pin: Pin) {
   return r ? `₹${r.toLocaleString("en-IN")}/mo` : null;
 }
 
-export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}) {
+export function ListingsMap({ focusListingId, embedded = false }: { focusListingId?: string; embedded?: boolean } = {}) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<google.maps.Map | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
@@ -131,7 +131,14 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
   }, [focusListingId, pins]);
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-border shadow-sm" style={{ height: "100%", minHeight: 400 }}>
+    <div
+      className={
+        embedded
+          ? "relative h-full w-full overflow-hidden"
+          : "relative w-full overflow-hidden rounded-2xl border border-border shadow-sm"
+      }
+      style={{ height: "100%", minHeight: embedded ? "100%" : 400 }}
+    >
       <div ref={mapRef} className="w-full h-full" />
 
       {loading && (
@@ -149,7 +156,7 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
 
       {/* Info card on pin click */}
       {selected && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-72 bg-white rounded-xl shadow-xl border border-border p-3 z-10">
+        <div className="absolute bottom-4 left-1/2 z-10 w-72 -translate-x-1/2 rounded-xl border border-border bg-white p-3 shadow-xl">
           <button
             onClick={() => setSelected(null)}
             className="absolute top-2 right-2 text-muted-foreground hover:text-foreground text-lg leading-none"
@@ -178,7 +185,7 @@ export function ListingsMap({ focusListingId }: { focusListingId?: string } = {}
 
       {/* Pin count badge */}
       {pins.length > 0 && (
-        <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm border border-border rounded-full px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
+        <div className="absolute left-3 top-3 rounded-full border border-border bg-white/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur-sm">
           {pins.length} listing{pins.length !== 1 ? "s" : ""} on map
         </div>
       )}

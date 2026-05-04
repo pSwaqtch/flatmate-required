@@ -8,20 +8,17 @@ export default function LandingPage() {
   return (
     <div className="bg-transparent">
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <div className="grid gap-6 lg:grid-cols-[1fr_0.92fr] lg:items-start">
+        <h1 className="mb-6 text-4xl font-semibold tracking-tight text-slate-950 md:text-6xl md:leading-[0.95]">
+          Find a flat, or the person who should live in it.
+        </h1>
+        <div className="grid gap-6 lg:grid-cols-[3fr_7fr] lg:items-stretch">
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold tracking-wide text-slate-600">
               <Sparkles className="h-3.5 w-3.5 text-slate-950" />
               Marketplace for Nirma University students
             </div>
 
-            <div className="max-w-3xl space-y-4">
-              <h1 className="text-4xl font-semibold tracking-tight text-slate-950 md:text-6xl md:leading-[0.95]">
-                Find a flat, or the person who should live in it.
-              </h1>
-            </div>
-
-            <div className="max-w-2xl">
+<div className="max-w-2xl">
               <HomeSearch />
             </div>
 
@@ -47,8 +44,8 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="rounded-[1.75rem] border border-slate-200 bg-white p-3 sm:p-4">
+          <div className="flex flex-col">
+            <div className="flex flex-col flex-1 rounded-[1.75rem] border border-slate-200 bg-white p-3 sm:p-4">
               <div className="flex items-center justify-between px-1 pb-3">
                 <p className="text-sm font-semibold text-slate-950">Live campus map</p>
                 <Link href="/browse" className="text-xs font-semibold text-slate-600 hover:text-slate-950">

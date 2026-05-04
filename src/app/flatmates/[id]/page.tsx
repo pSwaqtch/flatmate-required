@@ -86,7 +86,7 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
               <span className="ml-1 text-base font-normal text-slate-500">/mo</span>
             </p>
 
-            <ItemActions itemId={profile.id} itemType="flatmate" showBookmark={false} />
+            <ItemActions itemId={profile.id} itemType="flatmate" />
           </div>
 
           <div className="space-y-3">

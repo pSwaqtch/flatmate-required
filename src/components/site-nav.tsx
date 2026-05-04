@@ -6,9 +6,12 @@ import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Home, Search, PlusCircle, Bookmark, UserRound, LogOut, LogIn } from "lucide-react";
 
-const PRIMARY_LINKS = [
+const PUBLIC_LINKS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/browse", label: "Browse", icon: Search },
+];
+
+const AUTH_LINKS = [
   { href: "/post", label: "Post", icon: PlusCircle },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/account", label: "Account", icon: UserRound },
@@ -35,13 +38,12 @@ export function SiteNav() {
               FM
             </span>
             <div className="leading-tight">
-              <p className="text-sm font-semibold tracking-tight text-slate-950">FlatMate Required</p>
-              <p className="text-[11px] text-slate-500">Marketplace for Nirma students</p>
+              <p className="text-base font-semibold tracking-tight text-slate-950 sm:text-lg">FlatMate Required</p>
             </div>
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">
-            {PRIMARY_LINKS.map(({ href, label, icon: Icon }) => {
+            {(user ? [...PUBLIC_LINKS, ...AUTH_LINKS] : PUBLIC_LINKS).map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (
                 <Link
@@ -92,8 +94,8 @@ export function SiteNav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-7xl grid-cols-5 gap-1 px-2 py-2">
-          {PRIMARY_LINKS.map(({ href, label, icon: Icon }) => {
+        <div className={`mx-auto grid max-w-7xl gap-1 px-2 py-2 ${user ? "grid-cols-5" : "grid-cols-2"}`}>
+          {(user ? [...PUBLIC_LINKS, ...AUTH_LINKS] : PUBLIC_LINKS).map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
               <Link
