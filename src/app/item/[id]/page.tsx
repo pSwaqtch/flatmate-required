@@ -2,8 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowUpRight,
-  Bookmark,
   MapPin,
   ShieldCheck,
   Sparkles,
@@ -17,6 +15,7 @@ import { getServerUser } from "@/lib/auth-helper";
 import { FormattedDate } from "@/components/formatted-date";
 import { ListingsMap } from "@/components/listings-map";
 import { ItemGallery } from "@/components/item-gallery";
+import { ItemActions } from "@/components/item-actions";
 
 function money(value?: number | null) {
   if (!value) return null;
@@ -212,30 +211,18 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
                 <p className="text-2xl font-semibold tracking-tight text-slate-950">{priceText || "Flexible"}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-500">Actions</p>
-                <div className="mt-2 flex flex-col gap-2">
-                  <Link
-                    href="/auth"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
-                  >
-                    Contact / continue
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    href="/saved"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                  >
-                    <Bookmark className="h-4 w-4" />
-                    Save
-                  </Link>
-                </div>
-              </div>
-              <div>
                 <p className="text-sm text-slate-500">Posted by</p>
                 <p className="text-base font-medium text-slate-950">{isListing ? listing?.poster_name : profile?.full_name}</p>
               </div>
             </div>
           </div>
+
+          <ItemActions
+            itemId={id}
+            itemType={isListing ? "listing" : "flatmate"}
+            initialBookmarked={Boolean(listing?.is_bookmarked)}
+            showBookmark={isListing}
+          />
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Signals</p>
