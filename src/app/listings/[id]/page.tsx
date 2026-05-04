@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, MapPin, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { ItemActions } from "@/components/item-actions";
 import { ItemGallery } from "@/components/item-gallery";
+import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FormattedDate } from "@/components/formatted-date";
 import { getServerUser } from "@/lib/auth-helper";
 import { ListingService } from "@/services/listing.service";
@@ -64,6 +65,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const posterAvatar = safeImageUrl(listing.poster_avatar, "");
   const posterInitials = initials(listing.poster_name);
   const highlights = [...(listing.highlights || []), ...(listing.amenities || [])].slice(0, 6);
+  const isOwner = Boolean(user && listing.user_id === user.id);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -152,7 +154,13 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </span>
             </div>
 
-            <ItemActions itemId={listing.id} itemType="listing" initialBookmarked={Boolean(listing.is_bookmarked)} />
+            {isOwner ? (
+              <div className="pt-1">
+                <ListingOwnerActions listingId={listing.id} isActive={Boolean(listing.is_active)} />
+              </div>
+            ) : (
+              <ItemActions itemId={listing.id} itemType="listing" initialBookmarked={Boolean(listing.is_bookmarked)} />
+            )}
           </div>
 
           <div className="space-y-3">

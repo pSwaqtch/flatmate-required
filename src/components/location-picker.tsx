@@ -11,6 +11,7 @@ type MapsWindow = Window & typeof globalThis & { google: typeof google };
 interface LocationPickerProps {
   value: string;
   onChange: (url: string) => void;
+  hasError?: boolean;
 }
 
 function mapsUrl(lat: number, lng: number) {
@@ -31,7 +32,7 @@ function parseCoords(url: string): { lat: number; lng: number } | null {
   return null;
 }
 
-export function LocationPicker({ value, onChange }: LocationPickerProps) {
+export function LocationPicker({ value, onChange, hasError = false }: LocationPickerProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
   const markerInstanceRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
@@ -122,25 +123,39 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <MapPin
+            className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${
+              hasError ? "text-red-400" : "text-slate-400"
+            }`}
+          />
           <Input
             value={value}
             onChange={(e) => onChangeRef.current(e.target.value)}
             placeholder="Paste Google Maps link or click the map"
-            className="h-11 rounded-2xl border-slate-200 bg-white pl-10 text-sm"
+            aria-invalid={hasError}
+            className={`h-11 rounded-2xl bg-white pl-10 text-sm ${
+              hasError ? "border-red-200 ring-1 ring-red-100" : "border-slate-200"
+            }`}
           />
         </div>
         <button
           type="button"
           onClick={locateMe}
-          className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+          className={`inline-flex h-11 items-center justify-center rounded-2xl border bg-white px-4 text-sm font-medium transition-colors hover:bg-slate-50 ${
+            hasError ? "border-red-200 text-red-700" : "border-slate-200 text-slate-700"
+          }`}
         >
           {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
           <span className="ml-2 hidden sm:inline">Use current location</span>
         </button>
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100" style={{ height: 320 }}>
+      <div
+        className={`relative overflow-hidden rounded-2xl bg-slate-100 ${
+          hasError ? "border border-red-200 ring-1 ring-red-100" : "border border-slate-200"
+        }`}
+        style={{ height: 320 }}
+      >
         <div ref={mapRef} className="h-full w-full" />
         {!ready && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/70 backdrop-blur-sm">

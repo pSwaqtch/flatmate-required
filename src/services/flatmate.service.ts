@@ -39,7 +39,7 @@ export const FlatmateService = {
       JOIN users u ON u.id = fp.user_id
       WHERE fp.is_visible = true
     `;
-    const params: any[] = [];
+    const params: Array<string | number> = [];
     let idx = 1;
 
     if (filters.area) {
@@ -108,10 +108,18 @@ export const FlatmateService = {
 
   async upsert(userId: string, data: Partial<FlatmateProfile>): Promise<FlatmateProfile> {
     const {
-      is_visible, budget_min, budget_max, preferred_areas,
-      gender_preference, move_in_date, room_type, about, share_phone,
-      amenities, highlights
-    } = data as any;
+      is_visible,
+      budget_min,
+      budget_max,
+      preferred_areas,
+      gender_preference,
+      move_in_date,
+      room_type,
+      about,
+      share_phone,
+      amenities,
+      highlights,
+    } = data;
 
     try {
       const { rows } = await db.query(`
@@ -153,5 +161,9 @@ export const FlatmateService = {
       console.error("FlatmateService.upsert error:", err);
       throw err;
     }
+  },
+
+  async deleteByUserId(userId: string): Promise<void> {
+    await db.query(`DELETE FROM flatmate_profiles WHERE user_id = $1`, [userId]);
   },
 };

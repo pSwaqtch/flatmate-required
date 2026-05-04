@@ -4,13 +4,17 @@ import { getAuthUser } from "@/lib/auth-helper";
 import { SecurityService } from "@/services/security.service";
 import { FlatmateProfileSchema } from "@/lib/validations";
 
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Unknown error";
+}
+
 export async function GET(req: NextRequest) {
   try {
     const user = await getAuthUser(req);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const profile = await FlatmateService.getByUserId(user.id);
     return NextResponse.json(profile || null);
-  } catch (error: any) {
+  } catch {
     return NextResponse.json({ error: "Failed to fetch flatmate profile" }, { status: 500 });
   }
 }
@@ -42,7 +46,19 @@ export async function PATCH(req: NextRequest) {
 
     const profile = await FlatmateService.upsert(user.id, validation.data);
     return NextResponse.json(profile);
-  } catch (error: any) {
-    return NextResponse.json({ error: "Failed to update flatmate profile", message: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: "Failed to update flatmate profile", message: getErrorMessage(error) }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const user = await getAuthUser(req);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    await FlatmateService.deleteByUserId(user.id);
+    return NextResponse.json({ success: true });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: "Failed to delete flatmate profile", message: getErrorMessage(error) }, { status: 500 });
   }
 }

@@ -14,7 +14,17 @@ function parseCoordsFromUrl(url?: string | null): { lat: number; lng: number } |
 }
 
 export const ListingService = {
-  async getAll(filters: any = {}): Promise<Listing[]> {
+  async getAll(
+    filters: {
+      gender?: string;
+      budget_max?: number;
+      area?: string;
+      ac?: boolean;
+      veg_only?: boolean;
+      room_type?: string;
+      exclude_user_id?: string;
+    } = {}
+  ): Promise<Listing[]> {
     let sql = `
       SELECT l.*,
              u.full_name as poster_name,
@@ -24,7 +34,7 @@ export const ListingService = {
       JOIN users u ON u.id = l.user_id
       WHERE l.is_active = true
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
     let paramIndex = 1;
 
     if (filters.gender && filters.gender !== 'any') {
@@ -84,7 +94,7 @@ export const ListingService = {
              ) as is_bookmarked
       FROM listings l
       JOIN users u ON u.id = l.user_id
-      WHERE l.id = $1 AND l.is_active = true
+      WHERE l.id = $1 AND (l.is_active = true OR l.user_id = $3)
     `;
 
     const { rows } = await db.query(sql, [id, isAuthenticated, currentUserId]);
@@ -97,7 +107,7 @@ export const ListingService = {
       gender_preference, total_rent, rent_share_per_person, deposit,
       room_type, furnishing, move_in_date, photos, share_phone,
       amenities, highlights
-    } = data as any;
+    } = data;
 
     const coords = parseCoordsFromUrl(location_link);
 
@@ -128,8 +138,8 @@ export const ListingService = {
     const check = await db.query("SELECT id FROM listings WHERE id = $1 AND user_id = $2", [id, userId]);
     if (check.rows.length === 0) throw new Error("Unauthorized or listing not found");
 
-    const setClause = [];
-    const values = [];
+    const setClause: string[] = [];
+    const values: unknown[] = [];
     let paramIndex = 1;
 
     for (const [key, value] of Object.entries(updates)) {

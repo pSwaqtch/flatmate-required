@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Loader2, PencilLine, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
+
+export function ListingOwnerActions({
+  listingId,
+  isActive,
+  compact = false,
+}: {
+  listingId: string;
+  isActive: boolean;
+  compact?: boolean;
+}) {
+  const router = useRouter();
+  const { user, loading } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  const toggleActive = async () => {
+    if (!user || busy) return;
+    setBusy(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/listings/${listingId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ is_active: !isActive }),
+      });
+
+      if (!res.ok) return;
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteListing = async () => {
+    if (!user || busy) return;
+    const confirmed = window.confirm("Delete this listing permanently?");
+    if (!confirmed) return;
+
+    setBusy(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/listings/${listingId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+
+      if (!res.ok) return;
+      router.refresh();
+      router.push("/account");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sizeClasses = compact ? "h-8 px-3 text-[11px]" : "h-10 px-4 text-xs";
+
+  return (
+    <div className={`flex flex-wrap gap-2 ${compact ? "justify-end" : ""}`}>
+      <Link
+        href={`/listings/${listingId}/edit`}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 ${sizeClasses}`}
+      >
+        <PencilLine className="h-3.5 w-3.5" />
+        Edit
+      </Link>
+
+      <button
+        type="button"
+        onClick={toggleActive}
+        disabled={busy || loading}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 ${sizeClasses}`}
+      >
+        {busy ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : isActive ? (
+          <PauseCircle className="h-3.5 w-3.5" />
+        ) : (
+          <PlayCircle className="h-3.5 w-3.5" />
+        )}
+        {isActive ? "Pause" : "Resume"}
+      </button>
+
+      <button
+        type="button"
+        onClick={deleteListing}
+        disabled={busy || loading}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 ${sizeClasses}`}
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+        Delete
+      </button>
+    </div>
+  );
+}
