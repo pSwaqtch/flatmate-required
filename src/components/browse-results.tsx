@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight, CalendarDays, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { FormattedDate } from "@/components/formatted-date";
 
@@ -44,28 +45,51 @@ function personChip(gender: string) {
   return "Co-ed";
 }
 
-function FlatRow({ item }: { item: Listing }) {
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
+function ListingCard({ item }: { item: Listing }) {
   const price = item.rent_share_per_person || item.total_rent;
+  const photo = item.photos?.[0];
 
   return (
-    <Link href={`/item/${item.id}`} className="group block border-b border-slate-200 px-4 py-5 transition-colors hover:bg-slate-50/70">
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_0.8fr_0.65fr] lg:items-center">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Posted by {item.poster_name}
-            </span>
-            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
-              {personChip(item.gender_preference)}
-            </span>
-            {item.room_type && (
-              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 capitalize">
-                {item.room_type}
-              </span>
-            )}
+    <Link
+      href={`/item/${item.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-slate-300"
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+        {photo ? (
+          <Image src={photo} alt={item.title} fill className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        ) : (
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(122,31,43,0.14),_transparent_40%),linear-gradient(135deg,_#f8fafc,_#eef2f7)]" />
+        )}
+
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <span className="rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur">
+            <ShieldCheck className="mr-1 inline-block h-3.5 w-3.5" />
+            {item.poster_name}
+          </span>
+          <span className="rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur">
+            {personChip(item.gender_preference)}
+          </span>
+        </div>
+
+        {item.room_type && (
+          <div className="absolute bottom-3 left-3 rounded-full bg-slate-950/90 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            {item.room_type}
           </div>
-          <h3 className="text-lg font-semibold tracking-tight text-slate-950 transition-colors group-hover:text-slate-700">
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-4 p-4">
+        <div className="space-y-1.5">
+          <h3 className="text-lg font-semibold tracking-tight text-slate-950 group-hover:text-slate-700">
             {item.title}
           </h3>
           <p className="flex items-center gap-1.5 text-sm text-slate-500">
@@ -74,47 +98,45 @@ function FlatRow({ item }: { item: Listing }) {
           </p>
         </div>
 
-        <div className="space-y-2 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Price</p>
-          <p className="text-2xl font-semibold tracking-tight text-slate-950">
-            {money(price)}
-            <span className="ml-1 text-sm font-normal text-slate-500">/mo</span>
-          </p>
-          {item.move_in_date && (
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <CalendarDays className="h-3.5 w-3.5" />
-              Move-in{" "}
-              <FormattedDate date={item.move_in_date} options={{ month: "short", day: "numeric" }} />
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Rent</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
+              {money(price)}
+              <span className="ml-1 text-sm font-normal text-slate-500">/mo</span>
             </p>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between gap-3 lg:justify-end">
-          <div className="flex flex-col gap-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Signals</p>
-            <div className="flex flex-wrap gap-1.5">
-              {(item.amenities || []).slice(0, 2).map((tag) => (
-                <span key={tag} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-500">
-                  {tag}
-                </span>
-              ))}
-              {(item.highlights || []).slice(0, 1).map((tag) => (
-                <span key={tag} className="rounded-full border border-slate-200 bg-slate-950 px-2.5 py-1 text-[11px] text-white">
-                  {tag}
-                </span>
-              ))}
-            </div>
           </div>
+
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 transition-transform group-hover:translate-x-0.5">
             <ArrowUpRight className="h-4 w-4" />
           </span>
         </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {(item.amenities || []).slice(0, 2).map((tag) => (
+            <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-500">
+              {tag}
+            </span>
+          ))}
+          {(item.highlights || []).slice(0, 1).map((tag) => (
+            <span key={tag} className="rounded-full border border-slate-950 bg-slate-950 px-2.5 py-1 text-[11px] text-white">
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        {item.move_in_date && (
+          <p className="flex items-center gap-1.5 text-xs text-slate-500">
+            <CalendarDays className="h-3.5 w-3.5" />
+            Move-in <FormattedDate date={item.move_in_date} options={{ month: "short", day: "numeric" }} />
+          </p>
+        )}
       </div>
     </Link>
   );
 }
 
-function FlatmateRow({ item }: { item: FlatmateProfile }) {
+function FlatmateCard({ item }: { item: FlatmateProfile }) {
   const budget =
     item.budget_min && item.budget_max
       ? `${money(item.budget_min)}–${money(item.budget_max)}`
@@ -124,67 +146,66 @@ function FlatmateRow({ item }: { item: FlatmateProfile }) {
       ? `From ${money(item.budget_min)}`
       : null;
 
+  const code = initials(item.full_name || "Flatmate");
+
   return (
-    <Link href={`/item/${item.id}`} className="group block border-b border-slate-200 px-4 py-5 transition-colors hover:bg-slate-50/70">
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_0.8fr_0.65fr] lg:items-center">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Verified seeker
-            </span>
-            {item.gender && (
-              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 capitalize">
-                {item.gender}
-              </span>
-            )}
+    <Link
+      href={`/item/${item.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-slate-300"
+    >
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 text-sm font-semibold text-white">
+            {code}
           </div>
-          <h3 className="text-lg font-semibold tracking-tight text-slate-950 transition-colors group-hover:text-slate-700">
-            {item.full_name}
-          </h3>
+          <div>
+            <p className="text-sm font-semibold text-slate-950">{item.full_name}</p>
+            <p className="text-xs text-slate-500">Verified seeker</p>
+          </div>
+        </div>
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 transition-transform group-hover:translate-x-0.5">
+          <ArrowUpRight className="h-4 w-4" />
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-4 p-4">
+        <div className="space-y-1.5">
           <p className="flex items-center gap-1.5 text-sm text-slate-500">
             <MapPin className="h-4 w-4 shrink-0" />
             {(item.preferred_areas || []).slice(0, 3).join(", ") || "Open to nearby areas"}
           </p>
-        </div>
-
-        <div className="space-y-2 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Budget</p>
           <p className="text-2xl font-semibold tracking-tight text-slate-950">{budget || "Flexible"}</p>
-          {item.move_in_date && (
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <CalendarDays className="h-3.5 w-3.5" />
-              Move-in{" "}
-              <FormattedDate date={item.move_in_date} options={{ month: "short", day: "numeric" }} />
-            </p>
-          )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 lg:justify-end">
-          <div className="flex flex-col gap-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Details</p>
-            <div className="flex flex-wrap gap-1.5">
-              {item.branch && (
-                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-500">
-                  {item.branch}
-                </span>
-              )}
-              {item.year_of_study && (
-                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-500">
-                  Year {item.year_of_study}
-                </span>
-              )}
-              {(item.highlights || []).slice(0, 1).map((tag) => (
-                <span key={tag} className="rounded-full border border-slate-200 bg-slate-950 px-2.5 py-1 text-[11px] text-white">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 transition-transform group-hover:translate-x-0.5">
-            <ArrowUpRight className="h-4 w-4" />
-          </span>
+        <div className="flex flex-wrap gap-1.5">
+          {item.gender && (
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-500 capitalize">
+              {item.gender}
+            </span>
+          )}
+          {item.branch && (
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-500">
+              {item.branch}
+            </span>
+          )}
+          {item.year_of_study && (
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-500">
+              Year {item.year_of_study}
+            </span>
+          )}
+          {(item.highlights || []).slice(0, 1).map((tag) => (
+            <span key={tag} className="rounded-full border border-slate-950 bg-slate-950 px-2.5 py-1 text-[11px] text-white">
+              {tag}
+            </span>
+          ))}
         </div>
+
+        {item.move_in_date && (
+          <p className="flex items-center gap-1.5 text-xs text-slate-500">
+            <CalendarDays className="h-3.5 w-3.5" />
+            Move-in <FormattedDate date={item.move_in_date} options={{ month: "short", day: "numeric" }} />
+          </p>
+        )}
       </div>
     </Link>
   );
@@ -203,8 +224,8 @@ export function BrowseResults({
 
   if (count === 0) {
     return (
-      <div className="rounded-[2rem] border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
+      <div className="rounded-[1.75rem] border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
           <Sparkles className="h-5 w-5 text-slate-950" />
         </div>
         <h3 className="mt-4 text-lg font-semibold tracking-tight text-slate-950">Nothing matches yet</h3>
@@ -213,15 +234,17 @@ export function BrowseResults({
   }
 
   return (
-    <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
-        <p className="text-sm font-semibold text-slate-950">{count} result{count !== 1 ? "s" : ""}</p>
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-slate-950">
+          {count} result{count !== 1 ? "s" : ""}
+        </p>
       </div>
 
-      <div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {mode === "flats"
-          ? listings.map((item) => <FlatRow key={item.id} item={item} />)
-          : flatmates.map((item) => <FlatmateRow key={item.id} item={item} />)}
+          ? listings.map((item) => <ListingCard key={item.id} item={item} />)
+          : flatmates.map((item) => <FlatmateCard key={item.id} item={item} />)}
       </div>
     </section>
   );

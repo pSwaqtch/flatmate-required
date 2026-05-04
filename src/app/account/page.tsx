@@ -31,7 +31,7 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.35)]">
+        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Account</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Account</h1>
 
@@ -47,22 +47,22 @@ export default async function AccountPage() {
           </div>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Listings</p>
               <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{listings.length}</p>
             </div>
-            <div className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Saved</p>
               <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{bookmarkCount}</p>
             </div>
-            <div className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Flatmate</p>
               <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{flatmateProfile ? "On" : "Off"}</p>
             </div>
           </div>
 
           <div className="mt-8 grid gap-3 md:grid-cols-2">
-            <div className="rounded-[1.5rem] border border-slate-200 bg-white p-4">
+            <div className="rounded-[1.25rem] border border-slate-200 bg-white p-4">
               <div className="flex items-center gap-3">
                 <div className="relative h-12 w-12 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                   {profile?.avatar_url ? (
@@ -84,14 +84,18 @@ export default async function AccountPage() {
               </div>
             </div>
 
-            <div className="rounded-[1.5rem] border border-slate-200 bg-slate-950 p-4 text-white">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-300">Next move</p>
+            <div className="flex items-center justify-between rounded-[1.25rem] border border-slate-200 bg-white p-4">
+              <p className="text-sm font-semibold text-slate-950">Next move</p>
+              <Link href="/post" className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-950 px-4 py-2 text-xs font-semibold text-white">
+                <ArrowRight className="h-3.5 w-3.5" />
+                Create
+              </Link>
             </div>
           </div>
         </div>
 
         <aside className="space-y-6">
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6">
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
                 <Home className="h-4 w-4" />
@@ -118,7 +122,7 @@ export default async function AccountPage() {
             </div>
           </section>
 
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6">
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
                 <Users className="h-4 w-4" />

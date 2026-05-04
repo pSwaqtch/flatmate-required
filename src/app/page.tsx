@@ -1,23 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, Sparkles, House, Users, MapPinned, ShieldCheck, NotebookText } from "lucide-react";
+import { ArrowRight, Sparkles, NotebookText } from "lucide-react";
 import { HomeSearch } from "@/components/home-search";
-import { HomeTrustStrip } from "@/components/home-trust-strip";
 import { ListingsMap } from "@/components/listings-map";
 import { Button } from "@/components/ui/button";
-
-const FLOW_POINTS = [
-  { icon: House, title: "Search a place" },
-  { icon: Users, title: "Find a person" },
-  { icon: MapPinned, title: "Read the map" },
-  { icon: ShieldCheck, title: "Act with trust" },
-];
 
 export default function LandingPage() {
   return (
     <div className="bg-transparent">
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-          <div className="space-y-8">
+        <div className="grid gap-6 lg:grid-cols-[1fr_0.92fr] lg:items-start">
+          <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold tracking-wide text-slate-600">
               <Sparkles className="h-3.5 w-3.5 text-slate-950" />
               Marketplace for Nirma University students
@@ -48,43 +40,23 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            <div className="max-w-4xl">
-              <HomeTrustStrip />
+            <div className="flex flex-wrap gap-2 text-xs font-medium text-slate-500">
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Verified access</span>
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Location first</span>
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Student only</span>
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_30px_70px_-40px_rgba(15,23,42,0.35)]">
-            <div className="flex items-center justify-between px-2 pb-4">
-              <p className="text-sm font-semibold text-slate-950">Live campus map</p>
-              <Link href="/browse" className="text-xs font-semibold text-slate-600 hover:text-slate-950">
-                Open browse
-              </Link>
-            </div>
-            <ListingsMap />
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="grid gap-6 border-t border-slate-200 pt-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">How it works</p>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Search to contact</h2>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {FLOW_POINTS.map(({ icon: Icon, title }, index) => (
-              <div key={title} className="rounded-[1.5rem] border border-slate-200 bg-white p-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-950">{String(index + 1).padStart(2, "0")} {title}</p>
-                  </div>
-                </div>
+            <div className="rounded-[1.75rem] border border-slate-200 bg-white p-3 sm:p-4">
+              <div className="flex items-center justify-between px-1 pb-3">
+                <p className="text-sm font-semibold text-slate-950">Live campus map</p>
+                <Link href="/browse" className="text-xs font-semibold text-slate-600 hover:text-slate-950">
+                  Open browse
+                </Link>
               </div>
-            ))}
+              <ListingsMap />
+            </div>
           </div>
         </div>
       </section>
