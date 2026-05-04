@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import { MapPin, Loader2, ExternalLink, CheckCircle2, LocateFixed } from "lucide-react";
+import { loadGoogleMaps } from "@/lib/google-maps";
 
 const DEFAULT_CENTER = { lat: 23.1219, lng: 72.6573 };
+type MapsWindow = Window & typeof globalThis & { google: typeof google };
 
 interface AddressDetails {
   area?: string;
@@ -33,131 +35,119 @@ function parseCoords(url: string): { lat: number; lng: number } | null {
 }
 
 export function LocationPicker({ value, onChange, onAddressChange }: LocationPickerProps) {
-  const pickerRowRef = useRef<HTMLDivElement>(null);  // search input injected here
-  const mapRowRef = useRef<HTMLDivElement>(null);     // map injected here
+  const pickerRowRef = useRef<HTMLDivElement>(null);
+  const mapRowRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<google.maps.Map | null>(null);
+  const markerInstanceRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const [ready, setReady] = useState(false);
   const [locating, setLocating] = useState(false);
   const onChangeRef = useRef(onChange);
   const onAddressChangeRef = useRef(onAddressChange);
-  onChangeRef.current = onChange;
-  onAddressChangeRef.current = onAddressChange;
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+  useEffect(() => {
+    onAddressChangeRef.current = onAddressChange;
+  }, [onAddressChange]);
 
   const initialCoords = (value && parseCoords(value)) || DEFAULT_CENTER;
 
   useEffect(() => {
-    let loaderEl: any, pickerEl: any, mapEl: any, markerEl: any;
+    let mapEl: google.maps.Map | null = null;
+    let markerEl: google.maps.marker.AdvancedMarkerElement | null = null;
+    let autocompleteEl: google.maps.places.PlaceAutocompleteElement | null = null;
 
-    import("@googlemaps/extended-component-library/api_loader.js")
-      .then(() => import("@googlemaps/extended-component-library/place_picker.js"))
-      .then(() => {
-        if (!pickerRowRef.current || !mapRowRef.current) return;
+    loadGoogleMaps().then(() => {
+      if (!pickerRowRef.current || !mapRowRef.current) return;
+      const g = window as MapsWindow;
 
-        const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
+      // New PlaceAutocompleteElement (replaces deprecated Autocomplete)
+      autocompleteEl = new g.google.maps.places.PlaceAutocompleteElement({} as any);
+      (autocompleteEl as any).componentRestrictions = { country: "in" };
+      autocompleteEl.style.cssText = "display:block;width:100%;";
+      pickerRowRef.current.appendChild(autocompleteEl);
 
-        // API loader (hidden, global)
-        loaderEl = document.createElement("gmpx-api-loader");
-        loaderEl.setAttribute("key", apiKey);
-        loaderEl.setAttribute("solution-channel", "GMP_GE_mapsandplacesautocomplete_v2");
-        document.head.appendChild(loaderEl);
+      // Map
+      mapEl = new g.google.maps.Map(mapRowRef.current, {
+        center: initialCoords,
+        zoom: value ? 17 : 15,
+        mapId: "DEMO_MAP_ID",
+        streetViewControl: false,
+        mapTypeControl: false,
+      });
 
-        // Place picker
-        pickerEl = document.createElement("gmpx-place-picker");
-        pickerEl.setAttribute("placeholder", "Search for your flat's location…");
-        pickerEl.setAttribute("country", "in");
-        pickerEl.style.cssText = "display:block;width:100%;height:48px;";
-        pickerRowRef.current.appendChild(pickerEl);
+      mapInstanceRef.current = mapEl;
 
-        // Map + marker
-        mapEl = document.createElement("gmp-map");
-        mapEl.setAttribute("center", `${initialCoords.lat},${initialCoords.lng}`);
-        mapEl.setAttribute("zoom", value ? "17" : "15");
-        mapEl.setAttribute("map-id", "DEMO_MAP_ID");
-        mapEl.style.cssText = "width:100%;height:100%;display:block;";
-
-        markerEl = document.createElement("gmp-advanced-marker");
-        mapEl.appendChild(markerEl);
-        mapRowRef.current.appendChild(mapEl);
-
-        return Promise.all([
-          customElements.whenDefined("gmp-map"),
-          customElements.whenDefined("gmp-advanced-marker"),
-          customElements.whenDefined("gmpx-place-picker"),
-        ]);
-      })
-      .then(() => {
-        if (!mapEl || !markerEl || !pickerEl) return;
-
-        // Restore saved pin
-        if (value) {
-          const coords = parseCoords(value);
-          if (coords) {
-            markerEl.position = coords;
-            mapEl.center = coords;
-            mapEl.zoom = 17;
-          }
+      // Marker
+      markerEl = new g.google.maps.marker.AdvancedMarkerElement({ map: mapEl });
+      markerInstanceRef.current = markerEl;
+      if (value) {
+        const coords = parseCoords(value);
+        if (coords) {
+          markerEl!.position = coords;
+          mapEl!.setCenter(coords);
         }
+      }
 
-        pickerEl.addEventListener("gmpx-placechange", () => {
-          const place = pickerEl.value;
-          if (!place?.location) return;
+      // Autocomplete place selection
+      autocompleteEl.addEventListener("gmp-select", async (e: google.maps.places.PlacePredictionSelectEvent) => {
+        const place = e.placePrediction.toPlace();
+        await place.fetchFields({
+          fields: ["location", "viewport", "addressComponents", "displayName", "types"],
+        });
 
+        if (place.location && markerEl && mapEl) {
+          const latLng = { lat: place.location.lat(), lng: place.location.lng() };
+          markerEl.position = latLng;
           if (place.viewport) {
-            mapEl.innerMap?.fitBounds(place.viewport);
+            mapEl.fitBounds(place.viewport);
           } else {
-            mapEl.center = place.location;
-            mapEl.zoom = 17;
+            mapEl.setCenter(latLng);
+            mapEl.setZoom(17);
           }
-
-          markerEl.position = place.location;
-          const lat = typeof place.location.lat === "function" ? place.location.lat() : place.location.lat;
-          const lng = typeof place.location.lng === "function" ? place.location.lng() : place.location.lng;
+          const { lat, lng } = latLng;
           onChangeRef.current(mapsUrl(lat, lng));
 
           if (onAddressChangeRef.current) {
-            const comps = place.addressComponents as any[] | undefined;
+            const comps = place.addressComponents;
             const get = (type: string) =>
-              comps?.find((c: any) => c.types?.includes(type))?.longText ?? "";
+              comps?.find((c) => c.types?.includes(type))?.longText ?? "";
             const area = get("sublocality_level_1") || get("sublocality") || get("neighborhood") || get("locality") || "";
             const isEstablishment = (place.types as string[] | undefined)?.some((t) =>
               ["establishment", "point_of_interest", "premise", "university", "school"].includes(t)
             ) ?? false;
             onAddressChangeRef.current({ area, landmark: isEstablishment ? (place.displayName ?? "") : "" });
           }
-        });
+        }
+      });
 
-        mapEl.addEventListener("gmp-click", (e: any) => {
-          if (!e.detail?.latLng) return;
-          const { lat, lng } = e.detail.latLng;
-          markerEl.position = { lat, lng };
-          onChangeRef.current(mapsUrl(lat, lng));
-        });
+      // Map click to drop pin
+      mapEl.addListener("click", (e: google.maps.MapMouseEvent) => {
+        if (!e.latLng) return;
+        markerEl!.position = e.latLng;
+        onChangeRef.current(mapsUrl(e.latLng.lat(), e.latLng.lng()));
+      });
 
-        setReady(true);
-      })
-      .catch(console.error);
+      setReady(true);
+    }).catch(console.error);
 
-    return () => {
-      loaderEl?.remove();
-      pickerEl?.remove();
-      mapEl?.remove();
-    };
+    // No manual cleanup — React unmounts the container divs, taking injected children with them
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const locateMe = () => {
-    if (!navigator.geolocation || !mapRowRef.current) return;
+    if (!navigator.geolocation) return;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const { latitude: lat, longitude: lng } = coords;
-        const mapEl = mapRowRef.current!.querySelector("gmp-map") as any;
-        const markerEl = mapRowRef.current!.querySelector("gmp-advanced-marker") as any;
-        if (mapEl && markerEl) {
-          markerEl.position = { lat, lng };
-          mapEl.center = { lat, lng };
-          mapEl.zoom = 17;
-          onChangeRef.current(mapsUrl(lat, lng));
+        const pos = { lat, lng };
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.setCenter(pos);
+          mapInstanceRef.current.setZoom(17);
         }
+        if (markerInstanceRef.current) markerInstanceRef.current.position = pos;
+        onChangeRef.current(mapsUrl(lat, lng));
         setLocating(false);
       },
       () => setLocating(false),
@@ -167,14 +157,14 @@ export function LocationPicker({ value, onChange, onAddressChange }: LocationPic
 
   return (
     <div className="space-y-3">
-      {/* Search row */}
+      {/* Search + locate row */}
       <div className="flex gap-2 items-center">
         <div ref={pickerRowRef} className="flex-1" />
         <button
           type="button"
           onClick={locateMe}
           title="Use my current location"
-          className="h-12 px-3 rounded-xl border border-input bg-background hover:bg-accent transition-colors flex items-center justify-center shrink-0"
+          className="h-10 px-3 rounded-xl border border-input bg-background hover:bg-accent transition-colors flex items-center justify-center shrink-0"
         >
           {locating
             ? <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -183,14 +173,15 @@ export function LocationPicker({ value, onChange, onAddressChange }: LocationPic
         </button>
       </div>
 
-      {/* Map row — fixed height so gmp-map has room */}
+      {/* Map */}
       <div
-        ref={mapRowRef}
-        className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100"
+        className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100"
         style={{ height: 320 }}
       >
+        {/* Unmanaged div — Google Maps injects here, React never renders children into it */}
+        <div ref={mapRowRef} style={{ width: "100%", height: "100%" }} />
         {!ready && (
-          <div className="h-full flex flex-col items-center justify-center gap-2">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
             <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
             <p className="text-xs text-slate-500 font-medium">Loading map…</p>
           </div>

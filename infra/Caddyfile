@@ -1,0 +1,18 @@
+{
+    email {$ACME_EMAIL}
+    auto_https off
+}
+
+# Replace with your domain
+{$APP_DOMAIN} {
+    # Serve uploaded files
+    handle /uploads/* {
+        root * /var/www/uploads
+        file_server
+    }
+
+    # Reverse proxy to Next.js
+    handle {
+        reverse_proxy app:3000
+    }
+}

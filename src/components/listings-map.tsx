@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { loadGoogleMaps } from "@/lib/google-maps";
 
 interface Pin {
   id: string;
@@ -27,7 +28,7 @@ const GENDER_LABEL: Record<string, string> = {
 const AHMEDABAD_CENTER = { lat: 23.0225, lng: 72.5714 };
 
 function rentLabel(pin: Pin) {
-  const r = pin.rent_share_per_person || pin.total_rent;
+  const r = Number(pin.rent_share_per_person || pin.total_rent);
   return r ? `₹${r.toLocaleString("en-IN")}/mo` : null;
 }
 
@@ -35,9 +36,66 @@ export function ListingsMap() {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<google.maps.Map | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
+  const pinsRef = useRef<Pin[]>([]);
   const [pins, setPins] = useState<Pin[]>([]);
   const [selected, setSelected] = useState<Pin | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Keep ref in sync so addMarkers always sees latest pins
+  pinsRef.current = pins;
+
+  const addMarkers = () => {
+    const g = window as Window & { google: typeof google };
+    if (!g.google?.maps) return;
+    markers.current.forEach((m) => (m.map = null));
+    markers.current = [];
+
+    const map = mapInstance.current;
+    if (!map) return;
+
+    const currentPins = pinsRef.current;
+    const bounds = new g.google.maps.LatLngBounds();
+
+    currentPins.forEach((pin) => {
+      const pos = { lat: Number(pin.latitude), lng: Number(pin.longitude) };
+
+      const pinEl = new g.google.maps.marker.PinElement({
+        background: "#e53935",
+        borderColor: "#b71c1c",
+        glyphColor: "white",
+        scale: 1.0,
+      });
+
+      const marker = new g.google.maps.marker.AdvancedMarkerElement({
+        map,
+        position: pos,
+        content: pinEl.element,
+        title: pin.title,
+      });
+
+      marker.addListener("click", () => setSelected(pin));
+      markers.current.push(marker);
+      bounds.extend(pos);
+    });
+
+    if (currentPins.length > 1) map.fitBounds(bounds, 60);
+    else if (currentPins.length === 1) map.setCenter(bounds.getCenter());
+  };
+
+  const initMap = () => {
+    if (!mapRef.current) return;
+    const g = window as Window & { google: typeof google };
+    mapInstance.current = new g.google.maps.Map(mapRef.current, {
+      center: AHMEDABAD_CENTER,
+      zoom: 12,
+      mapId: "DEMO_MAP_ID",
+      disableDefaultUI: false,
+      streetViewControl: false,
+      mapTypeControl: false,
+      fullscreenControl: false,
+    });
+    if (pins.length > 0) addMarkers();
+  };
 
   useEffect(() => {
     fetch("/api/listings/map-pins")
@@ -48,22 +106,8 @@ export function ListingsMap() {
   }, []);
 
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    if (!apiKey || mapInstance.current) return;
-
-    const scriptId = "gmap-listings";
-    if (!document.getElementById(scriptId)) {
-      const s = document.createElement("script");
-      s.id = scriptId;
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=marker&v=beta`;
-      s.async = true;
-      document.head.appendChild(s);
-      s.onload = initMap;
-    } else if ((window as any).google?.maps) {
-      initMap();
-    } else {
-      document.getElementById(scriptId)!.addEventListener("load", initMap);
-    }
+    if (mapInstance.current) return;
+    loadGoogleMaps().then(initMap);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,65 +115,6 @@ export function ListingsMap() {
     if (mapInstance.current && pins.length > 0) addMarkers();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pins]);
-
-  function initMap() {
-    if (!mapRef.current) return;
-    mapInstance.current = new google.maps.Map(mapRef.current, {
-      center: AHMEDABAD_CENTER,
-      zoom: 12,
-      mapId: "DEMO_MAP_ID",
-      disableDefaultUI: false,
-      streetViewControl: false,
-      mapTypeControl: false,
-      fullscreenControl: false,
-    });
-    if (pins.length > 0) addMarkers();
-  }
-
-  function addMarkers() {
-    markers.current.forEach((m) => (m.map = null));
-    markers.current = [];
-
-    const map = mapInstance.current!;
-    const bounds = new google.maps.LatLngBounds();
-
-    pins.forEach((pin) => {
-      const pos = { lat: pin.latitude, lng: pin.longitude };
-
-      const dot = document.createElement("div");
-      dot.className = "map-pin-dot";
-      dot.innerHTML = `
-        <div style="
-          background: hsl(var(--primary));
-          color: white;
-          border-radius: 999px;
-          padding: 4px 8px;
-          font-size: 11px;
-          font-weight: 700;
-          white-space: nowrap;
-          box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-          border: 2px solid white;
-          cursor: pointer;
-        ">
-          ${rentLabel(pin) ?? pin.location_area.split(",")[0]}
-        </div>
-      `;
-
-      const marker = new google.maps.marker.AdvancedMarkerElement({
-        map,
-        position: pos,
-        content: dot,
-        title: pin.title,
-      });
-
-      marker.addListener("click", () => setSelected(pin));
-      markers.current.push(marker);
-      bounds.extend(pos);
-    });
-
-    if (pins.length > 1) map.fitBounds(bounds, 60);
-    else if (pins.length === 1) map.setCenter(bounds.getCenter());
-  }
 
   return (
     <div className="relative w-full rounded-2xl overflow-hidden border border-border shadow-sm" style={{ height: 420 }}>

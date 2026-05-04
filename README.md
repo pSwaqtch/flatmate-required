@@ -33,8 +33,27 @@ Built to withstand curiosity-driven testing from tech-savvy students:
 ## 🚦 Getting Started
 1. Install dependencies: `npm install`
 2. Set up environment variables in `.env.local` (Firebase & Database credentials).
-3. Initialize the database: `npm run seed` (creates tables and test data).
-4. Start development: `npm run dev`
+3. Start development: `npm run dev`
+
+## 🐳 Deployment (Docker)
+
+```bash
+# Development
+docker compose up
+
+# Production
+cp infra/.env.example infra/.env
+# Edit infra/.env with your secrets
+docker compose up -d --build
+```
+
+### Files Added
+- `Dockerfile` - Containerized Next.js app
+- `docker-compose.yml` - Full stack (app + postgres + Caddy)
+- `infra/Caddyfile` - Reverse proxy with auto-SSL
+- `scripts/deploy.sh` - Deployment script
+- `scripts/backup.sh` - Database backup script
+- `infra/.env.example` - Environment template
 
 ---
 *Created with security and student needs in mind.*

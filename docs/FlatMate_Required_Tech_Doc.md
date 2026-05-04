@@ -1050,14 +1050,10 @@ git clone https://github.com/<you>/flatmate-required.git .
 cp infra/.env.example infra/.env
 nano infra/.env   # paste your secrets
 
-# 4. Bring up stack
-cd infra
+# 4. Bring up stack (from project root, not infra/)
 docker compose up -d --build
 
-# 5. Run DB migrations
-docker compose exec app npm run migrate
-
-# 6. Verify
+# 5. Verify
 docker compose ps
 docker compose logs -f app
 ```
@@ -1073,12 +1069,13 @@ docker compose logs -f app
 ### 14.3 Subsequent deploys
 
 ```bash
-# scripts/deploy.sh on the VM
+# Option 1: Manual
 cd ~/flatmate
-git pull
-cd infra
+git pull origin main
 docker compose up -d --build
-docker compose exec app npm run migrate
+
+# Option 2: Use deploy script
+./scripts/deploy.sh
 ```
 
 For zero-downtime in future: add a second VM behind a load balancer, or use blue-green via Caddy. Not needed for MVP.

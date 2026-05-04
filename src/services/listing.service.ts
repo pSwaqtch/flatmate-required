@@ -1,6 +1,18 @@
 import { db } from "@/lib/db";
 import { Listing } from "@/types";
 
+function parseCoordsFromUrl(url?: string | null): { lat: number; lng: number } | null {
+  if (!url) return null;
+  try {
+    const q = new URL(url).searchParams.get("q");
+    if (q) {
+      const [lat, lng] = q.split(",").map(Number);
+      if (!isNaN(lat) && !isNaN(lng)) return { lat, lng };
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
 export const ListingService = {
   async getAll(filters: any = {}): Promise<Listing[]> {
     let sql = `
@@ -87,14 +99,16 @@ export const ListingService = {
       amenities, highlights
     } = data as any;
 
+    const coords = parseCoordsFromUrl(location_link);
+
     const sql = `
       INSERT INTO listings (
         user_id, type, title, description, location_area, location_landmark, location_link,
         gender_preference, total_rent, rent_share_per_person, deposit,
         room_type, furnishing, move_in_date, photos, share_phone,
-        amenities, highlights
+        amenities, highlights, latitude, longitude
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
       RETURNING *
     `;
 
@@ -104,6 +118,7 @@ export const ListingService = {
       room_type || 'private', furnishing || 'semi_furnished',
       move_in_date || null, photos || [], share_phone ?? true,
       amenities || [], highlights || [],
+      coords?.lat ?? null, coords?.lng ?? null,
     ]);
 
     return rows[0];
@@ -123,6 +138,14 @@ export const ListingService = {
         values.push(value === "" ? null : value);
         paramIndex++;
       }
+    }
+
+    // Auto-update lat/lng when location_link changes
+    if ('location_link' in updates) {
+      const coords = parseCoordsFromUrl(updates.location_link as string);
+      setClause.push(`latitude = $${paramIndex}`, `longitude = $${paramIndex + 1}`);
+      values.push(coords?.lat ?? null, coords?.lng ?? null);
+      paramIndex += 2;
     }
 
     if (setClause.length === 0) return null;
