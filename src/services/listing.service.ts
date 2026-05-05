@@ -190,9 +190,9 @@ export const ListingService = {
     return rows[0];
   },
 
-  async softDelete(id: string, userId: string): Promise<boolean> {
+  async deleteById(id: string, userId: string): Promise<boolean> {
     const res = await db.query(
-      "UPDATE listings SET is_active = false, updated_at = now() WHERE id = $1 AND user_id = $2 RETURNING id",
+      "DELETE FROM listings WHERE id = $1 AND user_id = $2 RETURNING id",
       [id, userId]
     );
     await cacheDel(LISTINGS_KEY, MAP_PINS_KEY);

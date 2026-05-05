@@ -72,7 +72,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const user = await getAuthUser(req);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const success = await ListingService.softDelete(id, user.id);
+    const success = await ListingService.deleteById(id, user.id);
     
     if (!success) {
       return NextResponse.json({ error: "Not found or forbidden" }, { status: 403 });
