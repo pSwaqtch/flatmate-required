@@ -27,6 +27,13 @@ const GENDER_LABEL: Record<string, string> = {
   female: "Girls only",
   any: "Co-ed",
 };
+const SIZE_LABEL: Record<string, string> = {
+  "1rk": "1 RK",
+  "1bhk": "1 BHK",
+  "2bhk": "2 BHK",
+  "3bhk": "3 BHK",
+  "4bhk": "4 BHK",
+};
 
 function money(value?: number | null) {
   if (!value) return "—";
@@ -180,6 +187,10 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
                 <span className="text-sm text-slate-500">Rooms</span>
                 <span className="text-sm font-medium text-slate-950">{ROOM_LABEL[listing.room_type] || listing.room_type}</span>
+              </div>
+              <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
+                <span className="text-sm text-slate-500">Size</span>
+                <span className="text-sm font-medium text-slate-950">{listing.size ? SIZE_LABEL[listing.size] || listing.size : "Not shared"}</span>
               </div>
               <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
                 <span className="text-sm text-slate-500">Furnishing</span>

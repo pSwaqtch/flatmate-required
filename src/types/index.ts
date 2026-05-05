@@ -24,6 +24,7 @@ export interface Listing {
   location_link?: string;
   total_rent?: number;
   rent_share_per_person?: number;
+  size?: "1rk" | "1bhk" | "2bhk" | "3bhk" | "4bhk";
   deposit?: number;
   share_phone?: boolean;
   broker_phone?: string;

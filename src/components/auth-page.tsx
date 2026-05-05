@@ -22,13 +22,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
+import { SUPPORTED_UNIVERSITIES, SUPPORTED_UNIVERSITY_LABEL, isSupportedUniversityEmail } from "@/constants";
 
 type AuthMode = "login" | "signup";
 type AuthError = { code?: string; message: string; customData?: { operationType?: string } };
 type MultiFactorError = Parameters<typeof getMultiFactorResolver>[1];
 type AuthSyncResponse = { error?: string };
 type PhoneLoginResponse = { email?: string; error?: string; message?: string };
-const EMAIL_VERIFICATION_BYPASS = new Set(["test@nirmauni.ac.in"]);
+const EMAIL_VERIFICATION_BYPASS = new Set(["test@nirmauni.ac.in", "test@adaniuni.ac.in"]);
 
 const GOOGLE_ICON = (
   <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -58,8 +59,8 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
   const title = mode === "login" ? "Sign in to FlatMate." : "Create your FlatMate access.";
   const subtitle =
     mode === "login"
-      ? "Use your Nirma University account to browse verified listings, save items, and post housing."
-      : "Sign up with your Nirma University email and enter the verified marketplace.";
+      ? "Use your student account to browse verified listings, save items, and post housing."
+      : "Sign up with your university email and enter the verified marketplace.";
 
   const initRecaptcha = () => {
     if (recaptchaVerifier.current) {
@@ -117,8 +118,8 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
   const resolveLoginEmail = async (identifier: string) => {
     const normalizedIdentifier = identifier.trim().toLowerCase();
     if (normalizedIdentifier.includes("@")) {
-      if (!normalizedIdentifier.endsWith("@nirmauni.ac.in")) {
-        throw new Error("Use your @nirmauni.ac.in email address.");
+      if (!isSupportedUniversityEmail(normalizedIdentifier)) {
+        throw new Error(`Use your ${SUPPORTED_UNIVERSITY_LABEL} email address.`);
       }
       return normalizedIdentifier;
     }
@@ -142,8 +143,8 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     const identifier = email.trim();
     const trimmedName = fullName.trim();
 
-    if (mode === "signup" && !identifier.toLowerCase().endsWith("@nirmauni.ac.in")) {
-      setError("Use your @nirmauni.ac.in email address.");
+    if (mode === "signup" && !isSupportedUniversityEmail(identifier)) {
+      setError(`Use your ${SUPPORTED_UNIVERSITY_LABEL} email address.`);
       return;
     }
     if (mode === "signup" && trimmedName.length < 2) {
@@ -177,7 +178,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
         setPassword("");
         setMode("login");
         router.replace("/auth?mode=login");
-        setNotice("Verification link sent. Verify your Nirma email, then sign in.");
+        setNotice("Verification link sent. Verify your university email, then sign in.");
         return;
       }
 
@@ -209,13 +210,12 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     setNotice("");
     try {
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ hd: "nirmauni.ac.in" });
       const result = await signInWithPopup(auth, provider);
 
       const email = result.user.email || "";
-      if (!email.endsWith("@nirmauni.ac.in")) {
+      if (!isSupportedUniversityEmail(email)) {
         await auth.signOut();
-        setError("Only @nirmauni.ac.in Google accounts are allowed.");
+        setError("Only supported university Google accounts are allowed.");
         return;
       }
 
@@ -354,7 +354,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email">{mode === "login" ? "Nirma email or phone" : "Nirma email"}</Label>
+              <Label htmlFor="email">{mode === "login" ? "University email or phone" : "University email"}</Label>
               <Input
                 id="email"
                 type={mode === "login" ? "text" : "email"}
@@ -363,7 +363,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={loading}
                 className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                placeholder={mode === "login" ? "name@nirmauni.ac.in or +91 phone" : "name@nirmauni.ac.in"}
+                placeholder={mode === "login" ? "name@college.ac.in or +91 phone" : "name@college.ac.in"}
               />
             </div>
             <div className="space-y-2">
@@ -395,7 +395,11 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
             Continue with Google
           </Button>
           <p className="text-xs leading-relaxed text-slate-500">
-            Only <span className="font-semibold text-slate-950">@nirmauni.ac.in</span> accounts are accepted.
+            Supported universities:{" "}
+            <span className="font-semibold text-slate-950">
+              {SUPPORTED_UNIVERSITIES.map((university) => university.name).join(", ")}
+            </span>
+            .
           </p>
         </div>
       )}

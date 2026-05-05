@@ -13,6 +13,41 @@ export const NIRMA_BRANCHES = [
   "Science"
 ];
 
+export const SUPPORTED_UNIVERSITIES = [
+  {
+    name: "Nirma University",
+    emailDomain: "nirmauni.ac.in",
+  },
+  {
+    name: "Adani University",
+    emailDomain: "adaniuni.ac.in",
+  },
+] as const;
+
+export const SUPPORTED_EMAIL_DOMAINS = SUPPORTED_UNIVERSITIES.map((university) => university.emailDomain);
+
+export function isSupportedUniversityEmail(email: string | null | undefined) {
+  if (!email) return false;
+  const normalizedEmail = email.trim().toLowerCase();
+  return SUPPORTED_EMAIL_DOMAINS.some((domain) => normalizedEmail.endsWith(`@${domain}`));
+}
+
+export function getSupportedUniversityName(email: string | null | undefined) {
+  if (!email) return null;
+  const normalizedEmail = email.trim().toLowerCase();
+  return SUPPORTED_UNIVERSITIES.find((university) => normalizedEmail.endsWith(`@${university.emailDomain}`))?.name || null;
+}
+
+export const SUPPORTED_UNIVERSITY_LABEL = SUPPORTED_UNIVERSITIES.map((university) => university.name).join(" or ");
+
+export const LISTING_SIZE_OPTIONS = [
+  { value: "1rk", label: "1 RK" },
+  { value: "1bhk", label: "1 BHK" },
+  { value: "2bhk", label: "2 BHK" },
+  { value: "3bhk", label: "3 BHK" },
+  { value: "4bhk", label: "4 BHK" },
+] as const;
+
 export const AREAS_AROUND_NIRMA = [
   "Gota",
   "Chandkheda",

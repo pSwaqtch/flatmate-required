@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { UserService } from "@/services/user.service";
 import { SecurityService } from "@/services/security.service";
+import { isSupportedUniversityEmail } from "@/constants";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,8 +19,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!decodedToken.email?.endsWith("@nirmauni.ac.in")) {
-      return NextResponse.json({ error: "Only Nirma University emails are allowed" }, { status: 403 });
+    if (!isSupportedUniversityEmail(decodedToken.email)) {
+      return NextResponse.json({ error: "Only supported university emails are allowed" }, { status: 403 });
     }
 
     if (!decodedToken.phone_number) {

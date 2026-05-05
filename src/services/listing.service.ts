@@ -26,6 +26,7 @@ export const ListingService = {
       ac?: boolean;
       veg_only?: boolean;
       room_type?: string;
+      size?: string;
       exclude_user_id?: string;
       limit?: number;
     } = {}
@@ -62,6 +63,10 @@ export const ListingService = {
     if (filters.room_type) {
       const param = addParam(filters.room_type);
       where.push(`l.room_type::text = ${param}`);
+    }
+    if (filters.size) {
+      const param = addParam(filters.size);
+      where.push(`l.size::text = ${param}`);
     }
     if (filters.exclude_user_id) {
       const param = addParam(filters.exclude_user_id);
@@ -105,7 +110,7 @@ export const ListingService = {
   async create(userId: string, data: Partial<Listing> & { location_link?: string }): Promise<Listing> {
     const {
       type, title, description, location_area, location_landmark, location_link,
-      gender_preference, total_rent, rent_share_per_person, deposit,
+      gender_preference, total_rent, rent_share_per_person, size, deposit,
       room_type, furnishing, move_in_date, photos, share_phone,
       amenities, highlights
     } = data;
@@ -115,17 +120,17 @@ export const ListingService = {
     const sql = `
       INSERT INTO listings (
         user_id, type, title, description, location_area, location_landmark, location_link,
-        gender_preference, total_rent, rent_share_per_person, deposit,
+        gender_preference, total_rent, rent_share_per_person, size, deposit,
         room_type, furnishing, move_in_date, photos, share_phone,
         amenities, highlights, latitude, longitude
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
       RETURNING *
     `;
 
     const { rows } = await db.query(sql, [
       userId, type || 'has_flat', title, description, location_area, location_landmark, location_link || null,
-      gender_preference || 'any', total_rent || null, rent_share_per_person || null, deposit || null,
+      gender_preference || 'any', total_rent || null, rent_share_per_person || null, size || null, deposit || null,
       room_type || 'private', furnishing || 'semi_furnished',
       move_in_date || null, photos || [], share_phone ?? true,
       amenities || [], highlights || [],
@@ -154,6 +159,7 @@ export const ListingService = {
       "gender_preference",
       "total_rent",
       "rent_share_per_person",
+      "size",
       "deposit",
       "room_type",
       "furnishing",

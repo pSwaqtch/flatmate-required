@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { CreateFlowShell } from "@/components/create-flow-shell";
 import { POST_ACCENT } from "@/lib/accent";
+import { getSupportedUniversityName } from "@/constants";
 
 const AMENITIES = [
   { key: "wifi",         label: "WiFi" },
@@ -49,7 +50,7 @@ const HIGHLIGHTS = [
   "Veg only",
   "Attached washroom", "Attached balcony", "Gated society", "Newly built",
   "Separate washrooms", "Market nearby", "Public transport nearby", "Park nearby",
-  "No restriction on timing", "House keeping", "Girls only building", "Close to Nirma",
+  "No restriction on timing", "House keeping", "Girls only building", "Close to campus",
 ];
 
 interface FlatmateForm {
@@ -127,6 +128,7 @@ export default function NewFlatmatePage() {
   const [form, setForm] = useState<FlatmateForm>(getInitialForm);
   const [restoring, setRestoring] = useState(false);
   const [saving, setSaving] = useState(false);
+  const university = getSupportedUniversityName(user?.email);
 
   useEffect(() => {
     if (!user) return;
@@ -231,6 +233,14 @@ export default function NewFlatmatePage() {
             <p className="text-sm text-slate-600">
               {form.is_visible ? "Visible to flat owners" : "Hidden from browse results"}
             </p>
+          </section>
+
+          <section className="space-y-3 border-b border-slate-200 pb-8">
+            <h2 className="text-sm font-semibold text-slate-950">University</h2>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Auto-detected from your email</p>
+              <p className="mt-1 text-sm font-medium text-slate-950">{university || "Not detected"}</p>
+            </div>
           </section>
 
           <section className="space-y-5 border-b border-slate-200 pb-8">
@@ -386,7 +396,7 @@ export default function NewFlatmatePage() {
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-start gap-3 text-sm text-slate-700">
                 <Mail className={`mt-0.5 h-4 w-4 shrink-0 ${POST_ACCENT.text}`} />
-                <p className="font-medium">Nirma email is always shared</p>
+                <p className="font-medium">Verified email is always shared</p>
               </div>
               <label className="flex items-start gap-3 cursor-pointer group">
                 <Checkbox

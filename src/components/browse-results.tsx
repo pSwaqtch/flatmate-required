@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ArrowUpRight, CalendarDays, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
+import { LISTING_SIZE_OPTIONS } from "@/constants";
 
 export type BrowseListing = {
   id: string;
@@ -10,6 +11,7 @@ export type BrowseListing = {
   location_area: string;
   rent_share_per_person?: number;
   total_rent?: number;
+  size?: string;
   gender_preference: string;
   move_in_date?: string;
   room_type?: string;
@@ -29,12 +31,15 @@ export type BrowseFlatmateProfile = {
   gender?: string;
   year_of_study?: number;
   branch?: string;
+  university?: string | null;
   move_in_date?: string | null;
   highlights?: string[];
   amenities?: string[];
   avatar_url?: string;
   updated_at: string;
 };
+
+const SIZE_LABEL = Object.fromEntries(LISTING_SIZE_OPTIONS.map((option) => [option.value, option.label]));
 
 function money(value?: number | null) {
   if (!value) return null;
@@ -73,6 +78,12 @@ function ListingCard({ item }: { item: BrowseListing }) {
             {item.poster_name}
           </span>
         </div>
+
+        {item.size && (
+          <div className="absolute right-3 top-3 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur">
+            {SIZE_LABEL[item.size] || item.size}
+          </div>
+        )}
 
         {item.room_type && (
           <div className="absolute bottom-3 left-3 rounded-full bg-slate-950/90 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
@@ -156,6 +167,11 @@ function FlatmateCard({ item }: { item: BrowseFlatmateProfile }) {
           <div>
             <p className="text-sm font-semibold text-slate-950">{item.full_name}</p>
             <p className="text-xs text-slate-500">Verified seeker</p>
+            {item.university ? (
+              <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+                {item.university}
+              </p>
+            ) : null}
           </div>
         </div>
         <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 transition-transform group-hover:translate-x-0.5">

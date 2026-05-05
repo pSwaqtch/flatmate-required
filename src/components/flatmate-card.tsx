@@ -14,6 +14,7 @@ interface FlatmateProfile {
   gender?: string;
   year_of_study?: number;
   branch?: string;
+  university?: string | null;
   budget_min?: number;
   budget_max?: number;
   preferred_areas?: string[];
@@ -125,6 +126,11 @@ export function FlatmateCard({ profile }: { profile: FlatmateProfile }) {
                 <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                   <GraduationCap className="h-3 w-3 shrink-0" />
                   {[profile.branch, profile.year_of_study && `Year ${profile.year_of_study}`].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {profile.university && (
+                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  {profile.university}
                 </p>
               )}
             </div>

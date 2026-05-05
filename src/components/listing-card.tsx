@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
+import { LISTING_SIZE_OPTIONS } from "@/constants";
 
 interface Listing {
   id: string;
@@ -13,6 +14,7 @@ interface Listing {
   location_area: string;
   total_rent: number;
   rent_share_per_person: number;
+  size?: string;
   gender_preference: "male" | "female" | "any";
   move_in_date: string;
   room_type?: string;
@@ -32,6 +34,7 @@ const GENDER_COLOR: Record<string, string> = {
   any: "bg-slate-100 text-slate-600",
 };
 const GENDER_LABEL: Record<string, string> = { male: "Boys only", female: "Girls only", any: "Co-ed" };
+const SIZE_LABEL = Object.fromEntries(LISTING_SIZE_OPTIONS.map((option) => [option.value, option.label]));
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const price = (listing.rent_share_per_person || listing.total_rent).toLocaleString();
@@ -51,7 +54,12 @@ export function ListingCard({ listing }: { listing: Listing }) {
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
           {/* Rent chip — bottom left over image */}
-          <div className="absolute bottom-3 left-3">
+          <div className="absolute bottom-3 left-3 flex flex-col gap-1">
+            {listing.size && (
+              <span className="inline-flex items-center rounded-full bg-slate-950/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur">
+                {SIZE_LABEL[listing.size] || listing.size}
+              </span>
+            )}
             <span className="inline-flex items-center rounded-full bg-slate-950/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur">
               ₹{price}
               <span className="ml-1 font-normal text-white/75">/mo</span>

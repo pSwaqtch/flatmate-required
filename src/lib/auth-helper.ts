@@ -1,6 +1,7 @@
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { UserService } from "@/services/user.service";
 import { getJwtSecretBytes } from "@/lib/jwt-secret";
+import { isSupportedUniversityEmail } from "@/constants";
 
 export async function getAuthUser(req: Request) {
   const bearer = req.headers.get("authorization");
@@ -15,7 +16,7 @@ export async function getAuthUser(req: Request) {
 
     const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
     
-    if (!isPhoneAuth && !decodedToken.email?.endsWith("@nirmauni.ac.in")) {
+    if (!isPhoneAuth && !isSupportedUniversityEmail(decodedToken.email)) {
       return null;
     }
 

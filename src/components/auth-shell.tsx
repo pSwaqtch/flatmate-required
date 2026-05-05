@@ -33,7 +33,7 @@ export function AuthShell({
 
           <div className="mt-8 space-y-3">
             {[
-              { icon: BadgeCheck, label: "Nirma accounts only", text: "Keep the marketplace inside the campus community." },
+              { icon: BadgeCheck, label: "Student accounts only", text: "Keep the marketplace inside the campus community." },
               { icon: ShieldCheck, label: "Phone verification", text: "Use a second layer of trust before posting or contacting." },
             ].map(({ icon: Icon, label, text }) => (
               <div key={label} className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4">

@@ -12,6 +12,7 @@ interface Pin {
   location_area: string;
   location_landmark?: string;
   room_type?: string;
+  size?: string;
   rent_share_per_person?: number;
   total_rent?: number;
   gender_preference: string;
@@ -223,6 +224,11 @@ export function ListingsMap({
                 {rentLabel(selected)}
               </span>
             )}
+            {selected.size ? (
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+                {selected.size.toUpperCase()}
+              </span>
+            ) : null}
             <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
               {ROOM_LABEL[selected.room_type || ""] || selected.room_type || "Room"}
             </span>

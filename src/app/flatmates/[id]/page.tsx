@@ -86,6 +86,11 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Verified
                   </span>
+                  {profile.university ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600">
+                      {profile.university}
+                    </span>
+                  ) : null}
                 </div>
                 {(profile.branch || profile.year_of_study || profile.gender) ? (
                   <p className="mt-2 text-sm text-slate-500">
@@ -178,6 +183,10 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
             <div className="space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Year</p>
               <p className="text-base font-medium tracking-tight text-slate-950">{profile.year_of_study ? `Year ${profile.year_of_study}` : "Not shared"}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">University</p>
+              <p className="text-base font-medium tracking-tight text-slate-950">{profile.university || "Not detected"}</p>
             </div>
           </section>
 

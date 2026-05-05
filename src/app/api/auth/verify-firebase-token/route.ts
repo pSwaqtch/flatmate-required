@@ -1,10 +1,10 @@
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
-import { db } from "@/lib/db";
 import { UserService } from "@/services/user.service";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SignJWT } from "jose";
 import { getJwtSecretBytes } from "@/lib/jwt-secret";
+import { isSupportedUniversityEmail } from "@/constants";
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,10 +27,10 @@ export async function POST(req: NextRequest) {
     const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
     const phoneNumber = decodedToken.phone_number || null;
 
-    // Enforce Nirma University email domain (only for email/google auth)
-    if (!isPhoneAuth && !decodedToken.email?.endsWith("@nirmauni.ac.in")) {
+    // Enforce supported university email domains (only for email/google auth)
+    if (!isPhoneAuth && !isSupportedUniversityEmail(decodedToken.email)) {
       return NextResponse.json(
-        { error: "Only Nirma University emails are allowed" },
+        { error: "Only supported university emails are allowed" },
         { status: 403 }
       );
     }
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       const userPayload = {
         firebase_uid: decodedToken.uid,
         email: decodedToken.email || "",
-        full_name: profileData?.fullName || decodedToken.name || "Nirma Student",
+        full_name: profileData?.fullName || decodedToken.name || "Student",
         avatar_url: profileData?.avatarUrl || decodedToken.picture || undefined,
         phone: phoneNumber || undefined,
         phone_verified: isPhoneAuth,
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
         branch: profileData?.branch || undefined
       };
       
-      const result = await UserService.createOrUpdate(userPayload);
+      await UserService.createOrUpdate(userPayload);
     } catch (dbError: unknown) {
       console.error("Database upsert failed:", dbError instanceof Error ? dbError.message : dbError);
     }

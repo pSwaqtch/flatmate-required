@@ -15,6 +15,7 @@ import Image from "next/image";
 import { LocationPicker } from "@/components/location-picker";
 import { CreateFlowShell } from "@/components/create-flow-shell";
 import { POST_ACCENT } from "@/lib/accent";
+import { LISTING_SIZE_OPTIONS } from "@/constants";
 
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 5;
@@ -61,7 +62,7 @@ const HIGHLIGHTS = [
   "No restriction on timing",
   "House keeping",
   "Girls only building",
-  "Close to Nirma",
+  "Close to campus",
 ];
 
 const DRAFT_KEY = "listing_draft";
@@ -76,6 +77,7 @@ const DEFAULT_FORM = {
   genderPreference: "any",
   moveInDate: "",
   rentSharePerPerson: "",
+  size: "",
   roomType: "private",
   furnishing: "semi_furnished",
   deposit: "",
@@ -192,6 +194,7 @@ export default function CreateListingPage() {
     if (!formData.locationArea.trim()) return setError("Area / Society Name is required.");
     if (!formData.locationLink.trim()) return setError("Google Maps link is required.");
     if (!formData.rentSharePerPerson) return setError("Rent per person is required.");
+    if (!formData.size) return setError("Flat size is required.");
     if (photos.length < MIN_PHOTOS) return setError(`Please upload at least ${MIN_PHOTOS} photos.`);
 
     // Basic URL check
@@ -402,6 +405,14 @@ export default function CreateListingPage() {
                   className="h-11 rounded-2xl border-slate-200 bg-white"
                 />
               </div>
+              <div className="space-y-2 md:col-span-3">
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Flat size <span className="text-red-500">*</span></Label>
+                <RadioCapsules
+                  value={formData.size}
+                  onChange={(val) => handleChange("size", val)}
+                  options={LISTING_SIZE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+                />
+              </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Deposit</Label>
                 <Input
@@ -532,7 +543,7 @@ export default function CreateListingPage() {
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-start gap-3 text-sm text-slate-700">
                 <Mail className={`mt-0.5 h-4 w-4 shrink-0 ${POST_ACCENT.text}`} />
-                <p className="font-medium">Nirma email is shared</p>
+                <p className="font-medium">Verified email is shared</p>
               </div>
               <label className="flex items-start gap-3 cursor-pointer group">
                 <Checkbox

@@ -9,6 +9,7 @@ import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
 import { AccountPhoneVerification } from "@/components/account-phone-verification";
 import type { UserProfile, Listing } from "@/types";
 import type { FlatmateProfile } from "@/services/flatmate.service";
+import { getSupportedUniversityName } from "@/constants";
 
 export const dynamic = "force-dynamic";
 export const preferredRegion = "bom1";
@@ -82,6 +83,7 @@ export default async function AccountPage() {
   const profile = account.profile;
   const listings = account.listings || [];
   const flatmateProfile = account.flatmate_profile;
+  const university = getSupportedUniversityName(profile.email);
   const bookmarkCount = Number(account.bookmark_count || 0);
   const hasActiveListing = listings.some((listing) => listing.is_active);
   const initials = profile?.full_name
@@ -107,6 +109,11 @@ export default async function AccountPage() {
                 {profile?.full_name || "New user"}
               </h1>
               <p className="truncate text-sm text-slate-500">{profile.email}</p>
+              {university ? (
+                <p className="truncate text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  {university}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -210,6 +217,9 @@ export default async function AccountPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-slate-950">Flatmate profile</p>
+                  {flatmateProfile?.university ? (
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{flatmateProfile.university}</p>
+                  ) : null}
                 </div>
               </Link>
 

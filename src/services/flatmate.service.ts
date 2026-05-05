@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { cacheDel } from "@/lib/redis";
+import { getSupportedUniversityName } from "@/constants";
 
 const FLATMATES_KEY = "flatmates:all";
 
@@ -25,6 +26,15 @@ export interface FlatmateProfile {
   gender?: string;
   year_of_study?: number;
   branch?: string;
+  university?: string | null;
+}
+
+function attachUniversity<T extends { email?: string | null }>(row: T) {
+  const { email, ...rest } = row;
+  return {
+    ...rest,
+    university: getSupportedUniversityName(email),
+  };
 }
 
 export const FlatmateService = {
@@ -76,36 +86,36 @@ export const FlatmateService = {
 
     const { rows } = await db.query(`
       SELECT fp.*,
-             u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch
+             u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.email
       FROM flatmate_profiles fp
       JOIN users u ON u.id = fp.user_id
       WHERE ${where.join(" AND ")}
       ORDER BY fp.updated_at DESC
       LIMIT ${limitParam}
     `, values);
-    return rows;
+    return rows.map(attachUniversity);
   },
 
   async getByUserId(userId: string): Promise<FlatmateProfile | null> {
     const { rows } = await db.query(
-      `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch
+      `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.email
        FROM flatmate_profiles fp
        JOIN users u ON u.id = fp.user_id
        WHERE fp.user_id = $1`,
       [userId]
     );
-    return rows[0] || null;
+    return rows[0] ? attachUniversity(rows[0]) : null;
   },
 
   async getById(id: string, currentUserId: string | null = null): Promise<(FlatmateProfile & { phone?: string }) | null> {
     const { rows } = await db.query(
-      `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.phone
+      `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.email, u.phone
        FROM flatmate_profiles fp
        JOIN users u ON u.id = fp.user_id
        WHERE fp.id = $1 AND (fp.is_visible = true OR fp.user_id = $2::uuid)`,
       [id, currentUserId]
     );
-    return rows[0] || null;
+    return rows[0] ? attachUniversity(rows[0]) : null;
   },
 
   async upsert(userId: string, data: Partial<FlatmateProfile>): Promise<FlatmateProfile> {

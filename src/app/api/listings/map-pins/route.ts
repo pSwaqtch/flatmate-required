@@ -14,7 +14,7 @@ export async function GET() {
     if (cached) return NextResponse.json(cached);
 
     const { rows } = await db.query(`
-      SELECT id, title, location_area, location_landmark, room_type,
+      SELECT id, title, location_area, location_landmark, room_type, size,
              rent_share_per_person, total_rent, gender_preference,
              latitude, longitude, photos
       FROM listings

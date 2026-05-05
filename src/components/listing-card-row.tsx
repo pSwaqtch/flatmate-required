@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
+import { LISTING_SIZE_OPTIONS } from "@/constants";
 
 interface Listing {
   id: string;
@@ -12,6 +13,7 @@ interface Listing {
   location_area: string;
   total_rent: number;
   rent_share_per_person: number;
+  size?: string;
   gender_preference: "male" | "female" | "any";
   move_in_date: string;
   amenities?: string[];
@@ -21,6 +23,7 @@ interface Listing {
 
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop";
 const GENDER_LABEL: Record<string, string> = { male: "Boys", female: "Girls", any: "Co-ed" };
+const SIZE_LABEL = Object.fromEntries(LISTING_SIZE_OPTIONS.map((option) => [option.value, option.label]));
 
 export function ListingCardRow({ listing }: { listing: Listing }) {
   const price = (listing.rent_share_per_person || listing.total_rent).toLocaleString();
@@ -48,6 +51,11 @@ export function ListingCardRow({ listing }: { listing: Listing }) {
               {listing.location_area}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5">
+              {listing.size && (
+                <span className="bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  {SIZE_LABEL[listing.size] || listing.size}
+                </span>
+              )}
               {listing.amenities?.includes("ac") && (
                 <span className="bg-muted text-muted-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">
                   <Snowflake className="mr-1 inline-block h-3 w-3" />

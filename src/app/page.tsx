@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles, NotebookText } from "lucide-react";
 import { HomeSearch } from "@/components/home-search";
 import { ListingsMap } from "@/components/listings-map";
 import { Button } from "@/components/ui/button";
+import { SUPPORTED_UNIVERSITIES } from "@/constants";
 
 export default function LandingPage() {
   return (
@@ -15,7 +16,7 @@ export default function LandingPage() {
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold tracking-wide text-slate-600">
               <Sparkles className="h-3.5 w-3.5 text-slate-950" />
-              Marketplace for Nirma University students
+              Marketplace for students
             </div>
 
 <div className="max-w-2xl">
@@ -56,6 +57,18 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+        <footer className="mt-8 rounded-[1.75rem] border border-slate-200 bg-white px-5 py-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium text-slate-950">Supported universities</p>
+            <div className="flex flex-wrap gap-2">
+              {SUPPORTED_UNIVERSITIES.map((university) => (
+                <span key={university.emailDomain} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                  {university.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        </footer>
       </section>
     </div>
   );

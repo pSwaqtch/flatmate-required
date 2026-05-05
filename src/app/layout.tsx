@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FlatMate Required | Find Your Perfect Flatmate at Nirma University",
-  description: "A premium platform for Nirma University students to find flats and flatmates. Secure, verified, and easy to use.",
+  title: "FlatMate Required | Find Flats and Flatmates for Students",
+  description: "A premium platform for university students to find flats and flatmates. Secure, verified, and easy to use.",
   robots: {
     index: false,
     follow: false,

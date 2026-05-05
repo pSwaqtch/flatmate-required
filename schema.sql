@@ -54,6 +54,7 @@ CREATE TABLE listings (
     move_in_date            date,
     total_rent              numeric(10,2),
     rent_share_per_person   numeric(10,2),
+    size                    text NOT NULL,
     room_type               room_type,
     furnishing              furnishing_type,
     deposit                 numeric(10,2),
@@ -74,6 +75,7 @@ CREATE INDEX idx_listings_type     ON listings (type) WHERE is_active = true;
 CREATE INDEX idx_listings_location ON listings (location_area) WHERE is_active = true;
 CREATE INDEX idx_listings_active_rent_share ON listings (rent_share_per_person) WHERE is_active = true;
 CREATE INDEX idx_listings_active_total_rent ON listings (total_rent) WHERE is_active = true;
+CREATE INDEX idx_listings_active_size       ON listings (size) WHERE is_active = true;
 CREATE INDEX idx_listings_active_gender     ON listings (gender_preference) WHERE is_active = true;
 CREATE INDEX idx_listings_active_room_type  ON listings (room_type) WHERE is_active = true;
 CREATE INDEX idx_listings_amenities_gin     ON listings USING gin (amenities) WHERE is_active = true;

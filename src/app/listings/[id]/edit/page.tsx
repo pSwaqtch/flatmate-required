@@ -40,6 +40,7 @@ import { RadioCapsules } from "@/components/radio-capsules";
 import { LocationPicker } from "@/components/location-picker";
 import { CreateFlowShell } from "@/components/create-flow-shell";
 import { POST_ACCENT } from "@/lib/accent";
+import { LISTING_SIZE_OPTIONS } from "@/constants";
 
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 5;
@@ -87,7 +88,7 @@ const HIGHLIGHTS = [
   "No restriction on timing",
   "House keeping",
   "Girls only building",
-  "Close to Nirma",
+  "Close to campus",
 ];
 
 type FormState = {
@@ -99,6 +100,7 @@ type FormState = {
   genderPreference: string;
   moveInDate: string;
   rentSharePerPerson: string;
+  size: string;
   roomType: string;
   furnishing: string;
   deposit: string;
@@ -116,6 +118,7 @@ const DEFAULT_FORM: FormState = {
   genderPreference: "any",
   moveInDate: "",
   rentSharePerPerson: "",
+  size: "",
   roomType: "private",
   furnishing: "semi_furnished",
   deposit: "",
@@ -170,6 +173,7 @@ export default function EditListingPage() {
           genderPreference: data.gender_preference || "any",
           moveInDate: data.move_in_date ? data.move_in_date.split("T")[0] : "",
           rentSharePerPerson: data.rent_share_per_person || "",
+          size: data.size || "",
           roomType: data.room_type || "private",
           furnishing: data.furnishing || "semi_furnished",
           deposit: data.deposit || "",
@@ -250,6 +254,7 @@ export default function EditListingPage() {
     if (!formData.locationArea.trim()) nextFieldErrors.locationArea = true;
     if (!formData.locationLink.trim()) nextFieldErrors.locationLink = true;
     if (!formData.rentSharePerPerson) nextFieldErrors.rentSharePerPerson = true;
+    if (!formData.size) nextFieldErrors.size = true;
     if (photos.length < MIN_PHOTOS) nextFieldErrors.photos = true;
 
     if (Object.keys(nextFieldErrors).length > 0) {
@@ -258,6 +263,7 @@ export default function EditListingPage() {
       if (nextFieldErrors.locationArea) return setError("Area / Society Name is required.");
       if (nextFieldErrors.locationLink) return setError("Please pick a location on the map.");
       if (nextFieldErrors.rentSharePerPerson) return setError("Rent per person is required.");
+      if (nextFieldErrors.size) return setError("Flat size is required.");
       if (nextFieldErrors.photos) return setError(`Please keep at least ${MIN_PHOTOS} photos.`);
     }
 
@@ -279,6 +285,7 @@ export default function EditListingPage() {
           gender_preference: formData.genderPreference,
           move_in_date: formData.moveInDate || undefined,
           rent_share_per_person: formData.rentSharePerPerson,
+          size: formData.size,
           room_type: formData.roomType,
           furnishing: formData.furnishing,
           deposit: formData.deposit || undefined,
@@ -387,7 +394,7 @@ export default function EditListingPage() {
                 <Input
                   value={formData.title}
                   onChange={(e) => handleChange("title", e.target.value)}
-                  placeholder="e.g. Spacious 2BHK flat near Nirma Campus"
+                  placeholder="e.g. Spacious 2BHK flat near campus"
                   aria-invalid={hasFieldError("title")}
                   className={`h-11 rounded-2xl bg-white ${
                     hasFieldError("title") ? "border-red-200 ring-1 ring-red-100" : "border-slate-200"
@@ -446,22 +453,30 @@ export default function EditListingPage() {
               </h2>
 
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-2">
-                  <Label className={`text-xs font-semibold uppercase tracking-[0.2em] ${hasFieldError("rentSharePerPerson") ? "text-red-500" : "text-slate-500"}`}>Rent per person</Label>
-                  <Input
-                    type="number"
-                    value={formData.rentSharePerPerson}
+              <div className="space-y-2">
+                <Label className={`text-xs font-semibold uppercase tracking-[0.2em] ${hasFieldError("rentSharePerPerson") ? "text-red-500" : "text-slate-500"}`}>Rent per person</Label>
+                <Input
+                  type="number"
+                  value={formData.rentSharePerPerson}
                     onChange={(e) => handleChange("rentSharePerPerson", e.target.value)}
                     placeholder="7000"
                     aria-invalid={hasFieldError("rentSharePerPerson")}
-                    className={`h-11 rounded-2xl bg-white ${
-                      hasFieldError("rentSharePerPerson") ? "border-red-200 ring-1 ring-red-100" : "border-slate-200"
-                    }`}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Deposit</Label>
-                  <Input type="number" value={formData.deposit} onChange={(e) => handleChange("deposit", e.target.value)} placeholder="15000" className="h-11 rounded-2xl border-slate-200 bg-white" />
+                  className={`h-11 rounded-2xl bg-white ${
+                    hasFieldError("rentSharePerPerson") ? "border-red-200 ring-1 ring-red-100" : "border-slate-200"
+                  }`}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-3">
+                <Label className={`text-xs font-semibold uppercase tracking-[0.2em] ${hasFieldError("size") ? "text-red-500" : "text-slate-500"}`}>Flat size</Label>
+                <RadioCapsules
+                  value={formData.size}
+                  onChange={(val) => handleChange("size", val)}
+                  options={LISTING_SIZE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Deposit</Label>
+                <Input type="number" value={formData.deposit} onChange={(e) => handleChange("deposit", e.target.value)} placeholder="15000" className="h-11 rounded-2xl border-slate-200 bg-white" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Available from</Label>
@@ -579,7 +594,7 @@ export default function EditListingPage() {
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-start gap-3 text-sm text-slate-700">
                   <Mail className={`mt-0.5 h-4 w-4 shrink-0 ${POST_ACCENT.text}`} />
-                  <p className="font-medium">Nirma email is shared</p>
+                  <p className="font-medium">Verified email is shared</p>
                 </div>
                 <label className="group flex cursor-pointer items-start gap-3">
                   <Checkbox

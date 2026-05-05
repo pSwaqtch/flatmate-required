@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
       ac: searchParams.get("ac") === "true",
       veg_only: searchParams.get("veg") === "true",
       room_type: searchParams.get("room_type") || undefined,
+      size: searchParams.get("size") || undefined,
       exclude_user_id: user?.id,
       limit,
     };
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
       total_rent: validatedData.totalRent ?? validatedData.rentSharePerPerson,
       rent_share_per_person: validatedData.rentSharePerPerson,
       room_type: validatedData.roomType,
+      size: validatedData.size,
       furnishing: validatedData.furnishing,
       deposit: validatedData.deposit,
       share_phone: validatedData.sharePhone,

@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 
+const SUPPORTED_EMAIL_DOMAINS = ["nirmauni.ac.in", "adaniuni.ac.in"];
+
 export async function POST() {
   try {
     if (process.env.NODE_ENV === "production") {
@@ -11,7 +13,7 @@ export async function POST() {
     await db.query("TRUNCATE users, listings, bookmarks, flatmate_profiles CASCADE");
 
     const areas = ["Gota", "Chandkheda", "Adalaj", "Sola", "SG Road", "Vaishnodevi Circle", "Zundal", "Tragad"];
-    const landmarks = ["Near Satyamev Royal", "ICB City", "Shantigram", "Nirma University", "Gota Bridge", "Applewoods"];
+    const landmarks = ["Near Satyamev Royal", "ICB City", "Shantigram", "Campus", "Gota Bridge", "Applewoods"];
     const branches = ["Computer Science", "Information Technology", "Mechanical Engineering", "Civil Engineering", "Chemical Engineering", "Electrical Engineering"];
     const images = [
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070",
@@ -53,7 +55,7 @@ export async function POST() {
          RETURNING id`,
         [
           name,
-          `seed${i + 1}@nirmauni.ac.in`,
+          `seed${i + 1}@${SUPPORTED_EMAIL_DOMAINS[i % SUPPORTED_EMAIL_DOMAINS.length]}`,
           `+919000000${String(i).padStart(3, "0")}`,
           gender,
           (i % 4) + 1,
@@ -67,10 +69,11 @@ export async function POST() {
 
     // 2. First 5 users get flat listings (15 total, 3 per user)
     const AMENITY_POOL = ["wifi", "ac", "fridge", "tv", "washing", "kitchen", "power_backup", "parking", "cook", "geyser", "gym", "cctv"];
+    const SIZE_POOL = ["1rk", "1bhk", "2bhk", "3bhk", "4bhk"];
     const HIGHLIGHT_POOL = [
       "Attached washroom", "Attached balcony", "Gated society", "Newly built",
       "Separate washrooms", "Market nearby", "Public transport nearby", "Park nearby",
-      "No restriction on timing", "House keeping", "Girls only building", "Close to Nirma",
+      "No restriction on timing", "House keeping", "Girls only building", "Close to campus",
     ];
 
     const pickRandom = <T>(arr: T[], n: number): T[] =>
@@ -82,13 +85,14 @@ export async function POST() {
       const area = areas[i % areas.length];
       const landmark = landmarks[i % landmarks.length];
       const rent = 5000 + Math.round(Math.random() * 8000);
+      const size = SIZE_POOL[i % SIZE_POOL.length];
       const genderPref = ["any", "male", "female", "any"][i % 4];
       const amenities = pickRandom(AMENITY_POOL, 3 + (i % 4));
       const highlights = pickRandom(HIGHLIGHT_POOL, 2 + (i % 4));
       const res = await db.query(
         `INSERT INTO listings (
           user_id, type, title, description, location_area, location_landmark, location_link,
-          gender_preference, total_rent, rent_share_per_person, room_type,
+          gender_preference, total_rent, rent_share_per_person, size, room_type,
           furnishing, move_in_date, photos, share_phone,
           amenities, highlights
         )
@@ -97,14 +101,15 @@ export async function POST() {
         RETURNING id`,
         [
           userId,
-          `${i % 2 === 0 ? "Cozy" : "Spacious"} room in ${area} – ${landmark}`,
-          `Fully verified Nirma student posting this flat. Great connectivity to campus. Listing #${i + 1}.`,
+          `${size.toUpperCase()} ${i % 2 === 0 ? "Cozy" : "Spacious"} room in ${area} – ${landmark}`,
+          `Fully verified student posting this flat. Great connectivity to campus. Listing #${i + 1}.`,
           area,
           landmark,
           `https://www.google.com/maps?q=${23.1 + i * 0.01},${72.5 + i * 0.01}`,
           genderPref,
           rent * 2,
           rent,
+          size,
           i % 2 === 0 ? "private" : "shared",
           i % 2 === 0 ? "furnished" : "semi_furnished",
           [images[i % images.length], images[(i + 1) % images.length]],
@@ -127,7 +132,7 @@ export async function POST() {
         days: 0,
       },
       {
-        about: "2nd year IT girl, love cooking, prefer a veg household. Looking for female flatmates only. Something affordable near Nirma.",
+        about: "2nd year IT girl, love cooking, prefer a veg household. Looking for female flatmates only. Something affordable near campus.",
         areas: ["Sola", "SG Road", "Adalaj"],
         budget: [4000, 7000],
         gender_pref: "female",
@@ -151,7 +156,7 @@ export async function POST() {
         days: 0,
       },
       {
-        about: "Chemical Engg student. Early riser, keep things tidy. Looking for girls-only flat, veg preferred. Commute to Nirma daily.",
+        about: "Chemical Engg student. Early riser, keep things tidy. Looking for girls-only flat, veg preferred. Commute to campus daily.",
         areas: ["SG Road", "Gota", "Chandkheda"],
         budget: [4500, 7500],
         gender_pref: "female",

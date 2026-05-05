@@ -43,6 +43,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       moveInDate: body.move_in_date ?? undefined,
       totalRent: body.total_rent ?? undefined,
       rentSharePerPerson: body.rent_share_per_person ?? undefined,
+      size: body.size,
       roomType: body.room_type,
       sharePhone: body.share_phone,
       deposit: body.deposit ?? undefined,
