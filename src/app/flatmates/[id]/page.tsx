@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, ShieldCheck, Users } from "lucide-react";
 import { ItemActions } from "@/components/item-actions";
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
@@ -55,8 +55,8 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
         </Link>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:items-start">
-        <aside className="space-y-6 lg:sticky lg:top-24">
+      <div className="grid gap-10 lg:grid-cols-[35%_minmax(0,65%)] lg:items-start">
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:pr-10 lg:border-r lg:border-slate-200">
           <div className="space-y-4 border-b border-slate-200 pb-6">
             <div className="flex items-center gap-4">
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[1.75rem] border border-slate-200 bg-slate-100">
@@ -71,7 +71,17 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">{profile.full_name}</h1>
+                  <h1
+                    className="max-w-full overflow-hidden text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl"
+                    style={{
+                      display: "-webkit-box",
+                      WebkitBoxOrient: "vertical",
+                      WebkitLineClamp: 2,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {profile.full_name}
+                  </h1>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Verified
@@ -119,12 +129,8 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
         </aside>
 
         <main className="space-y-8">
-          <section className="space-y-4 border-b border-slate-200 pb-6">
+          <section className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                <Sparkles className="h-3.5 w-3.5" />
-                Flatmate profile
-              </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600">
                 <Users className="h-3.5 w-3.5" />
                 {profile.gender_preference === "any" ? "Open to any" : `${profile.gender_preference} only`}

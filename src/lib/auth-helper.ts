@@ -42,7 +42,10 @@ export async function getServerSessionUid() {
     const { payload } = await jwtVerify(sessionCookie, getJwtSecretBytes());
     return payload.uid && typeof payload.uid === "string" ? payload.uid : null;
   } catch (error) {
-    console.error("Session verification failed", error);
+    // A stale or rotated session cookie should just behave like "not signed in".
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("Session verification failed", error);
+    }
     return null;
   }
 }
