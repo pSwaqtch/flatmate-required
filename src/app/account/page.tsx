@@ -83,6 +83,7 @@ export default async function AccountPage() {
   const listings = account.listings || [];
   const flatmateProfile = account.flatmate_profile;
   const bookmarkCount = Number(account.bookmark_count || 0);
+  const hasActiveListing = listings.some((listing) => listing.is_active);
   const initials = profile?.full_name
     ? profile.full_name.split(" ").map((w: string) => w[0]).slice(0, 2).join("")
     : profile.email?.slice(0, 2).toUpperCase();
@@ -191,7 +192,12 @@ export default async function AccountPage() {
                 }`}>
                   {listing.is_active ? "Active" : "Paused"}
                 </span>
-                <ListingOwnerActions listingId={listing.id} isActive={Boolean(listing.is_active)} compact />
+                <ListingOwnerActions
+                  listingId={listing.id}
+                  isActive={Boolean(listing.is_active)}
+                  compact
+                  canResume={!listing.is_active ? !hasActiveListing : true}
+                />
               </div>
             </div>
           ))}

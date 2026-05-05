@@ -3,19 +3,92 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
-import { AlertCircle, Camera, CheckCircle2, IndianRupee, Loader2, MapPin, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  AlertCircle,
+  BatteryCharging,
+  Camera,
+  CarFront,
+  CheckCircle2,
+  ChefHat,
+  Dumbbell,
+  Flame,
+  IndianRupee,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Refrigerator,
+  ShieldCheck,
+  Snowflake,
+  Sofa,
+  Sparkles,
+  Trash2,
+  Upload,
+  Tv2,
+  UtensilsCrossed,
+  Waves,
+  Wifi,
+} from "lucide-react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioCapsules } from "@/components/radio-capsules";
 import { LocationPicker } from "@/components/location-picker";
 import { CreateFlowShell } from "@/components/create-flow-shell";
+import { POST_ACCENT } from "@/lib/accent";
 
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 5;
+
+const AMENITIES = [
+  { key: "wifi", label: "WiFi" },
+  { key: "ac", label: "AC" },
+  { key: "fridge", label: "Fridge" },
+  { key: "tv", label: "TV" },
+  { key: "washing", label: "Washing Machine" },
+  { key: "kitchen", label: "Kitchen" },
+  { key: "power_backup", label: "Power Backup" },
+  { key: "parking", label: "Parking" },
+  { key: "cook", label: "Cook" },
+  { key: "geyser", label: "Geyser" },
+  { key: "gym", label: "Gym" },
+  { key: "cctv", label: "CCTV" },
+];
+
+const AMENITY_ICON: Record<string, React.ElementType> = {
+  wifi: Wifi,
+  ac: Snowflake,
+  fridge: Refrigerator,
+  tv: Tv2,
+  washing: Waves,
+  kitchen: UtensilsCrossed,
+  power_backup: BatteryCharging,
+  parking: CarFront,
+  cook: ChefHat,
+  geyser: Flame,
+  gym: Dumbbell,
+  cctv: ShieldCheck,
+};
+
+const HIGHLIGHTS = [
+  "Veg only",
+  "Attached washroom",
+  "Attached balcony",
+  "Gated society",
+  "Newly built",
+  "Separate washrooms",
+  "Market nearby",
+  "Public transport nearby",
+  "Park nearby",
+  "No restriction on timing",
+  "House keeping",
+  "Girls only building",
+  "Close to Nirma",
+];
 
 type FormState = {
   title: string;
@@ -29,6 +102,7 @@ type FormState = {
   roomType: string;
   furnishing: string;
   deposit: string;
+  sharePhone: boolean;
   amenities: string[];
   highlights: string[];
 };
@@ -45,6 +119,7 @@ const DEFAULT_FORM: FormState = {
   roomType: "private",
   furnishing: "semi_furnished",
   deposit: "",
+  sharePhone: true,
   amenities: [],
   highlights: [],
 };
@@ -64,6 +139,7 @@ export default function EditListingPage() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasFieldError = (field: keyof FormState | "photos") => Boolean(fieldErrors[field]);
+  const submitError = error || (Object.keys(fieldErrors).length > 0 ? "Please fix the highlighted fields and try again." : "");
 
   useEffect(() => {
     if (!user || !listingId) return;
@@ -97,6 +173,7 @@ export default function EditListingPage() {
           roomType: data.room_type || "private",
           furnishing: data.furnishing || "semi_furnished",
           deposit: data.deposit || "",
+          sharePhone: Boolean(data.share_phone ?? true),
           amenities: Array.isArray(data.amenities) ? data.amenities : [],
           highlights: Array.isArray(data.highlights) ? data.highlights : [],
         });
@@ -200,11 +277,12 @@ export default function EditListingPage() {
           location_landmark: formData.locationLandmark,
           location_link: formData.locationLink,
           gender_preference: formData.genderPreference,
-          move_in_date: formData.moveInDate || null,
+          move_in_date: formData.moveInDate || undefined,
           rent_share_per_person: formData.rentSharePerPerson,
           room_type: formData.roomType,
           furnishing: formData.furnishing,
-          deposit: formData.deposit || null,
+          deposit: formData.deposit || undefined,
+          share_phone: formData.sharePhone,
           amenities: formData.amenities,
           highlights: formData.highlights,
           photos,
@@ -431,18 +509,96 @@ export default function EditListingPage() {
               </div>
             </section>
 
+            <section className="space-y-5 border-b border-slate-200 pb-7">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+                <Sofa className={`h-4 w-4 ${POST_ACCENT.text}`} />
+                Amenities & highlights
+              </h2>
+
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Amenities</p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {AMENITIES.map((a) => {
+                    const selected = formData.amenities.includes(a.key);
+                    const Icon = AMENITY_ICON[a.key] ?? Sparkles;
+                    return (
+                      <button
+                        key={a.key}
+                        type="button"
+                        onClick={() => {
+                          const next = selected
+                            ? formData.amenities.filter((x: string) => x !== a.key)
+                            : [...formData.amenities, a.key];
+                          handleChange("amenities", next);
+                        }}
+                        className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
+                          selected
+                            ? "border-slate-950 bg-slate-50 shadow-sm"
+                            : "border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <Icon className={`h-4 w-4 shrink-0 ${selected ? POST_ACCENT.text : "text-slate-500"}`} />
+                        <span className={`text-sm font-semibold ${selected ? POST_ACCENT.text : "text-slate-700"}`}>{a.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Highlights</p>
+                <div className="flex flex-wrap gap-2">
+                  {HIGHLIGHTS.map((h) => {
+                    const selected = formData.highlights.includes(h);
+                    return (
+                      <button
+                        key={h}
+                        type="button"
+                        onClick={() => {
+                          const next = selected
+                            ? formData.highlights.filter((x: string) => x !== h)
+                            : [...formData.highlights, h];
+                          handleChange("highlights", next);
+                        }}
+                        className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+                          selected
+                            ? "border-slate-950 bg-slate-50 font-semibold text-slate-950 shadow-sm"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {h}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <h2 className="text-sm font-semibold text-slate-950">Contact</h2>
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-start gap-3 text-sm text-slate-700">
+                  <Mail className={`mt-0.5 h-4 w-4 shrink-0 ${POST_ACCENT.text}`} />
+                  <p className="font-medium">Nirma email is shared</p>
+                </div>
+                <label className="group flex cursor-pointer items-start gap-3">
+                  <Checkbox
+                    id="sharePhone"
+                    checked={formData.sharePhone}
+                    onCheckedChange={(val) => handleChange("sharePhone", val === true)}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <p className={`flex items-center gap-1.5 text-sm font-medium text-slate-700 transition-colors ${POST_ACCENT.groupHoverText}`}>
+                      <Phone className="h-3.5 w-3.5" />
+                      Also share my phone number
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </section>
+
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-              {fieldErrors.title || fieldErrors.locationArea || fieldErrors.locationLink || fieldErrors.rentSharePerPerson || fieldErrors.photos ? (
-                <div className="flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mr-auto sm:max-w-md">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>{error}</p>
-                </div>
-              ) : error ? (
-                <div className="flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mr-auto sm:max-w-md">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>{error}</p>
-                </div>
-              ) : null}
               <Button type="button" variant="outline" onClick={() => router.back()} className="h-11 rounded-2xl border-slate-200 px-5 text-sm font-semibold text-slate-700">
                 Cancel
               </Button>
@@ -457,6 +613,13 @@ export default function EditListingPage() {
                 )}
               </Button>
             </div>
+
+            {submitError ? (
+              <div className="flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>{submitError}</p>
+              </div>
+            ) : null}
         </form>
       </CreateFlowShell>
     </ProtectedRoute>

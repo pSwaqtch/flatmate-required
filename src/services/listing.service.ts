@@ -70,6 +70,7 @@ export const ListingService = {
 
     const limit = Math.min(Math.max(filters.limit || 50, 1), 50);
     const limitParam = addParam(limit);
+
     const { rows } = await db.query(`
       SELECT l.*,
              u.full_name as poster_name,

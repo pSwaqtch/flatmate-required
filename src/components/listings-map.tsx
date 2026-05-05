@@ -101,17 +101,25 @@ export function ListingsMap({
         gmpClickable: true,
       });
 
-      const focusPin = () => {
+      const showPinCard = () => {
         setSelected(pin);
-        if (showNavigation) {
-          setSelectedIndex(index);
-          focusMapOnPin(pos);
-        }
+        setSelectedIndex(index);
       };
 
-      marker.addEventListener("gmp-click", focusPin);
-      marker.addEventListener("mouseenter", focusPin);
-      marker.addEventListener("focus", focusPin);
+      const zoomToPin = () => {
+        showPinCard();
+      };
+
+      if (showNavigation) {
+        marker.addEventListener("gmp-click", () => {
+          zoomToPin();
+          focusMapOnPin(pos);
+        });
+        marker.addEventListener("mouseenter", showPinCard);
+        marker.addEventListener("focus", showPinCard);
+      } else {
+        marker.addEventListener("gmp-click", showPinCard);
+      }
       markers.current.push(marker);
       bounds.extend(pos);
     });
@@ -168,17 +176,6 @@ export function ListingsMap({
     });
     return () => cancelAnimationFrame(frame);
     }, [focusListingId, focusMapOnPin, pins]);
-
-  useEffect(() => {
-    if (!showNavigation || embedded || !selected) return;
-    const frame = requestAnimationFrame(() => {
-      focusMapOnPin({
-        lat: Number(selected.latitude),
-        lng: Number(selected.longitude),
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [embedded, focusMapOnPin, selected, showNavigation]);
 
   return (
     <div
@@ -271,6 +268,9 @@ export function ListingsMap({
                   const next = (selectedIndex - 1 + pins.length) % pins.length;
                   setSelectedIndex(next);
                   setSelected(pins[next]);
+                  if (showNavigation && !embedded) {
+                    focusMapOnPin({ lat: Number(pins[next].latitude), lng: Number(pins[next].longitude) });
+                  }
                 }}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950"
                 aria-label="Previous listing"
@@ -286,6 +286,9 @@ export function ListingsMap({
                   const next = (selectedIndex + 1) % pins.length;
                   setSelectedIndex(next);
                   setSelected(pins[next]);
+                  if (showNavigation && !embedded) {
+                    focusMapOnPin({ lat: Number(pins[next].latitude), lng: Number(pins[next].longitude) });
+                  }
                 }}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950"
                 aria-label="Next listing"

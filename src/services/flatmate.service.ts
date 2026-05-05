@@ -73,6 +73,7 @@ export const FlatmateService = {
 
     const limit = Math.min(Math.max(filters.limit || 50, 1), 50);
     const limitParam = addParam(limit);
+
     const { rows } = await db.query(`
       SELECT fp.*,
              u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch

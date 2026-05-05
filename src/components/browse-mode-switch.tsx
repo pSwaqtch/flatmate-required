@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 type Mode = "flats" | "flatmates";
 
@@ -10,7 +11,7 @@ const MODES: Array<{ value: Mode; label: string }> = [
   { value: "flatmates", label: "Flatmates" },
 ];
 
-export function BrowseModeSwitch() {
+export function BrowseModeSwitch({ className }: { className?: string } = {}) {
   const searchParams = useSearchParams();
   const currentMode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
 
@@ -21,7 +22,7 @@ export function BrowseModeSwitch() {
   };
 
   return (
-    <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.35)]">
+    <div className={cn("inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.35)]", className)}>
       {MODES.map(({ value, label }) => {
         const active = currentMode === value;
         return (

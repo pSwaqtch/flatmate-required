@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, Loader2, Mail, MapPinned, Phone, User } from "lucide-react";
+import { Bookmark, Loader2, Mail, MapPinned, Phone, Share2, User } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
 type ContactInfo = {
@@ -29,7 +29,9 @@ export function ItemActions({
   const [revealing, setRevealing] = useState(false);
   const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [saving, setSaving] = useState(false);
+  const [shared, setShared] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearHideTimer = () => {
     if (hideTimerRef.current) {
@@ -38,11 +40,26 @@ export function ItemActions({
     }
   };
 
+  const clearShareTimer = () => {
+    if (shareTimerRef.current) {
+      clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+  };
+
   const scheduleHide = () => {
     clearHideTimer();
     hideTimerRef.current = setTimeout(() => {
       setContact(null);
     }, 3000);
+  };
+
+  const scheduleSharedReset = () => {
+    clearShareTimer();
+    setShared(true);
+    shareTimerRef.current = setTimeout(() => {
+      setShared(false);
+    }, 1800);
   };
 
   const revealContact = async () => {
@@ -105,7 +122,39 @@ export function ItemActions({
     }
   };
 
-  useEffect(() => clearHideTimer, []);
+  const shareListing = async () => {
+    if (itemType !== "listing") return;
+
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    const shareData = {
+      title: document?.title || "Flatmate Required",
+      text: "Check out this listing",
+      url: shareUrl,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard && shareUrl) {
+        await navigator.clipboard.writeText(shareUrl);
+        scheduleSharedReset();
+        return;
+      }
+      scheduleSharedReset();
+    } catch {
+      if (shareUrl && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl).catch(() => {});
+        scheduleSharedReset();
+      }
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      clearHideTimer();
+      clearShareTimer();
+    };
+  }, []);
 
   const isReady = !loading && !!user;
 
@@ -154,32 +203,51 @@ export function ItemActions({
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
         >
           {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <User className="h-4 w-4" />}
-          {isReady ? "Reveal contact" : "Sign in to continue"}
+          {isReady ? "Contact" : "Sign in to continue"}
         </button>
       )}
-
-      {showBookmark ? (
-        <button
-          type="button"
-          onClick={toggleBookmark}
-          disabled={saving || loading}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />}
-          {bookmarked ? "Saved" : "Save"}
-        </button>
-      ) : null}
 
       {itemType === "listing" && directionsHref ? (
         <a
           href={directionsHref}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
         >
           <MapPinned className="h-4 w-4" />
           Directions
         </a>
+      ) : null}
+
+      {showBookmark || itemType === "listing" ? (
+        <div className="grid grid-cols-2 gap-2">
+          {showBookmark ? (
+            <button
+              type="button"
+              onClick={toggleBookmark}
+              disabled={saving || loading}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />}
+              {bookmarked ? "Saved" : "Save"}
+            </button>
+          ) : (
+            <div />
+          )}
+
+          {itemType === "listing" ? (
+            <button
+              type="button"
+              onClick={shareListing}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              <Share2 className="h-4 w-4" />
+              {shared ? "Copied" : "Share"}
+            </button>
+          ) : (
+            <div />
+          )}
+        </div>
       ) : null}
     </div>
   );

@@ -32,6 +32,46 @@ function buildEndpoint(mode: Mode, searchParams: URLSearchParams) {
   return `${endpoint}?${params.toString()}`;
 }
 
+function sortListings(listings: BrowseListing[], sort: string) {
+  const sorted = [...listings];
+  switch (sort) {
+    case "price_low":
+      return sorted.sort((a, b) => {
+        const aPrice = a.rent_share_per_person ?? a.total_rent ?? Number.POSITIVE_INFINITY;
+        const bPrice = b.rent_share_per_person ?? b.total_rent ?? Number.POSITIVE_INFINITY;
+        return aPrice - bPrice || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+    case "price_high":
+      return sorted.sort((a, b) => {
+        const aPrice = a.rent_share_per_person ?? a.total_rent ?? Number.NEGATIVE_INFINITY;
+        const bPrice = b.rent_share_per_person ?? b.total_rent ?? Number.NEGATIVE_INFINITY;
+        return bPrice - aPrice || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+    default:
+      return sorted.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }
+}
+
+function sortFlatmates(flatmates: BrowseFlatmateProfile[], sort: string) {
+  const sorted = [...flatmates];
+  switch (sort) {
+    case "budget_low":
+      return sorted.sort((a, b) => {
+        const aBudget = a.budget_min ?? a.budget_max ?? Number.POSITIVE_INFINITY;
+        const bBudget = b.budget_min ?? b.budget_max ?? Number.POSITIVE_INFINITY;
+        return aBudget - bBudget || new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+      });
+    case "budget_high":
+      return sorted.sort((a, b) => {
+        const aBudget = a.budget_min ?? a.budget_max ?? Number.NEGATIVE_INFINITY;
+        const bBudget = b.budget_min ?? b.budget_max ?? Number.NEGATIVE_INFINITY;
+        return bBudget - aBudget || new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+      });
+    default:
+      return sorted.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+  }
+}
+
 function ResultsSkeleton() {
   return (
     <section className="space-y-4">
@@ -61,7 +101,13 @@ export function BrowseClient() {
   const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const mode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
-  const requestKey = useMemo(() => searchParams.toString(), [searchParams]);
+  const sort = searchParams.get("sort") || "newest";
+  const requestParams = useMemo(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("sort");
+    return params;
+  }, [searchParams]);
+  const requestKey = useMemo(() => requestParams.toString(), [requestParams]);
   const [state, setState] = useState<LoadState>({
     status: "loading",
     listings: [],
@@ -100,6 +146,16 @@ export function BrowseClient() {
     return () => controller.abort();
   }, [authLoading, mode, requestKey, user]);
 
+  const listings = useMemo(
+    () => (state.status === "ready" || state.status === "error" ? sortListings(state.listings, sort) : state.listings),
+    [sort, state]
+  );
+
+  const flatmates = useMemo(
+    () => (state.status === "ready" || state.status === "error" ? sortFlatmates(state.flatmates, sort) : state.flatmates),
+    [sort, state]
+  );
+
   if (state.status === "loading") return <ResultsSkeleton />;
 
   if (state.status === "error") {
@@ -121,5 +177,5 @@ export function BrowseClient() {
     );
   }
 
-  return <BrowseResults mode={mode} listings={state.listings} flatmates={state.flatmates} />;
+  return <BrowseResults mode={mode} listings={listings} flatmates={flatmates} />;
 }

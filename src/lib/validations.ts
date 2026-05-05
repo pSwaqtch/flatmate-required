@@ -10,7 +10,7 @@ export const ListingSchema = z.object({
   moveInDate: z.string().optional(),
   totalRent: z.coerce.number().positive().optional(),
   rentSharePerPerson: z.coerce.number().positive(),
-  roomType: z.enum(["private", "shared"]),
+  roomType: z.enum(["private", "shared", "entire_flat"]),
   furnishing: z.enum(["unfurnished", "semi_furnished", "furnished"]),
   deposit: z.coerce.number().optional(),
   sharePhone: z.boolean().default(true),
