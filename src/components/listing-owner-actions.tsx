@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, PencilLine, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { Eye, Loader2, PencilLine, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
 export function ListingOwnerActions({
@@ -67,6 +67,14 @@ export function ListingOwnerActions({
 
   return (
     <div className={`flex flex-wrap gap-2 ${compact ? "justify-end" : ""}`}>
+      <Link
+        href={`/listings/${listingId}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 ${sizeClasses}`}
+      >
+        <Eye className="h-3.5 w-3.5" />
+        View
+      </Link>
+
       <Link
         href={`/listings/${listingId}/edit`}
         className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 ${sizeClasses}`}

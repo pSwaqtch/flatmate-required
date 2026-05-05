@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, PencilLine, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { Eye, Loader2, PencilLine, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
 type FlatmateProfile = {
@@ -92,6 +92,11 @@ export function FlatmateOwnerActions({
 
   return (
     <div className="flex flex-wrap gap-2 justify-end">
+      <Link href={`/flatmates/${profile.id}`} className={cls}>
+        <Eye className="h-3.5 w-3.5" />
+        View
+      </Link>
+
       <Link href="/listings/new/flatmate" className={cls}>
         <PencilLine className="h-3.5 w-3.5" />
         Edit

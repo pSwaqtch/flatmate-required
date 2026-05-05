@@ -96,13 +96,13 @@ export const FlatmateService = {
     return rows[0] || null;
   },
 
-  async getById(id: string): Promise<(FlatmateProfile & { phone?: string }) | null> {
+  async getById(id: string, currentUserId: string | null = null): Promise<(FlatmateProfile & { phone?: string }) | null> {
     const { rows } = await db.query(
       `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.phone
        FROM flatmate_profiles fp
        JOIN users u ON u.id = fp.user_id
-       WHERE fp.id = $1 AND fp.is_visible = true`,
-      [id]
+       WHERE fp.id = $1 AND (fp.is_visible = true OR fp.user_id = $2::uuid)`,
+      [id, currentUserId]
     );
     return rows[0] || null;
   },

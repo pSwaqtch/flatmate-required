@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2, RotateCcw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { BrowseResults, type BrowseFlatmateProfile, type BrowseListing } from "@/components/browse-results";
+import { useAuth } from "@/components/auth-provider";
 
 type Mode = "flats" | "flatmates";
 
@@ -57,6 +58,7 @@ function ResultsSkeleton() {
 }
 
 export function BrowseClient() {
+  const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const mode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
   const requestKey = useMemo(() => searchParams.toString(), [searchParams]);
@@ -67,13 +69,17 @@ export function BrowseClient() {
   });
 
   useEffect(() => {
+    if (authLoading) return;
+
     const controller = new AbortController();
 
     async function load() {
       setState((current) => ({ ...current, status: "loading" }));
       try {
+        const idToken = user ? await user.getIdToken() : null;
         const res = await fetch(buildEndpoint(mode, new URLSearchParams(requestKey)), {
           signal: controller.signal,
+          headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
         });
         if (!res.ok) throw new Error(`Browse request failed with ${res.status}`);
         const data = await res.json();
@@ -92,7 +98,7 @@ export function BrowseClient() {
 
     void load();
     return () => controller.abort();
-  }, [mode, requestKey]);
+  }, [authLoading, mode, requestKey, user]);
 
   if (state.status === "loading") return <ResultsSkeleton />;
 

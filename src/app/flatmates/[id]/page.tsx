@@ -6,6 +6,7 @@ import { ItemActions } from "@/components/item-actions";
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
 import { FlatmateService } from "@/services/flatmate.service";
+import { getServerUser } from "@/lib/auth-helper";
 
 const ROOM_LABEL: Record<string, string> = {
   private: "Private room",
@@ -32,10 +33,11 @@ function initials(name?: string | null) {
 export const preferredRegion = "bom1";
 
 export default async function FlatmateDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await getServerUser();
   const { id } = await params;
-  const profile = await FlatmateService.getById(id);
+  const profile = await FlatmateService.getById(id, user?.id || null);
 
-  if (!profile || !profile.is_visible) {
+  if (!profile) {
     redirect("/browse");
   }
 
