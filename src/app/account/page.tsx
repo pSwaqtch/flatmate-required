@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import Image from "next/image";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
+import { AccountPhoneVerification } from "@/components/account-phone-verification";
 import type { UserProfile, Listing } from "@/types";
 import type { FlatmateProfile } from "@/services/flatmate.service";
 
@@ -144,6 +145,8 @@ export default async function AccountPage() {
           Post
         </Link>
       </div>
+
+      <AccountPhoneVerification initialPhoneNumber={profile.phone} phoneVerified={Boolean(profile.phone_verified)} />
 
       <section className="mt-7">
         <div className="flex items-center justify-between gap-3">

@@ -2,11 +2,13 @@
 
 import React, { useState, useRef } from "react";
 import { 
+  linkWithCredential,
+  PhoneAuthProvider,
   RecaptchaVerifier,
-  signInWithPhoneNumber,
-  ConfirmationResult
+  updatePhoneNumber,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,25 +21,39 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from "@/components/ui/input-otp";
-import { Phone, CheckCircle2, Loader2 } from "lucide-react";
+import { Phone, Loader2 } from "lucide-react";
 
 interface PhoneVerificationDialogProps {
-  onSuccess: (phoneNumber: string) => Promise<void>;
+  onSuccess: (phoneNumber: string, idToken: string) => Promise<void>;
   initialPhoneNumber?: string;
-  trigger?: React.ReactNode;
+  trigger?: React.ReactElement;
 }
 
 export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", trigger }: PhoneVerificationDialogProps) {
+  const { user } = useAuth();
   const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
   const [otp, setOtp] = useState("");
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [verificationId, setVerificationId] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   
   const recaptchaWrapperRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
+
+  const formatPhoneNumber = (value: string) => {
+    const trimmed = value.trim().replace(/\s+/g, "");
+    if (trimmed.startsWith("+")) return trimmed;
+    return `+91${trimmed.replace(/^0+/, "")}`;
+  };
+
+  const resetRecaptcha = () => {
+    if (recaptchaVerifier.current) {
+      recaptchaVerifier.current.clear();
+      recaptchaVerifier.current = null;
+    }
+  };
 
   const initRecaptcha = () => {
     if (!recaptchaVerifier.current && recaptchaWrapperRef.current) {
@@ -52,34 +68,55 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
     setLoading(true);
     setError("");
     try {
-      initRecaptcha();
-      const formattedPhone = phoneNumber.startsWith("+") ? phoneNumber : `+91${phoneNumber}`;
-      const result = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current!);
-      setConfirmationResult(result);
-      setShowOtpInput(true);
-    } catch (err: any) {
-      setError(err.message);
-      if (recaptchaVerifier.current) {
-        recaptchaVerifier.current.clear();
-        recaptchaVerifier.current = null;
+      if (!user) {
+        setError("Sign in again before verifying your phone.");
+        return;
       }
+      initRecaptcha();
+      const formattedPhone = formatPhoneNumber(phoneNumber);
+      const phoneProvider = new PhoneAuthProvider(auth);
+      const nextVerificationId = await phoneProvider.verifyPhoneNumber(formattedPhone, recaptchaVerifier.current!);
+      setPhoneNumber(formattedPhone);
+      setVerificationId(nextVerificationId);
+      setShowOtpInput(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send verification code.");
+      resetRecaptcha();
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
-    if (!confirmationResult) return;
+    if (!verificationId || !user) return;
     setLoading(true);
     setError("");
     try {
-      const result = await confirmationResult.confirm(otp);
-      if (result.user.phoneNumber) {
-        await onSuccess(result.user.phoneNumber);
-        setIsOpen(false);
+      const credential = PhoneAuthProvider.credential(verificationId, otp);
+      try {
+        await linkWithCredential(user, credential);
+      } catch (linkError) {
+        const code = (linkError as { code?: string }).code;
+        if (code === "auth/provider-already-linked") {
+          await updatePhoneNumber(user, credential);
+        } else {
+          throw linkError;
+        }
       }
-    } catch (err: any) {
-      setError("Invalid OTP. Please try again.");
+
+      const idToken = await user.getIdToken(true);
+      await onSuccess(user.phoneNumber || phoneNumber, idToken);
+      setIsOpen(false);
+      setShowOtpInput(false);
+      setOtp("");
+      setVerificationId("");
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === "auth/credential-already-in-use") {
+        setError("This phone number is already linked to another account.");
+      } else {
+        setError("Invalid OTP. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -89,7 +126,7 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger 
         render={
-          (trigger as any) || (
+          trigger || (
             <Button variant="outline" size="sm" className="rounded-xl gap-2 font-bold text-blue-600 border-blue-200">
               <Phone className="h-4 w-4" /> Verify Phone
             </Button>
