@@ -8,6 +8,8 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Unknown error";
 }
 
+export const preferredRegion = "bom1";
+
 export async function GET(req: NextRequest) {
   try {
     const user = await getAuthUser(req);

@@ -4,10 +4,13 @@ import { ListingService } from "@/services/listing.service";
 import { SecurityService } from "@/services/security.service";
 import { ListingSchema } from "@/lib/validations";
 
+export const preferredRegion = "bom1";
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const user = await getAuthUser(req);
+    const hasAuth = req.headers.get("authorization")?.startsWith("Bearer ") ?? false;
+    const user = hasAuth ? await getAuthUser(req) : null;
     const limitParam = Number(searchParams.get("limit") || "50");
     const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 50) : 50;
     const filters = {
@@ -24,7 +27,11 @@ export async function GET(req: NextRequest) {
     // Note: Since all listings are 'has_flat' now, we don't need a type filter
     const listings = await ListingService.getAll(filters);
 
-    return NextResponse.json(listings);
+    return NextResponse.json(listings, {
+      headers: hasAuth
+        ? { "Cache-Control": "private, no-store" }
+        : { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300" },
+    });
   } catch (error: unknown) {
     console.error("GET listings error:", error);
     return NextResponse.json({ error: "Failed to fetch listings" }, { status: 500 });

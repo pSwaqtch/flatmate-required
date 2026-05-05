@@ -6,6 +6,7 @@ const KEY = "listings:map-pins";
 const TTL = 60;
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export async function GET() {
   try {

@@ -52,6 +52,8 @@ type ListingDetail = Listing & {
   location_landmark?: string | null;
 };
 
+export const preferredRegion = "bom1";
+
 export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getServerUser();
   const { id } = await params;

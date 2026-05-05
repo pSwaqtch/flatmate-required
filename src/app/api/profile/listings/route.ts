@@ -2,6 +2,8 @@ import { getAuthUser } from "@/lib/auth-helper";
 import { NextRequest, NextResponse } from "next/server";
 import { ListingService } from "@/services/listing.service";
 
+export const preferredRegion = "bom1";
+
 export async function GET(req: NextRequest) {
   try {
     const user = await getAuthUser(req);

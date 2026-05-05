@@ -29,6 +29,8 @@ function initials(name?: string | null) {
     .join("");
 }
 
+export const preferredRegion = "bom1";
+
 export default async function FlatmateDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await FlatmateService.getById(id);

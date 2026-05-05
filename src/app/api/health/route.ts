@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export async function GET() {
   try {
@@ -10,11 +11,13 @@ export async function GET() {
       status: "healthy", 
       database: res.rows[0].connected === 1 ? "connected" : "error" 
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    const stack = error instanceof Error ? error.stack : undefined;
     return NextResponse.json({ 
       status: "unhealthy", 
-      error: error.message,
-      stack: process.env.NODE_ENV === "development" ? error.stack : undefined
+      error: message,
+      stack: process.env.NODE_ENV === "development" ? stack : undefined
     }, { status: 500 });
   }
 }

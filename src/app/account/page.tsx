@@ -11,6 +11,7 @@ import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export default async function AccountPage() {
   const user = await getServerUser();

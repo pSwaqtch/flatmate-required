@@ -4,6 +4,8 @@ import { Bookmark, ArrowRight, ShieldCheck } from "lucide-react";
 import { getServerUser } from "@/lib/auth-helper";
 import { db } from "@/lib/db";
 
+export const preferredRegion = "bom1";
+
 export default async function SavedPage() {
   const user = await getServerUser();
   if (!user) redirect("/auth");
