@@ -27,6 +27,7 @@ type AuthMode = "login" | "signup";
 type AuthError = { code?: string; message: string; customData?: { operationType?: string } };
 type MultiFactorError = Parameters<typeof getMultiFactorResolver>[1];
 type AuthSyncResponse = { error?: string };
+type PhoneLoginResponse = { email?: string; error?: string; message?: string };
 const EMAIL_VERIFICATION_BYPASS = new Set(["test@nirmauni.ac.in"]);
 
 const GOOGLE_ICON = (
@@ -105,7 +106,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
   };
 
   const getAuthErrorMessage = (err: AuthError) => {
-    if (err.code === "auth/invalid-credential") return "Incorrect email or password.";
+    if (err.code === "auth/invalid-credential") return "Incorrect email/phone or password.";
     if (err.code === "auth/email-already-in-use") return "An account already exists for this email. Sign in instead.";
     if (err.code === "auth/weak-password") return "Use a password with at least 6 characters.";
     if (err.code === "auth/too-many-requests") return "Too many attempts. Wait a bit and try again.";
@@ -113,12 +114,35 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     return err.message || "Authentication failed. Please try again.";
   };
 
+  const resolveLoginEmail = async (identifier: string) => {
+    const normalizedIdentifier = identifier.trim().toLowerCase();
+    if (normalizedIdentifier.includes("@")) {
+      if (!normalizedIdentifier.endsWith("@nirmauni.ac.in")) {
+        throw new Error("Use your @nirmauni.ac.in email address.");
+      }
+      return normalizedIdentifier;
+    }
+
+    const res = await fetch("/api/auth/resolve-phone-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: normalizedIdentifier }),
+    });
+    const payload = (await res.json().catch(() => null)) as PhoneLoginResponse | null;
+
+    if (!res.ok || !payload?.email) {
+      throw new Error(payload?.message || payload?.error || "No verified account found for this phone number.");
+    }
+
+    return payload.email;
+  };
+
   const handleEmailPasswordAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const normalizedEmail = email.trim().toLowerCase();
+    const identifier = email.trim();
     const trimmedName = fullName.trim();
 
-    if (!normalizedEmail.endsWith("@nirmauni.ac.in")) {
+    if (mode === "signup" && !identifier.toLowerCase().endsWith("@nirmauni.ac.in")) {
       setError("Use your @nirmauni.ac.in email address.");
       return;
     }
@@ -135,6 +159,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     setError("");
     setNotice("");
     try {
+      const normalizedEmail = mode === "login" ? await resolveLoginEmail(identifier) : identifier.toLowerCase();
       const result =
         mode === "signup"
           ? await createUserWithEmailAndPassword(auth, normalizedEmail, password)
@@ -329,16 +354,16 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email">Nirma email</Label>
+              <Label htmlFor="email">{mode === "login" ? "Nirma email or phone" : "Nirma email"}</Label>
               <Input
                 id="email"
-                type="email"
-                autoComplete="email"
+                type={mode === "login" ? "text" : "email"}
+                autoComplete={mode === "login" ? "username" : "email"}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={loading}
                 className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                placeholder="name@nirmauni.ac.in"
+                placeholder={mode === "login" ? "name@nirmauni.ac.in or +91 phone" : "name@nirmauni.ac.in"}
               />
             </div>
             <div className="space-y-2">

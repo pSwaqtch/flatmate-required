@@ -10,8 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { RadioCapsules } from "@/components/radio-capsules";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Save, Loader2, Eye, EyeOff, Phone, Mail, Sofa, Users, BedDouble, Wifi, Snowflake, Refrigerator, Tv2, Waves, UtensilsCrossed, BatteryCharging, CarFront, ChefHat, Flame, Dumbbell, ShieldCheck, Sparkles } from "lucide-react";
+import { Save, Loader2, Eye, EyeOff, Phone, Mail, Sofa, Users, BedDouble, Wifi, Snowflake, Refrigerator, Tv2, Waves, UtensilsCrossed, BatteryCharging, CarFront, ChefHat, Flame, Dumbbell, ShieldCheck, Sparkles } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { CreateFlowShell } from "@/components/create-flow-shell";
@@ -81,42 +80,80 @@ const DEFAULT_FORM: FlatmateForm = {
   highlights: [],
 };
 
+type FlatmateProfileResponse = {
+  is_visible?: boolean | null;
+  budget_min?: number | string | null;
+  budget_max?: number | string | null;
+  preferred_areas?: string[] | null;
+  gender_preference?: string | null;
+  move_in_date?: string | null;
+  room_type?: string | null;
+  about?: string | null;
+  share_phone?: boolean | null;
+  amenities?: string[] | null;
+  highlights?: string[] | null;
+};
+
+const PROFILE_CACHE_KEY = "flatmate_profile_form";
+
+function profileToForm(data: FlatmateProfileResponse): FlatmateForm {
+  return {
+    is_visible: Boolean(data.is_visible ?? true),
+    budget_min: String(data.budget_min ?? ""),
+    budget_max: String(data.budget_max ?? ""),
+    preferred_areas: (data.preferred_areas || []).join(", "),
+    gender_preference: String(data.gender_preference ?? "any"),
+    move_in_date: data.move_in_date ? data.move_in_date.split("T")[0] : "",
+    room_type: String(data.room_type ?? "shared"),
+    about: String(data.about ?? ""),
+    share_phone: data.share_phone !== false,
+    amenities: Array.isArray(data.amenities) ? data.amenities : [],
+    highlights: Array.isArray(data.highlights) ? data.highlights : [],
+  };
+}
+
+function getInitialForm() {
+  if (typeof window === "undefined") return DEFAULT_FORM;
+  try {
+    const cached = sessionStorage.getItem(PROFILE_CACHE_KEY);
+    if (cached) return { ...DEFAULT_FORM, ...JSON.parse(cached) };
+  } catch {}
+  return DEFAULT_FORM;
+}
+
 export default function NewFlatmatePage() {
   const { user } = useAuth();
   const router = useRouter();
-  const [form, setForm] = useState<FlatmateForm>(DEFAULT_FORM);
-  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState<FlatmateForm>(getInitialForm);
+  const [restoring, setRestoring] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
     (async () => {
+      setRestoring(true);
       try {
         const idToken = await user.getIdToken();
         const res = await fetch("/api/profile/flatmate", {
           headers: { Authorization: `Bearer ${idToken}` },
         });
         if (res.ok) {
-          const data = await res.json();
+          const data = (await res.json()) as FlatmateProfileResponse | null;
           if (data) {
-            setForm({
-              is_visible: Boolean(data.is_visible ?? true),
-              budget_min: String(data.budget_min ?? ""),
-              budget_max: String(data.budget_max ?? ""),
-              preferred_areas: (data.preferred_areas || []).join(", "),
-              gender_preference: String(data.gender_preference ?? "any"),
-              move_in_date: data.move_in_date ? data.move_in_date.split("T")[0] : "",
-              room_type: String(data.room_type ?? "shared"),
-              about: String(data.about ?? ""),
-              share_phone: data.share_phone !== false,
-              amenities: Array.isArray(data.amenities) ? data.amenities : [],
-              highlights: Array.isArray(data.highlights) ? data.highlights : [],
-            });
+            const nextForm = profileToForm(data);
+            try { sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(nextForm)); } catch {}
+            if (!cancelled) setForm(nextForm);
           }
         }
       } catch {}
-      finally { setLoading(false); }
+      finally {
+        if (!cancelled) setRestoring(false);
+      }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const set = <K extends keyof FlatmateForm>(key: K, value: FlatmateForm[K]) =>
@@ -148,6 +185,7 @@ export default function NewFlatmatePage() {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
+        try { sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(form)); } catch {}
         toast.success("Profile published — flat owners can now find you!");
         router.push("/browse?mode=flatmates");
       } else {
@@ -161,16 +199,6 @@ export default function NewFlatmatePage() {
     }
   };
 
-  if (loading) {
-    return (
-      <ProtectedRoute>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <Loader2 className={`h-6 w-6 animate-spin ${POST_ACCENT.text}`} />
-        </div>
-      </ProtectedRoute>
-    );
-  }
-
   return (
     <ProtectedRoute>
       <CreateFlowShell
@@ -179,6 +207,13 @@ export default function NewFlatmatePage() {
         backHref="/post"
         backLabel="Back"
       >
+        {restoring && (
+          <div className="mb-5 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+            <Loader2 className={`h-4 w-4 animate-spin ${POST_ACCENT.text}`} />
+            Restoring your saved profile...
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-10">
           <section className="space-y-4 border-b border-slate-200 pb-8">
             <div className="flex items-center justify-between gap-3">

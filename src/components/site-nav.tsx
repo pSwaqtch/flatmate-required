@@ -11,6 +11,11 @@ const PUBLIC_LINKS = [
   { href: "/browse", label: "Browse", icon: Search },
 ];
 
+const GUEST_MOBILE_LINKS = [
+  ...PUBLIC_LINKS,
+  { href: "/auth", label: "Sign in", icon: LogIn },
+];
+
 const AUTH_LINKS = [
   { href: "/post", label: "Post", icon: PlusCircle },
   { href: "/saved", label: "Saved", icon: Bookmark },
@@ -94,8 +99,8 @@ export function SiteNav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur-xl lg:hidden">
-        <div className={`mx-auto grid max-w-7xl gap-1 px-2 py-2 ${user ? "grid-cols-5" : "grid-cols-2"}`}>
-          {(user ? [...PUBLIC_LINKS, ...AUTH_LINKS] : PUBLIC_LINKS).map(({ href, label, icon: Icon }) => {
+        <div className={`mx-auto grid max-w-7xl gap-1 px-2 py-2 ${user ? "grid-cols-5" : "grid-cols-3"}`}>
+          {(user ? [...PUBLIC_LINKS, ...AUTH_LINKS] : GUEST_MOBILE_LINKS).map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
               <Link
