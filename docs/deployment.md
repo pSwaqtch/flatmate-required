@@ -87,22 +87,32 @@ Add a second block to `/etc/caddy/Caddyfile`:
 
 ```caddy
 media.yourdomain.com {
-    # Only proxy /uploads/* reads publicly.
-    # Upload writes go directly from Vercel → VM:4100 (never through Caddy).
+    # Allow Vercel API → media server uploads. Auth is enforced by X-Upload-Token.
+    handle /api/upload {
+        reverse_proxy 127.0.0.1:4100
+    }
+
+    # Serve uploaded images publicly
     handle /uploads/* {
         reverse_proxy 127.0.0.1:4100
     }
 
-    # Block everything else — /api/upload must not be publicly reachable.
+    # Block everything else
     respond 404
 }
 ```
 
-Test that the upload endpoint is blocked after deploy:
+Set `MEDIA_UPLOAD_URL` on Vercel to the HTTPS URL (not the raw VM IP):
 
 ```bash
-curl -i https://media.yourdomain.com/api/upload
-# Expected: HTTP 404
+MEDIA_UPLOAD_URL=https://media.yourdomain.com/api/upload
+```
+
+Test the endpoint responds (401 = reachable, token auth working):
+
+```bash
+curl -i https://media.yourdomain.com/api/upload -X POST
+# Expected: HTTP 401 Unauthorized
 ```
 
 ---

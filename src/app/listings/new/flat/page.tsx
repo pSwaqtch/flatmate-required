@@ -149,6 +149,12 @@ export default function CreateListingPage() {
               },
               body: JSON.stringify({ image: reader.result })
             });
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              setError(err.error || `Upload failed (${res.status})`);
+              resolve();
+              return;
+            }
             const data = await res.json();
             if (data.url) {
               setPhotos(prev => {
@@ -162,6 +168,7 @@ export default function CreateListingPage() {
         });
       } catch (err) {
         console.error("Upload error:", err);
+        setError("Upload failed. Please try again.");
       }
     }
     setUploading(null);
