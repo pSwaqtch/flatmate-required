@@ -45,14 +45,14 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-col">
-            <div className="flex flex-col flex-1 rounded-[1.75rem] border border-slate-200 bg-white p-3 sm:p-4">
+            <div className="flex min-h-[620px] flex-col flex-1 rounded-[1.75rem] border border-slate-200 bg-white p-3 sm:p-4">
               <div className="flex items-center justify-between px-1 pb-3">
                 <p className="text-sm font-semibold text-slate-950">Live campus map</p>
                 <Link href="/browse" className="text-xs font-semibold text-slate-600 hover:text-slate-950">
                   Open browse
                 </Link>
               </div>
-              <ListingsMap />
+              <ListingsMap showNavigation />
             </div>
           </div>
         </div>

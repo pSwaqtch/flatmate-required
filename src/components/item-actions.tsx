@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Bookmark, Loader2, Mail, Phone } from "lucide-react";
+import { Bookmark, Loader2, Mail, MapPinned, Phone, User } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
 type ContactInfo = {
@@ -15,11 +15,13 @@ export function ItemActions({
   itemType,
   initialBookmarked = false,
   showBookmark = itemType === "listing",
+  directionsHref,
 }: {
   itemId: string;
   itemType: "listing" | "flatmate";
   initialBookmarked?: boolean;
   showBookmark?: boolean;
+  directionsHref?: string | null;
 }) {
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -110,34 +112,38 @@ export function ItemActions({
   return (
     <div className="space-y-2">
       {contact ? (
-        <div
-          className="space-y-3"
-          onMouseMove={scheduleHide}
-          onMouseEnter={scheduleHide}
-          onTouchStart={scheduleHide}
-          onFocusCapture={scheduleHide}
-        >
+        <div className="space-y-2">
           {contact.email ? (
-            <div className="flex items-start gap-3">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Email</p>
-                <a href={`mailto:${contact.email}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
-                  {contact.email}
-                </a>
-              </div>
-            </div>
+            <a
+              href={`mailto:${contact.email}`}
+              className="inline-flex h-11 w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              onMouseMove={scheduleHide}
+              onMouseEnter={scheduleHide}
+              onTouchStart={scheduleHide}
+              onFocusCapture={scheduleHide}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Mail className="h-4 w-4 text-slate-500" />
+                Email
+              </span>
+              <span className="truncate font-medium text-slate-500">{contact.email}</span>
+            </a>
           ) : null}
           {contact.phone ? (
-            <div className="flex items-start gap-3">
-              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Phone</p>
-                <a href={`tel:${contact.phone}`} className="mt-1 block truncate text-sm font-medium text-slate-950 hover:text-slate-600">
-                  {contact.phone}
-                </a>
-              </div>
-            </div>
+            <a
+              href={`tel:${contact.phone}`}
+              className="inline-flex h-11 w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              onMouseMove={scheduleHide}
+              onMouseEnter={scheduleHide}
+              onTouchStart={scheduleHide}
+              onFocusCapture={scheduleHide}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Phone className="h-4 w-4 text-slate-500" />
+                Call
+              </span>
+              <span className="truncate font-medium text-slate-500">{contact.phone}</span>
+            </a>
           ) : null}
         </div>
       ) : (
@@ -147,7 +153,7 @@ export function ItemActions({
           disabled={revealing || loading}
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
         >
-          {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
+          {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <User className="h-4 w-4" />}
           {isReady ? "Reveal contact" : "Sign in to continue"}
         </button>
       )}
@@ -162,6 +168,18 @@ export function ItemActions({
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />}
           {bookmarked ? "Saved" : "Save"}
         </button>
+      ) : null}
+
+      {itemType === "listing" && directionsHref ? (
+        <a
+          href={directionsHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+        >
+          <MapPinned className="h-4 w-4" />
+          Directions
+        </a>
       ) : null}
     </div>
   );

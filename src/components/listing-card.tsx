@@ -42,7 +42,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
       <article className="bg-white rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
 
         {/* Photo */}
-        <div className="relative h-48 bg-muted overflow-hidden">
+        <div className="relative h-24 bg-muted overflow-hidden">
           <Image
             src={photo}
             alt={listing.title}
@@ -50,12 +50,11 @@ export function ListingCard({ listing }: { listing: Listing }) {
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-          {/* Price chip — bottom left over image */}
-          <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-black/50 to-transparent" />
+          {/* Rent chip — bottom left over image */}
           <div className="absolute bottom-3 left-3">
-            <span className="text-white font-bold text-base drop-shadow">
+            <span className="inline-flex items-center rounded-full bg-slate-950/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur">
               ₹{price}
-              <span className="text-white/80 font-normal text-xs ml-1">/mo</span>
+              <span className="ml-1 font-normal text-white/75">/mo</span>
             </span>
           </div>
           {/* Gender chip — top right */}
@@ -68,38 +67,38 @@ export function ListingCard({ listing }: { listing: Listing }) {
         </div>
 
         {/* Body */}
-        <div className="p-4 space-y-2.5">
+        <div className="space-y-2.5 p-3.5 sm:p-4">
           <div>
-            <h3 className="font-semibold text-foreground text-[15px] line-clamp-1 group-hover:text-primary transition-colors">
+            <h3 className="font-semibold text-[15px] text-foreground line-clamp-1 transition-colors group-hover:text-primary">
               {listing.title}
             </h3>
-            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+            <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
               <MapPin className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{listing.location_area}</span>
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex flex-wrap items-center gap-1.5">
             {listing.move_in_date && (
-              <span className="text-[11px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                 <CalendarDays className="mr-1 inline-block h-3 w-3" />
                 From <FormattedDate date={listing.move_in_date} options={{ month: "short", year: "2-digit" }} />
               </span>
             )}
             {listing.amenities?.includes("ac") && (
-              <span className="text-[11px] font-medium bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
                 <Snowflake className="mr-1 inline-block h-3 w-3" />
                 AC
               </span>
             )}
             {listing.highlights?.includes("Veg only") && (
-              <span className="text-[11px] font-medium bg-green-50 text-green-700 px-2 py-0.5 rounded-full">
+              <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700">
                 <Salad className="mr-1 inline-block h-3 w-3" />
                 Veg
               </span>
             )}
             {listing.room_type && (
-              <span className="text-[11px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-full capitalize">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
                 {listing.room_type}
               </span>
             )}

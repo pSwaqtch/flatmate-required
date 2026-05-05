@@ -41,12 +41,6 @@ function money(value?: number | null) {
   return `₹${Math.round(value).toLocaleString("en-IN")}`;
 }
 
-function personChip(gender: string) {
-  if (gender === "male") return "Boys";
-  if (gender === "female") return "Girls";
-  return "Co-ed";
-}
-
 function initials(name: string) {
   return name
     .trim()
@@ -66,7 +60,7 @@ function ListingCard({ item }: { item: BrowseListing }) {
       href={`/listings/${item.id}`}
       className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-slate-300"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+      <div className="relative h-48 overflow-hidden bg-slate-100">
         {photo ? (
           <Image src={photo} alt={item.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         ) : (
@@ -78,9 +72,6 @@ function ListingCard({ item }: { item: BrowseListing }) {
             <ShieldCheck className="mr-1 inline-block h-3.5 w-3.5" />
             {item.poster_name}
           </span>
-          <span className="rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur">
-            {personChip(item.gender_preference)}
-          </span>
         </div>
 
         {item.room_type && (
@@ -88,34 +79,34 @@ function ListingCard({ item }: { item: BrowseListing }) {
             {item.room_type}
           </div>
         )}
+
+        {item.move_in_date && (
+          <div className="absolute bottom-3 right-3 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur">
+            <CalendarDays className="mr-1 inline-block h-3.5 w-3.5" />
+            Move-in <FormattedDate date={item.move_in_date} options={{ month: "short", day: "numeric" }} />
+          </div>
+        )}
+
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 p-4">
-        <div className="space-y-1.5">
-          <h3 className="text-lg font-semibold tracking-tight text-slate-950 group-hover:text-slate-700">
+      <div className="flex flex-1 flex-col gap-5 p-4">
+        <div className="space-y-2">
+          <h3 className="text-[18px] font-semibold leading-snug tracking-tight text-slate-950 group-hover:text-slate-700">
             {item.title}
           </h3>
-          <p className="flex items-center gap-1.5 text-sm text-slate-500">
-            <MapPin className="h-4 w-4 shrink-0" />
-            {item.location_area}
-          </p>
-        </div>
-
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Rent</p>
-            <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
+          <div className="flex items-start justify-between gap-3">
+            <p className="shrink-0 text-right text-2xl font-semibold tracking-tight text-slate-950">
               {money(price)}
               <span className="ml-1 text-sm font-normal text-slate-500">/mo</span>
             </p>
+            <p className="flex min-w-0 items-center gap-1.5 text-sm text-slate-500">
+              <MapPin className="h-4 w-4 shrink-0" />
+              <span className="truncate">{item.location_area}</span>
+            </p>
           </div>
-
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 transition-transform group-hover:translate-x-0.5">
-            <ArrowUpRight className="h-4 w-4" />
-          </span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {(item.amenities || []).slice(0, 2).map((tag) => (
             <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-500">
               {tag}
@@ -128,12 +119,6 @@ function ListingCard({ item }: { item: BrowseListing }) {
           ))}
         </div>
 
-        {item.move_in_date && (
-          <p className="flex items-center gap-1.5 text-xs text-slate-500">
-            <CalendarDays className="h-3.5 w-3.5" />
-            Move-in <FormattedDate date={item.move_in_date} options={{ month: "short", day: "numeric" }} />
-          </p>
-        )}
       </div>
     </Link>
   );

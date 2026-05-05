@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "media.krupalvirani.com",
+      },
+      {
+        protocol: "https",
+        hostname: "commons.wikimedia.org",
       }
     ],
   },

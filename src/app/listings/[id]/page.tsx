@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertCircle, ArrowLeft, MapPin, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, MapPin, ShieldCheck, Users } from "lucide-react";
 import { ItemActions } from "@/components/item-actions";
 import { ItemGallery } from "@/components/item-gallery";
 import { FormattedDate } from "@/components/formatted-date";
@@ -89,16 +89,10 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)] lg:items-start">
         <main className="space-y-8">
-          <ItemGallery images={listing.photos || []} title={listing.title} mapListingId={listing.id} />
-
           <section className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Listing
-                  </span>
                   {listing.is_bookmarked ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
                       <ShieldCheck className="h-3.5 w-3.5" />
@@ -115,21 +109,9 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
                 </p>
               </div>
             </div>
-
           </section>
 
-          {highlights.length > 0 && (
-            <section className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Signals</p>
-              <div className="flex flex-wrap gap-2">
-                {highlights.map((tag) => (
-                  <span key={tag} className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-600">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
+          <ItemGallery images={listing.photos || []} title={listing.title} mapListingId={listing.id} />
 
         </main>
 
@@ -165,8 +147,26 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </span>
             </div>
 
-            <ItemActions itemId={listing.id} itemType="listing" initialBookmarked={Boolean(listing.is_bookmarked)} />
+            <ItemActions
+              itemId={listing.id}
+              itemType="listing"
+              initialBookmarked={Boolean(listing.is_bookmarked)}
+              directionsHref={listing.location_link || null}
+            />
           </div>
+
+          {highlights.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Signals</p>
+              <div className="flex flex-wrap gap-2">
+                {highlights.map((tag) => (
+                  <span key={tag} className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-600">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Quick read</p>
@@ -192,10 +192,6 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
                 <span className="text-sm text-slate-500">Deposit</span>
                 <span className="text-sm font-medium text-slate-950">{money(listing.deposit)}</span>
-              </div>
-              <div className="flex items-start justify-between gap-4">
-                <span className="text-sm text-slate-500">Contact</span>
-                <span className="text-sm font-medium text-slate-950">Reveal after sign in</span>
               </div>
             </div>
           </div>
