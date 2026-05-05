@@ -29,12 +29,21 @@ export interface FlatmateProfile {
   university?: string | null;
 }
 
-function attachUniversity<T extends { email?: string | null }>(row: T) {
+type FlatmateProfileRow = FlatmateProfile & {
+  email?: string | null;
+  phone?: string | null;
+};
+
+type FlatmateProfileWithUniversity = FlatmateProfile & {
+  phone?: string | null;
+};
+
+function attachUniversity(row: FlatmateProfileRow): FlatmateProfileWithUniversity {
   const { email, ...rest } = row;
   return {
     ...rest,
     university: getSupportedUniversityName(email),
-  };
+  } as FlatmateProfileWithUniversity;
 }
 
 export const FlatmateService = {
@@ -93,7 +102,7 @@ export const FlatmateService = {
       ORDER BY fp.updated_at DESC
       LIMIT ${limitParam}
     `, values);
-    return rows.map(attachUniversity);
+    return (rows as FlatmateProfileRow[]).map(attachUniversity);
   },
 
   async getByUserId(userId: string): Promise<FlatmateProfile | null> {
@@ -104,10 +113,10 @@ export const FlatmateService = {
        WHERE fp.user_id = $1`,
       [userId]
     );
-    return rows[0] ? attachUniversity(rows[0]) : null;
+    return rows[0] ? attachUniversity(rows[0] as FlatmateProfileRow) : null;
   },
 
-  async getById(id: string, currentUserId: string | null = null): Promise<(FlatmateProfile & { phone?: string }) | null> {
+  async getById(id: string, currentUserId: string | null = null): Promise<FlatmateProfileWithUniversity | null> {
     const { rows } = await db.query(
       `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.email, u.phone
        FROM flatmate_profiles fp
@@ -115,7 +124,7 @@ export const FlatmateService = {
        WHERE fp.id = $1 AND (fp.is_visible = true OR fp.user_id = $2::uuid)`,
       [id, currentUserId]
     );
-    return rows[0] ? attachUniversity(rows[0]) : null;
+    return rows[0] ? attachUniversity(rows[0] as FlatmateProfileRow) : null;
   },
 
   async upsert(userId: string, data: Partial<FlatmateProfile>): Promise<FlatmateProfile> {
