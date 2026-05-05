@@ -30,7 +30,7 @@ export async function getAuthUser(req: Request) {
 import { cookies } from "next/headers";
 import { jwtVerify } from "jose";
 
-export async function getServerUser() {
+export async function getServerSessionUid() {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("session")?.value;
 
@@ -40,15 +40,17 @@ export async function getServerUser() {
 
   try {
     const { payload } = await jwtVerify(sessionCookie, getJwtSecretBytes());
-    
-    if (!payload.uid || typeof payload.uid !== "string") {
-      return null;
-    }
-
-    const user = await UserService.getByFirebaseUid(payload.uid);
-    return user || null;
+    return payload.uid && typeof payload.uid === "string" ? payload.uid : null;
   } catch (error) {
     console.error("Session verification failed", error);
     return null;
   }
+}
+
+export async function getServerUser() {
+  const uid = await getServerSessionUid();
+  if (!uid) return null;
+
+  const user = await UserService.getByFirebaseUid(uid);
+  return user || null;
 }

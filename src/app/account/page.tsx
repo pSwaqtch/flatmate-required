@@ -1,36 +1,90 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Bookmark, ShieldCheck, Home, Users, MapPin, Plus } from "lucide-react";
-import { getServerUser } from "@/lib/auth-helper";
-import { UserService } from "@/services/user.service";
-import { ListingService } from "@/services/listing.service";
-import { FlatmateService } from "@/services/flatmate.service";
+import { getServerSessionUid } from "@/lib/auth-helper";
 import { db } from "@/lib/db";
 import Image from "next/image";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
+import type { UserProfile, Listing } from "@/types";
+import type { FlatmateProfile } from "@/services/flatmate.service";
 
 export const dynamic = "force-dynamic";
 export const preferredRegion = "bom1";
 
+type AccountPayload = {
+  profile: UserProfile | null;
+  listings: Listing[];
+  flatmate_profile: FlatmateProfile | null;
+  bookmark_count: number;
+};
+
+async function getAccountPayload(firebaseUid: string): Promise<AccountPayload | null> {
+  const { rows } = await db.query(
+    `
+      WITH profile AS (
+        SELECT *
+        FROM users
+        WHERE firebase_uid = $1
+        LIMIT 1
+      )
+      SELECT
+        row_to_json(p) AS profile,
+        COALESCE(
+          (
+            SELECT json_agg(row_to_json(listing_row) ORDER BY listing_row.created_at DESC)
+            FROM (
+              SELECT l.*,
+                     p.full_name AS poster_name,
+                     p.avatar_url AS poster_avatar,
+                     p.gender AS poster_gender
+              FROM listings l
+              WHERE l.user_id = p.id
+              ORDER BY l.created_at DESC
+            ) listing_row
+          ),
+          '[]'::json
+        ) AS listings,
+        (
+          SELECT row_to_json(flatmate_row)
+          FROM (
+            SELECT fp.*,
+                   p.full_name,
+                   p.avatar_url,
+                   p.gender,
+                   p.year_of_study,
+                   p.branch
+            FROM flatmate_profiles fp
+            WHERE fp.user_id = p.id
+          ) flatmate_row
+        ) AS flatmate_profile,
+        (
+          SELECT COUNT(*)::int
+          FROM bookmarks b
+          WHERE b.user_id = p.id
+        ) AS bookmark_count
+      FROM profile p
+    `,
+    [firebaseUid]
+  );
+
+  return (rows[0] as AccountPayload | undefined) || null;
+}
+
 export default async function AccountPage() {
-  const user = await getServerUser();
-  if (!user) redirect("/auth");
+  const firebaseUid = await getServerSessionUid();
+  if (!firebaseUid) redirect("/auth");
 
-  const [profile, listings, flatmateProfile, bookmarksResult] = await Promise.all([
-    UserService.getById(user.id),
-    ListingService.getByUserId(user.id),
-    FlatmateService.getByUserId(user.id),
-    db.query(
-      `SELECT COUNT(*)::int as count FROM bookmarks b WHERE b.user_id = $1`,
-      [user.id]
-    ),
-  ]);
+  const account = await getAccountPayload(firebaseUid);
+  if (!account?.profile) redirect("/auth");
 
-  const bookmarkCount = Number(bookmarksResult.rows[0]?.count || 0);
+  const profile = account.profile;
+  const listings = account.listings || [];
+  const flatmateProfile = account.flatmate_profile;
+  const bookmarkCount = Number(account.bookmark_count || 0);
   const initials = profile?.full_name
     ? profile.full_name.split(" ").map((w: string) => w[0]).slice(0, 2).join("")
-    : user.email?.slice(0, 2).toUpperCase();
+    : profile.email?.slice(0, 2).toUpperCase();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -50,7 +104,7 @@ export default async function AccountPage() {
               <h1 className="truncate text-xl font-semibold tracking-tight text-slate-950">
                 {profile?.full_name || "New user"}
               </h1>
-              <p className="truncate text-sm text-slate-500">{user.email}</p>
+              <p className="truncate text-sm text-slate-500">{profile.email}</p>
             </div>
           </div>
 
