@@ -1,10 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, MapPin, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, MapPin, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { ItemActions } from "@/components/item-actions";
 import { ItemGallery } from "@/components/item-gallery";
-import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FormattedDate } from "@/components/formatted-date";
 import { getServerUser } from "@/lib/auth-helper";
 import { ListingService } from "@/services/listing.service";
@@ -59,7 +58,9 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const listing = (await ListingService.getById(id, user?.id || null)) as ListingDetail | null;
 
-  if (!listing) {
+  const isOwner = Boolean(user && listing?.user_id === user.id);
+
+  if (!listing || (!listing.is_active && !isOwner)) {
     redirect("/browse");
   }
 
@@ -67,10 +68,18 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const posterAvatar = safeImageUrl(listing.poster_avatar, "");
   const posterInitials = initials(listing.poster_name);
   const highlights = [...(listing.highlights || []), ...(listing.amenities || [])].slice(0, 6);
-  const isOwner = Boolean(user && listing.user_id === user.id);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      {!listing.is_active && isOwner ? (
+        <div className="sticky top-0 z-30 -mx-4 mb-5 border-b border-amber-200 bg-amber-50/95 px-4 py-3 text-amber-900 shadow-sm backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="mx-auto flex max-w-7xl items-start gap-2 text-sm font-medium">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>This listing is paused and is not visible to other users.</p>
+          </div>
+        </div>
+      ) : null}
+
       <div className="mb-5">
         <Link href="/browse" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-950">
           <ArrowLeft className="h-4 w-4" />
@@ -156,13 +165,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </span>
             </div>
 
-            {isOwner ? (
-              <div className="pt-1">
-                <ListingOwnerActions listingId={listing.id} isActive={Boolean(listing.is_active)} />
-              </div>
-            ) : (
-              <ItemActions itemId={listing.id} itemType="listing" initialBookmarked={Boolean(listing.is_bookmarked)} />
-            )}
+            <ItemActions itemId={listing.id} itemType="listing" initialBookmarked={Boolean(listing.is_bookmarked)} />
           </div>
 
           <div className="space-y-3">
