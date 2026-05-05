@@ -1,4 +1,8 @@
 import { db } from "@/lib/db";
+import { cacheGet, cacheSet, cacheDel } from "@/lib/redis";
+
+const FLATMATES_KEY = "flatmates:all";
+const TTL = 60;
 
 export interface FlatmateProfile {
   id: string;
@@ -24,6 +28,21 @@ export interface FlatmateProfile {
   branch?: string;
 }
 
+async function fetchAllFlatmates(): Promise<FlatmateProfile[]> {
+  const cached = await cacheGet<FlatmateProfile[]>(FLATMATES_KEY);
+  if (cached) return cached;
+  const { rows } = await db.query(`
+    SELECT fp.*,
+           u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch
+    FROM flatmate_profiles fp
+    JOIN users u ON u.id = fp.user_id
+    WHERE fp.is_visible = true
+    ORDER BY fp.updated_at DESC
+  `);
+  await cacheSet(FLATMATES_KEY, TTL, rows);
+  return rows;
+}
+
 export const FlatmateService = {
   async getAll(filters: {
     area?: string;
@@ -32,55 +51,30 @@ export const FlatmateService = {
     exclude_user_id?: string;
     viewer_gender?: string;
   } = {}): Promise<FlatmateProfile[]> {
-    let sql = `
-      SELECT fp.*,
-             u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch
-      FROM flatmate_profiles fp
-      JOIN users u ON u.id = fp.user_id
-      WHERE fp.is_visible = true
-    `;
-    const params: Array<string | number> = [];
-    let idx = 1;
+    let rows = await fetchAllFlatmates();
 
     if (filters.area) {
-      sql += ` AND EXISTS (
-        SELECT 1 FROM unnest(fp.preferred_areas) AS a WHERE a ILIKE $${idx}
-      )`;
-      params.push(`%${filters.area}%`);
-      idx++;
+      const area = filters.area.toLowerCase();
+      rows = rows.filter((fp) =>
+        Array.isArray(fp.preferred_areas) &&
+        fp.preferred_areas.some((a) => a.toLowerCase().includes(area))
+      );
     }
-
     if (filters.budget_max) {
-      sql += ` AND (fp.budget_max IS NULL OR fp.budget_max <= $${idx})`;
-      params.push(filters.budget_max);
-      idx++;
+      rows = rows.filter((fp) => fp.budget_max == null || fp.budget_max <= filters.budget_max!);
     }
-
     if (filters.gender && filters.gender !== "any") {
-      sql += ` AND (u.gender = $${idx} OR fp.gender_preference = 'any')`;
-      params.push(filters.gender);
-      idx++;
+      rows = rows.filter((fp) => fp.gender === filters.gender || fp.gender_preference === "any");
     }
-
     if (filters.exclude_user_id) {
-      sql += ` AND fp.user_id != $${idx}`;
-      params.push(filters.exclude_user_id);
-      idx++;
+      rows = rows.filter((fp) => fp.user_id !== filters.exclude_user_id);
     }
-
     if (filters.viewer_gender) {
-      // Users only see profiles that match their gender or prefer 'any'
-      sql += ` AND (fp.gender_preference = $${idx} OR fp.gender_preference = 'any')`;
-      params.push(filters.viewer_gender);
-      idx++;
+      rows = rows.filter((fp) => fp.gender_preference === filters.viewer_gender || fp.gender_preference === "any");
     } else {
-      // Guests only see profiles that prefer 'any'
-      sql += ` AND fp.gender_preference = 'any'`;
+      rows = rows.filter((fp) => fp.gender_preference === "any");
     }
 
-    sql += " ORDER BY fp.updated_at DESC";
-
-    const { rows } = await db.query(sql, params);
     return rows;
   },
 
@@ -156,6 +150,7 @@ export const FlatmateService = {
         amenities ?? [],
         highlights ?? [],
       ]);
+      await cacheDel(FLATMATES_KEY);
       return rows[0];
     } catch (err) {
       console.error("FlatmateService.upsert error:", err);
@@ -165,5 +160,6 @@ export const FlatmateService = {
 
   async deleteByUserId(userId: string): Promise<void> {
     await db.query(`DELETE FROM flatmate_profiles WHERE user_id = $1`, [userId]);
+    await cacheDel(FLATMATES_KEY);
   },
 };

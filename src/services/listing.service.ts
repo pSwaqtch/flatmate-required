@@ -1,5 +1,10 @@
 import { db } from "@/lib/db";
+import { cacheGet, cacheSet, cacheDel } from "@/lib/redis";
 import { Listing } from "@/types";
+
+const LISTINGS_KEY = "listings:all";
+const MAP_PINS_KEY = "listings:map-pins";
+const TTL = 60;
 
 function parseCoordsFromUrl(url?: string | null): { lat: number; lng: number } | null {
   if (!url) return null;
@@ -11,6 +16,23 @@ function parseCoordsFromUrl(url?: string | null): { lat: number; lng: number } |
     }
   } catch { /* ignore */ }
   return null;
+}
+
+async function fetchAllListings(): Promise<Listing[]> {
+  const cached = await cacheGet<Listing[]>(LISTINGS_KEY);
+  if (cached) return cached;
+  const { rows } = await db.query(`
+    SELECT l.*,
+           u.full_name as poster_name,
+           u.avatar_url as poster_avatar,
+           u.gender as poster_gender
+    FROM listings l
+    JOIN users u ON u.id = l.user_id
+    WHERE l.is_active = true
+    ORDER BY l.created_at DESC
+  `);
+  await cacheSet(LISTINGS_KEY, TTL, rows);
+  return rows;
 }
 
 export const ListingService = {
@@ -25,59 +47,34 @@ export const ListingService = {
       exclude_user_id?: string;
     } = {}
   ): Promise<Listing[]> {
-    let sql = `
-      SELECT l.*,
-             u.full_name as poster_name,
-             u.avatar_url as poster_avatar,
-             u.gender as poster_gender
-      FROM listings l
-      JOIN users u ON u.id = l.user_id
-      WHERE l.is_active = true
-    `;
-    const params: unknown[] = [];
-    let paramIndex = 1;
+    let rows = await fetchAllListings();
 
-    if (filters.gender && filters.gender !== 'any') {
-      sql += ` AND l.gender_preference IN ($${paramIndex}, 'any')`;
-      params.push(filters.gender);
-      paramIndex++;
+    if (filters.gender && filters.gender !== "any") {
+      rows = rows.filter((l) => l.gender_preference === filters.gender || l.gender_preference === "any");
     }
-
     if (filters.budget_max) {
-      sql += ` AND (l.rent_share_per_person <= $${paramIndex} OR l.total_rent <= $${paramIndex})`;
-      params.push(filters.budget_max);
-      paramIndex++;
+      rows = rows.filter((l) =>
+        (l.rent_share_per_person != null && l.rent_share_per_person <= filters.budget_max!) ||
+        (l.total_rent != null && l.total_rent <= filters.budget_max!)
+      );
     }
-
     if (filters.area) {
-      sql += ` AND l.location_area ILIKE $${paramIndex}`;
-      params.push(`%${filters.area}%`);
-      paramIndex++;
+      const area = filters.area.toLowerCase();
+      rows = rows.filter((l) => l.location_area?.toLowerCase().includes(area));
     }
-
     if (filters.ac) {
-      sql += ` AND 'ac' = ANY(l.amenities)`;
+      rows = rows.filter((l) => Array.isArray(l.amenities) && l.amenities.includes("ac"));
     }
-
     if (filters.veg_only) {
-      sql += ` AND 'Veg only' = ANY(l.highlights)`;
+      rows = rows.filter((l) => Array.isArray(l.highlights) && l.highlights.includes("Veg only"));
     }
-
     if (filters.room_type) {
-      sql += ` AND l.room_type = $${paramIndex}`;
-      params.push(filters.room_type);
-      paramIndex++;
+      rows = rows.filter((l) => l.room_type === filters.room_type);
     }
-
     if (filters.exclude_user_id) {
-      sql += ` AND l.user_id != $${paramIndex}`;
-      params.push(filters.exclude_user_id);
-      paramIndex++;
+      rows = rows.filter((l) => l.user_id !== filters.exclude_user_id);
     }
 
-    sql += " ORDER BY l.created_at DESC";
-
-    const { rows } = await db.query(sql, params);
     return rows;
   },
 
@@ -128,6 +125,7 @@ export const ListingService = {
       coords?.lat ?? null, coords?.lng ?? null,
     ]);
 
+    await cacheDel(LISTINGS_KEY, MAP_PINS_KEY);
     return rows[0];
   },
 
@@ -182,6 +180,7 @@ export const ListingService = {
 
     const sql = `UPDATE listings SET ${setClause.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
     const { rows } = await db.query(sql, values);
+    await cacheDel(LISTINGS_KEY, MAP_PINS_KEY);
     return rows[0];
   },
 
@@ -190,6 +189,7 @@ export const ListingService = {
       "UPDATE listings SET is_active = false, updated_at = now() WHERE id = $1 AND user_id = $2 RETURNING id",
       [id, userId]
     );
+    await cacheDel(LISTINGS_KEY, MAP_PINS_KEY);
     return res.rowCount !== null && res.rowCount > 0;
   },
 
@@ -210,6 +210,7 @@ export const ListingService = {
       "UPDATE listings SET is_active = $1, updated_at = now() WHERE id = $2 AND user_id = $3 RETURNING *",
       [isActive, id, userId]
     );
+    await cacheDel(LISTINGS_KEY, MAP_PINS_KEY);
     return rows[0] || null;
   }
 };

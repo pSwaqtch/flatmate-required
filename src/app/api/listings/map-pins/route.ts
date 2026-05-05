@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { cacheGet, cacheSet } from "@/lib/redis";
+
+const KEY = "listings:map-pins";
+const TTL = 60;
 
 export async function GET() {
   try {
+    const cached = await cacheGet(KEY);
+    if (cached) return NextResponse.json(cached);
+
     const { rows } = await db.query(`
       SELECT id, title, location_area, location_landmark,
              rent_share_per_person, total_rent, gender_preference,
@@ -14,11 +21,8 @@ export async function GET() {
       ORDER BY created_at DESC
       LIMIT 50
     `);
-    return NextResponse.json(rows, {
-      headers: {
-        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
-      },
-    });
+    await cacheSet(KEY, TTL, rows);
+    return NextResponse.json(rows);
   } catch {
     return NextResponse.json([], { status: 200 });
   }
