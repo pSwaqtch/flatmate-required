@@ -5,6 +5,8 @@ import { cacheGet, cacheSet } from "@/lib/redis";
 const KEY = "listings:map-pins";
 const TTL = 60;
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const cached = await cacheGet(KEY);

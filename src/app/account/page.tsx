@@ -10,6 +10,8 @@ import Image from "next/image";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
 
+export const dynamic = "force-dynamic";
+
 export default async function AccountPage() {
   const user = await getServerUser();
   if (!user) redirect("/auth");

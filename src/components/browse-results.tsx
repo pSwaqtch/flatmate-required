@@ -4,7 +4,7 @@ import { ArrowUpRight, CalendarDays, MapPin, ShieldCheck, Sparkles } from "lucid
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
 
-type Listing = {
+export type BrowseListing = {
   id: string;
   title: string;
   location_area: string;
@@ -20,7 +20,7 @@ type Listing = {
   photos?: string[];
 };
 
-type FlatmateProfile = {
+export type BrowseFlatmateProfile = {
   id: string;
   full_name?: string;
   budget_min?: number | null;
@@ -56,7 +56,7 @@ function initials(name: string) {
     .join("");
 }
 
-function ListingCard({ item }: { item: Listing }) {
+function ListingCard({ item }: { item: BrowseListing }) {
   const price = item.rent_share_per_person || item.total_rent;
   const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=2070&auto=format&fit=crop";
   const photo = safeImageUrl(item.photos?.[0], FALLBACK_IMAGE);
@@ -139,7 +139,7 @@ function ListingCard({ item }: { item: Listing }) {
   );
 }
 
-function FlatmateCard({ item }: { item: FlatmateProfile }) {
+function FlatmateCard({ item }: { item: BrowseFlatmateProfile }) {
   const budget =
     item.budget_min && item.budget_max
       ? `${money(item.budget_min)}–${money(item.budget_max)}`
@@ -227,8 +227,8 @@ export function BrowseResults({
   flatmates,
 }: {
   mode: "flats" | "flatmates";
-  listings: Listing[];
-  flatmates: FlatmateProfile[];
+  listings: BrowseListing[];
+  flatmates: BrowseFlatmateProfile[];
 }) {
   const count = mode === "flats" ? listings.length : flatmates.length;
 

@@ -14,8 +14,9 @@ export async function GET(req: NextRequest) {
       gender: searchParams.get("gender") || undefined,
       exclude_user_id: user?.id,
       viewer_gender: user?.gender || undefined,
+      limit,
     };
-    const profiles = (await FlatmateService.getAll(filters)).slice(0, limit);
+    const profiles = await FlatmateService.getAll(filters);
     return NextResponse.json(profiles);
   } catch {
     return NextResponse.json({ error: "Failed to fetch flatmates" }, { status: 500 });

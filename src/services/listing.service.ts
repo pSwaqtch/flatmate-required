@@ -1,10 +1,9 @@
 import { db } from "@/lib/db";
-import { cacheGet, cacheSet, cacheDel } from "@/lib/redis";
+import { cacheDel } from "@/lib/redis";
 import { Listing } from "@/types";
 
-const LISTINGS_KEY = "listings:all";
 const MAP_PINS_KEY = "listings:map-pins";
-const TTL = 60;
+const LISTINGS_KEY = "listings:all";
 
 function parseCoordsFromUrl(url?: string | null): { lat: number; lng: number } | null {
   if (!url) return null;
@@ -18,23 +17,6 @@ function parseCoordsFromUrl(url?: string | null): { lat: number; lng: number } |
   return null;
 }
 
-async function fetchAllListings(): Promise<Listing[]> {
-  const cached = await cacheGet<Listing[]>(LISTINGS_KEY);
-  if (cached) return cached;
-  const { rows } = await db.query(`
-    SELECT l.*,
-           u.full_name as poster_name,
-           u.avatar_url as poster_avatar,
-           u.gender as poster_gender
-    FROM listings l
-    JOIN users u ON u.id = l.user_id
-    WHERE l.is_active = true
-    ORDER BY l.created_at DESC
-  `);
-  await cacheSet(LISTINGS_KEY, TTL, rows);
-  return rows;
-}
-
 export const ListingService = {
   async getAll(
     filters: {
@@ -45,36 +27,60 @@ export const ListingService = {
       veg_only?: boolean;
       room_type?: string;
       exclude_user_id?: string;
+      limit?: number;
     } = {}
   ): Promise<Listing[]> {
-    let rows = await fetchAllListings();
+    const where = ["l.is_active = true"];
+    const values: unknown[] = [];
+
+    const addParam = (value: unknown) => {
+      values.push(value);
+      return `$${values.length}`;
+    };
 
     if (filters.gender && filters.gender !== "any") {
-      rows = rows.filter((l) => l.gender_preference === filters.gender || l.gender_preference === "any");
+      const param = addParam(filters.gender);
+      where.push(`(l.gender_preference::text = ${param} OR l.gender_preference = 'any')`);
     }
     if (filters.budget_max) {
-      rows = rows.filter((l) =>
-        (l.rent_share_per_person != null && l.rent_share_per_person <= filters.budget_max!) ||
-        (l.total_rent != null && l.total_rent <= filters.budget_max!)
-      );
+      const param = addParam(filters.budget_max);
+      where.push(`(
+        (l.rent_share_per_person IS NOT NULL AND l.rent_share_per_person <= ${param}) OR
+        (l.total_rent IS NOT NULL AND l.total_rent <= ${param})
+      )`);
     }
     if (filters.area) {
-      const area = filters.area.toLowerCase();
-      rows = rows.filter((l) => l.location_area?.toLowerCase().includes(area));
+      const param = addParam(`%${filters.area}%`);
+      where.push(`l.location_area ILIKE ${param}`);
     }
     if (filters.ac) {
-      rows = rows.filter((l) => Array.isArray(l.amenities) && l.amenities.includes("ac"));
+      where.push(`l.amenities @> ARRAY['ac']::text[]`);
     }
     if (filters.veg_only) {
-      rows = rows.filter((l) => Array.isArray(l.highlights) && l.highlights.includes("Veg only"));
+      where.push(`l.highlights @> ARRAY['Veg only']::text[]`);
     }
     if (filters.room_type) {
-      rows = rows.filter((l) => l.room_type === filters.room_type);
+      const param = addParam(filters.room_type);
+      where.push(`l.room_type::text = ${param}`);
     }
     if (filters.exclude_user_id) {
-      rows = rows.filter((l) => l.user_id !== filters.exclude_user_id);
+      const param = addParam(filters.exclude_user_id);
+      where.push(`l.user_id <> ${param}::uuid`);
     }
 
+    const limit = Math.min(Math.max(filters.limit || 50, 1), 50);
+    const limitParam = addParam(limit);
+    const { rows } = await db.query(`
+      SELECT l.*,
+             u.full_name as poster_name,
+             u.avatar_url as poster_avatar,
+             u.gender as poster_gender
+      FROM listings l
+      JOIN users u ON u.id = l.user_id
+      WHERE ${where.join(" AND ")}
+      ORDER BY l.created_at DESC
+      LIMIT ${limitParam}
+    `, values);
     return rows;
   },
 

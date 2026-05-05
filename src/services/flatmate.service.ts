@@ -1,8 +1,7 @@
 import { db } from "@/lib/db";
-import { cacheGet, cacheSet, cacheDel } from "@/lib/redis";
+import { cacheDel } from "@/lib/redis";
 
 const FLATMATES_KEY = "flatmates:all";
-const TTL = 60;
 
 export interface FlatmateProfile {
   id: string;
@@ -28,21 +27,6 @@ export interface FlatmateProfile {
   branch?: string;
 }
 
-async function fetchAllFlatmates(): Promise<FlatmateProfile[]> {
-  const cached = await cacheGet<FlatmateProfile[]>(FLATMATES_KEY);
-  if (cached) return cached;
-  const { rows } = await db.query(`
-    SELECT fp.*,
-           u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch
-    FROM flatmate_profiles fp
-    JOIN users u ON u.id = fp.user_id
-    WHERE fp.is_visible = true
-    ORDER BY fp.updated_at DESC
-  `);
-  await cacheSet(FLATMATES_KEY, TTL, rows);
-  return rows;
-}
-
 export const FlatmateService = {
   async getAll(filters: {
     area?: string;
@@ -50,31 +34,54 @@ export const FlatmateService = {
     gender?: string;
     exclude_user_id?: string;
     viewer_gender?: string;
+    limit?: number;
   } = {}): Promise<FlatmateProfile[]> {
-    let rows = await fetchAllFlatmates();
+    const where = ["fp.is_visible = true"];
+    const values: unknown[] = [];
+
+    const addParam = (value: unknown) => {
+      values.push(value);
+      return `$${values.length}`;
+    };
 
     if (filters.area) {
-      const area = filters.area.toLowerCase();
-      rows = rows.filter((fp) =>
-        Array.isArray(fp.preferred_areas) &&
-        fp.preferred_areas.some((a) => a.toLowerCase().includes(area))
-      );
+      const param = addParam(`%${filters.area}%`);
+      where.push(`EXISTS (
+        SELECT 1
+        FROM unnest(fp.preferred_areas) AS area
+        WHERE area ILIKE ${param}
+      )`);
     }
     if (filters.budget_max) {
-      rows = rows.filter((fp) => fp.budget_max == null || fp.budget_max <= filters.budget_max!);
+      const param = addParam(filters.budget_max);
+      where.push(`(fp.budget_max IS NULL OR fp.budget_max <= ${param})`);
     }
     if (filters.gender && filters.gender !== "any") {
-      rows = rows.filter((fp) => fp.gender === filters.gender || fp.gender_preference === "any");
+      const param = addParam(filters.gender);
+      where.push(`(u.gender = ${param} OR fp.gender_preference = 'any')`);
     }
     if (filters.exclude_user_id) {
-      rows = rows.filter((fp) => fp.user_id !== filters.exclude_user_id);
+      const param = addParam(filters.exclude_user_id);
+      where.push(`fp.user_id <> ${param}::uuid`);
     }
     if (filters.viewer_gender) {
-      rows = rows.filter((fp) => fp.gender_preference === filters.viewer_gender || fp.gender_preference === "any");
+      const param = addParam(filters.viewer_gender);
+      where.push(`(fp.gender_preference = ${param} OR fp.gender_preference = 'any')`);
     } else {
-      rows = rows.filter((fp) => fp.gender_preference === "any");
+      where.push(`fp.gender_preference = 'any'`);
     }
 
+    const limit = Math.min(Math.max(filters.limit || 50, 1), 50);
+    const limitParam = addParam(limit);
+    const { rows } = await db.query(`
+      SELECT fp.*,
+             u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch
+      FROM flatmate_profiles fp
+      JOIN users u ON u.id = fp.user_id
+      WHERE ${where.join(" AND ")}
+      ORDER BY fp.updated_at DESC
+      LIMIT ${limitParam}
+    `, values);
     return rows;
   },
 

@@ -72,6 +72,12 @@ CREATE TABLE listings (
 CREATE INDEX idx_listings_active   ON listings (is_active, created_at DESC);
 CREATE INDEX idx_listings_type     ON listings (type) WHERE is_active = true;
 CREATE INDEX idx_listings_location ON listings (location_area) WHERE is_active = true;
+CREATE INDEX idx_listings_active_rent_share ON listings (rent_share_per_person) WHERE is_active = true;
+CREATE INDEX idx_listings_active_total_rent ON listings (total_rent) WHERE is_active = true;
+CREATE INDEX idx_listings_active_gender     ON listings (gender_preference) WHERE is_active = true;
+CREATE INDEX idx_listings_active_room_type  ON listings (room_type) WHERE is_active = true;
+CREATE INDEX idx_listings_amenities_gin     ON listings USING gin (amenities) WHERE is_active = true;
+CREATE INDEX idx_listings_highlights_gin    ON listings USING gin (highlights) WHERE is_active = true;
 
 -- ── Flatmate profiles ──────────────────────────────────────────────────────
 
@@ -94,6 +100,9 @@ CREATE TABLE flatmate_profiles (
 );
 
 CREATE INDEX idx_flatmate_profiles_visible ON flatmate_profiles (is_visible) WHERE is_visible = true;
+CREATE INDEX idx_flatmate_profiles_budget  ON flatmate_profiles (budget_max) WHERE is_visible = true;
+CREATE INDEX idx_flatmate_profiles_gender  ON flatmate_profiles (gender_preference) WHERE is_visible = true;
+CREATE INDEX idx_flatmate_profiles_areas_gin ON flatmate_profiles USING gin (preferred_areas) WHERE is_visible = true;
 
 -- ── Bookmarks ──────────────────────────────────────────────────────────────
 

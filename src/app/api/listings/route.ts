@@ -15,11 +15,14 @@ export async function GET(req: NextRequest) {
       budget_max: searchParams.get("budget_max") ? Number(searchParams.get("budget_max")) : undefined,
       area: searchParams.get("area") || undefined,
       ac: searchParams.get("ac") === "true",
+      veg_only: searchParams.get("veg") === "true",
+      room_type: searchParams.get("room_type") || undefined,
       exclude_user_id: user?.id,
+      limit,
     };
 
     // Note: Since all listings are 'has_flat' now, we don't need a type filter
-    const listings = (await ListingService.getAll(filters)).slice(0, limit);
+    const listings = await ListingService.getAll(filters);
 
     return NextResponse.json(listings);
   } catch (error: unknown) {
