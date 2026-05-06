@@ -80,6 +80,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    if (existing.firebase_uid && !firebaseAdminAuth) {
+      return NextResponse.json({ error: "Firebase Admin is not configured" }, { status: 500 });
+    }
+
     if (existing.firebase_uid && firebaseAdminAuth) {
       await firebaseAdminAuth.deleteUser(existing.firebase_uid).catch((error: unknown) => {
         const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
