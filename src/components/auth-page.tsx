@@ -15,7 +15,7 @@ import {
   updateProfile,
   type MultiFactorResolver,
 } from "firebase/auth";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,28 @@ const GOOGLE_ICON = (
   </svg>
 );
 const SUPPORT_EMAIL = "krupalvirani@gmail.com";
+const IS_DEVELOPMENT = process.env.NODE_ENV !== "production";
+
+const isStrongPassword = (value: string) =>
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(value);
+
+const getPasswordRequirementErrors = (value: string) => {
+  const missing: string[] = [];
+  if (value.length < 8) missing.push("at least 8 characters");
+  if (!/[A-Z]/.test(value)) missing.push("one uppercase letter");
+  if (!/[a-z]/.test(value)) missing.push("one lowercase letter");
+  if (!/\d/.test(value)) missing.push("one number");
+  if (!/[^A-Za-z0-9]/.test(value)) missing.push("one symbol");
+  return missing;
+};
+
+const formatPasswordRequirementError = (value: string) => {
+  const missing = getPasswordRequirementErrors(value);
+  if (missing.length === 0) return "";
+  if (missing.length === 1) return `Password must include ${missing[0]}.`;
+  const last = missing[missing.length - 1];
+  return `Password must include ${missing.slice(0, -1).join(", ")}, and ${last}.`;
+};
 
 export function AuthPage() {
   const router = useRouter();
@@ -50,6 +72,8 @@ export function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [resolvedEmail, setResolvedEmail] = useState("");
   const [showMfa, setShowMfa] = useState(false);
   const [mfaOtp, setMfaOtp] = useState("");
@@ -105,6 +129,8 @@ export function AuthPage() {
     setResolvedEmail("");
     setPassword("");
     setConfirmPassword("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setFullName("");
     setError("");
     setNotice("");
@@ -126,11 +152,15 @@ export function AuthPage() {
   const getAuthErrorMessage = (err: AuthError) => {
     if (err.code === "auth/invalid-credential") return "Incorrect email or password.";
     if (err.code === "auth/email-already-in-use") return "An account already exists for this email. Sign in instead.";
-    if (err.code === "auth/weak-password") return "Use a password with at least 6 characters.";
+    if (err.code === "auth/weak-password") return formatPasswordRequirementError(password) || "Password does not meet the required strength.";
     if (err.code === "auth/too-many-requests") return "Too many attempts. Wait a bit and try again.";
     if (err.code === "auth/operation-not-allowed") return "Email/password login is not enabled in Firebase yet.";
-    return err.message || "Authentication failed. Please try again.";
+    if (IS_DEVELOPMENT && err.message) return err.message;
+    return "Authentication failed. Please try again.";
   };
+
+  const getSafeDetails = (message?: string, fallback = "Please try again.") =>
+    IS_DEVELOPMENT && message ? message : fallback;
 
   const resolveLoginEmail = (identifier: string) => {
     const normalizedIdentifier = identifier.trim().toLowerCase();
@@ -165,7 +195,7 @@ export function AuthPage() {
         | null;
 
       if (!res.ok) {
-        throw new Error(payload?.error || "Could not verify this email right now.");
+        throw new Error(getSafeDetails(payload?.error, "Could not verify this email right now."));
       }
 
       setResolvedEmail(normalizedEmail);
@@ -174,6 +204,8 @@ export function AuthPage() {
         setStep("signin");
         setPassword("");
         setConfirmPassword("");
+        setShowPassword(false);
+        setShowConfirmPassword(false);
         setFullName("");
         return;
       }
@@ -182,6 +214,8 @@ export function AuthPage() {
         setStep("signup");
         setPassword("");
         setConfirmPassword("");
+        setShowPassword(false);
+        setShowConfirmPassword(false);
         setFullName("");
         return;
       }
@@ -201,12 +235,12 @@ export function AuthPage() {
       setError("Enter your full name.");
       return;
     }
-    if (isSignup && password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
     if (isSignup && password !== confirmPassword) {
       setError("Passwords do not match.");
+      return;
+    }
+    if (isSignup && !isStrongPassword(password)) {
+      setError(formatPasswordRequirementError(password));
       return;
     }
 
@@ -246,7 +280,7 @@ export function AuthPage() {
         try {
           await startMfaFlow(err);
         } catch (mfaErr) {
-          setError(`Failed to start 2FA: ${(mfaErr as Error).message}`);
+          setError(`Failed to start 2FA: ${getSafeDetails((mfaErr as Error).message, "Please try again.")}`);
         }
         return;
       }
@@ -280,7 +314,7 @@ export function AuthPage() {
         try {
           await startMfaFlow(err);
         } catch (mfaErr) {
-          setError(`Failed to start 2FA: ${(mfaErr as Error).message}`);
+          setError(`Failed to start 2FA: ${getSafeDetails((mfaErr as Error).message, "Please try again.")}`);
         }
         return;
       }
@@ -392,29 +426,54 @@ export function AuthPage() {
               <>
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    autoComplete={formConfig.passwordAutoComplete}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={loading}
-                    className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                    placeholder="Minimum 6 characters"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={formConfig.passwordAutoComplete}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      disabled={loading}
+                      className="h-12 rounded-2xl border-slate-200 bg-white px-4 pr-12"
+                      placeholder={isSignup ? "Create a strong password" : "Minimum 6 characters"}
+                    />
+                    {!isSignup ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((current) => !current)}
+                        disabled={loading}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
                 {isSignup ? (
                   <div className="space-y-2">
                     <Label htmlFor="confirm-password">Re-enter password</Label>
-                    <Input
-                      id="confirm-password"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(event) => setConfirmPassword(event.target.value)}
-                      disabled={loading}
-                      className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                      placeholder="Re-enter your password"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="confirm-password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={confirmPassword}
+                        onChange={(event) => setConfirmPassword(event.target.value)}
+                        disabled={loading}
+                        className="h-12 rounded-2xl border-slate-200 bg-white px-4 pr-12"
+                        placeholder="Re-enter your password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((current) => !current)}
+                        disabled={loading}
+                        aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {showConfirmPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    <p className="text-xs text-slate-500">Password must include at least 8 characters, one uppercase letter, one lowercase letter, one number, and one symbol.</p>
                   </div>
                 ) : null}
                 <Button type="submit" disabled={loading} className="h-12 w-full rounded-2xl bg-slate-950 font-semibold text-white hover:bg-slate-800">

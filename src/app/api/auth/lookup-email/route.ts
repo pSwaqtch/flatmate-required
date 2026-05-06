@@ -4,6 +4,7 @@ import { isSupportedUniversityEmail } from "@/constants";
 
 export async function POST(req: NextRequest) {
   let email = "";
+  const isDevelopment = process.env.NODE_ENV !== "production";
 
   try {
     const body = (await req.json().catch(() => null)) as { email?: string } | null;
@@ -20,7 +21,11 @@ export async function POST(req: NextRequest) {
     const hasServiceAccount = Boolean(process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY);
     if (!firebaseAdminAuth || !hasServiceAccount) {
       return NextResponse.json(
-        { error: "Firebase Admin is not configured. Set FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY." },
+        {
+          error: isDevelopment
+            ? "Firebase Admin is not configured. Set FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY."
+            : "Could not verify this email right now.",
+        },
         { status: 500 }
       );
     }
@@ -42,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
     console.error("POST auth lookup email error:", error);
     return NextResponse.json(
-      { error: err.message || "Internal server error" },
+      { error: isDevelopment ? err.message || "Internal server error" : "Could not verify this email right now." },
       { status: 500 }
     );
   }
