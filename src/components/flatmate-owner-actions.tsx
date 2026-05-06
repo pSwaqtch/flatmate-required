@@ -88,21 +88,22 @@ export function FlatmateOwnerActions({
     }
   };
 
-  const cls = "inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60";
+  const cls = "inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 sm:px-3 sm:text-[11px]";
+  const rowCls = `${cls} w-full justify-center whitespace-nowrap`;
 
   return (
-    <div className="flex flex-wrap gap-2 justify-end">
-      <Link href={`/flatmates/${profile.id}`} className={cls}>
+    <div className="grid grid-cols-4 gap-2">
+      <Link href={`/flatmates/${profile.id}`} className={rowCls}>
         <Eye className="h-3.5 w-3.5" />
         View
       </Link>
 
-      <Link href="/listings/new/flatmate" className={cls}>
+      <Link href="/listings/new/flatmate" className={rowCls}>
         <PencilLine className="h-3.5 w-3.5" />
         Edit
       </Link>
 
-      <button type="button" onClick={() => saveProfile(!isVisible)} disabled={busy || loading} className={cls}>
+      <button type="button" onClick={() => saveProfile(!isVisible)} disabled={busy || loading} className={rowCls}>
         {busy ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
         ) : isVisible ? (
@@ -113,7 +114,7 @@ export function FlatmateOwnerActions({
         {isVisible ? "Hide" : "Show"}
       </button>
 
-      <button type="button" onClick={deleteProfile} disabled={busy || loading} className={cls}>
+      <button type="button" onClick={deleteProfile} disabled={busy || loading} className={rowCls}>
         <Trash2 className="h-3.5 w-3.5" />
         Delete
       </button>

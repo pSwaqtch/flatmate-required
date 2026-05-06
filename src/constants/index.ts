@@ -22,6 +22,18 @@ export const SUPPORTED_UNIVERSITIES = [
     name: "Adani University",
     emailDomain: "adaniuni.ac.in",
   },
+  {
+    name: "Ahmedabad University",
+    emailDomain: "ahduni.edu.in",
+  },
+  {
+    name: "CEPT University",
+    emailDomain: "cept.ac.in",
+  },
+  {
+    name: "Silver Oak University",
+    emailDomain: "silveroakuni.ac.in",
+  },
 ] as const;
 
 export const SUPPORTED_EMAIL_DOMAINS = SUPPORTED_UNIVERSITIES.map((university) => university.emailDomain);

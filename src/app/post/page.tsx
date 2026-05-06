@@ -8,8 +8,7 @@ export default function PostEntryPage() {
     <ProtectedRoute>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <div className="space-y-2">
-          <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${POST_ACCENT.text}`}>Post</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Post</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Choose what to post</h1>
         </div>
 
         <div className="mt-8 grid gap-4 lg:grid-cols-2">

@@ -28,8 +28,7 @@ export default async function SavedPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Saved</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Saved</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Saved listings</h1>
       </div>
 
       {rows.length === 0 ? (

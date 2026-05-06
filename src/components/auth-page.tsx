@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
-import { SUPPORTED_UNIVERSITIES, SUPPORTED_UNIVERSITY_LABEL, isSupportedUniversityEmail } from "@/constants";
+import { SUPPORTED_UNIVERSITY_LABEL, isSupportedUniversityEmail } from "@/constants";
 
 type AuthMode = "login" | "signup";
 type AuthError = { code?: string; message: string; customData?: { operationType?: string } };
@@ -56,11 +56,11 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
   const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  const title = mode === "login" ? "Sign in to FlatMate." : "Create your FlatMate access.";
+  const title = mode === "login" ? "Sign in to FlatMate." : "Create Account";
   const subtitle =
     mode === "login"
-      ? "Use your student account to browse verified listings, save items, and post housing."
-      : "Sign up with your university email and enter the verified marketplace.";
+      ? ""
+      : "";
 
   const initRecaptcha = () => {
     if (recaptchaVerifier.current) {
@@ -262,35 +262,25 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     <AuthShell
       title={title}
       subtitle={subtitle}
-      footer={
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
-          <span>{mode === "login" ? "New here?" : "Already have an account?"}</span>
+      headerAction={
+        <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1 text-sm font-medium text-slate-500">
           <button
-            onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-            className="font-medium text-slate-950 underline underline-offset-4"
+            type="button"
+            onClick={() => switchMode("login")}
+            className={`rounded-full px-4 py-2 transition-colors ${mode === "login" ? "bg-white text-slate-950 shadow-sm" : "hover:text-slate-950"}`}
           >
-            {mode === "login" ? "Create an account" : "Sign in"}
+            Sign in
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode("signup")}
+            className={`rounded-full px-4 py-2 transition-colors ${mode === "signup" ? "bg-white text-slate-950 shadow-sm" : "hover:text-slate-950"}`}
+          >
+            Create account
           </button>
         </div>
       }
     >
-      <div className="mb-5 inline-flex rounded-full border border-slate-200 bg-slate-50 p-1 text-sm font-medium text-slate-500">
-        <button
-          type="button"
-          onClick={() => switchMode("login")}
-          className={`rounded-full px-4 py-2 transition-colors ${mode === "login" ? "bg-white text-slate-950 shadow-sm" : "hover:text-slate-950"}`}
-        >
-          Sign in
-        </button>
-        <button
-          type="button"
-          onClick={() => switchMode("signup")}
-          className={`rounded-full px-4 py-2 transition-colors ${mode === "signup" ? "bg-white text-slate-950 shadow-sm" : "hover:text-slate-950"}`}
-        >
-          Create account
-        </button>
-      </div>
-
       {error && (
         <div className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -363,7 +353,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={loading}
                 className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                placeholder={mode === "login" ? "name@college.ac.in or +91 phone" : "name@college.ac.in"}
+                placeholder={mode === "login" ? "name@university.edu.in or +91 phone" : "name@university.edu.in"}
               />
             </div>
             <div className="space-y-2">
@@ -394,13 +384,6 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : GOOGLE_ICON}
             Continue with Google
           </Button>
-          <p className="text-xs leading-relaxed text-slate-500">
-            Supported universities:{" "}
-            <span className="font-semibold text-slate-950">
-              {SUPPORTED_UNIVERSITIES.map((university) => university.name).join(", ")}
-            </span>
-            .
-          </p>
         </div>
       )}
 

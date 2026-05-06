@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
-
-const SUPPORTED_EMAIL_DOMAINS = ["nirmauni.ac.in", "adaniuni.ac.in"];
+import { SUPPORTED_EMAIL_DOMAINS } from "@/constants";
 
 export async function POST() {
   try {
