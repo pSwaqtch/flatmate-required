@@ -1,5 +1,80 @@
+import { PoolClient } from "pg";
 import { db } from "@/lib/db";
 import { UserProfile } from "@/types";
+
+type DeleteAuditInput = {
+  deletion_type: "self_service" | "admin";
+  deleted_by_user_id?: string | null;
+  deleted_by_firebase_uid?: string | null;
+};
+
+async function deleteUserWithAudit(
+  whereColumn: "id" | "firebase_uid",
+  value: string,
+  audit: DeleteAuditInput
+): Promise<UserProfile | null> {
+  const client: PoolClient = await db.pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query(
+      `
+        SELECT u.*,
+               COUNT(l.id)::int AS listings_count,
+               COUNT(l.id) FILTER (WHERE l.is_active = true)::int AS active_listings_count,
+               fp.id IS NOT NULL AS had_flatmate_profile,
+               COALESCE(fp.is_visible, false) AS flatmate_profile_visible
+        FROM users u
+        LEFT JOIN listings l ON l.user_id = u.id
+        LEFT JOIN flatmate_profiles fp ON fp.user_id = u.id
+        WHERE u.${whereColumn} = $1
+        GROUP BY u.id, fp.id, fp.is_visible
+        LIMIT 1
+      `,
+      [value]
+    );
+
+    const user = rows[0];
+    if (!user) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query(
+      `
+        INSERT INTO account_deletion_audit (
+          user_id, firebase_uid, email, full_name, phone, deletion_type,
+          deleted_by_user_id, deleted_by_firebase_uid, listings_count,
+          active_listings_count, had_flatmate_profile, flatmate_profile_visible
+        )
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      `,
+      [
+        user.id,
+        user.firebase_uid,
+        user.email,
+        user.full_name,
+        user.phone,
+        audit.deletion_type,
+        audit.deleted_by_user_id || null,
+        audit.deleted_by_firebase_uid || null,
+        user.listings_count,
+        user.active_listings_count,
+        user.had_flatmate_profile,
+        user.flatmate_profile_visible,
+      ]
+    );
+
+    const deleted = await client.query("DELETE FROM users WHERE id = $1 RETURNING *", [user.id]);
+    await client.query("COMMIT");
+    return deleted.rows[0] || null;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 export const UserService = {
   async getByFirebaseUid(uid: string): Promise<UserProfile | null> {
@@ -18,12 +93,15 @@ export const UserService = {
     return rows[0] || null;
   },
 
-  async deleteByFirebaseUid(uid: string): Promise<UserProfile | null> {
-    const { rows } = await db.query(
-      "DELETE FROM users WHERE firebase_uid = $1 RETURNING *",
-      [uid]
-    );
-    return rows[0] || null;
+  async deleteByFirebaseUid(
+    uid: string,
+    audit: DeleteAuditInput = { deletion_type: "self_service" }
+  ): Promise<UserProfile | null> {
+    return deleteUserWithAudit("firebase_uid", uid, audit);
+  },
+
+  async deleteById(id: string, audit: DeleteAuditInput): Promise<UserProfile | null> {
+    return deleteUserWithAudit("id", id, audit);
   },
 
   async createOrUpdate(profileData: Partial<UserProfile> & { firebase_uid: string, email: string }): Promise<UserProfile> {

@@ -21,7 +21,10 @@ export async function DELETE(req: NextRequest) {
       }
     });
 
-    const deletedUser = await UserService.deleteByFirebaseUid(decodedToken.uid);
+    const deletedUser = await UserService.deleteByFirebaseUid(decodedToken.uid, {
+      deletion_type: "self_service",
+      deleted_by_firebase_uid: decodedToken.uid,
+    });
 
     if (!deletedUser) {
       return NextResponse.json({ error: "Account not found" }, { status: 404 });

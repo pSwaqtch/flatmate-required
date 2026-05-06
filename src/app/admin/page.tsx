@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Home, ShieldCheck, UserRound, Users } from "lucide-react";
+import { ArrowUpRight, Home, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
 import { AdminActionButton } from "@/components/admin-actions";
 import { getServerAdminUser } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
@@ -51,16 +51,32 @@ type AdminFlatmateRow = {
   updated_at: string;
 };
 
+type AccountDeletionAuditRow = {
+  id: string;
+  user_id: string | null;
+  email: string | null;
+  full_name: string | null;
+  phone: string | null;
+  deletion_type: string;
+  listings_count: number;
+  active_listings_count: number;
+  had_flatmate_profile: boolean;
+  flatmate_profile_visible: boolean;
+  created_at: string;
+};
+
 type AdminPayload = {
   users: AdminUserRow[];
   listings: AdminListingRow[];
   flatmates: AdminFlatmateRow[];
+  deletion_audit: AccountDeletionAuditRow[];
   total_users: number;
   banned_users: number;
   total_listings: number;
   active_listings: number;
   total_flatmates: number;
   visible_flatmates: number;
+  deleted_accounts: number;
 };
 
 async function getAdminPayload(): Promise<AdminPayload> {
@@ -72,6 +88,7 @@ async function getAdminPayload(): Promise<AdminPayload> {
       (SELECT COUNT(*)::int FROM listings WHERE is_active = true) AS active_listings,
       (SELECT COUNT(*)::int FROM flatmate_profiles) AS total_flatmates,
       (SELECT COUNT(*)::int FROM flatmate_profiles WHERE is_visible = true) AS visible_flatmates,
+      (SELECT COUNT(*)::int FROM account_deletion_audit) AS deleted_accounts,
       COALESCE((
         SELECT json_agg(row_to_json(user_row) ORDER BY user_row.created_at DESC)
         FROM (
@@ -110,7 +127,17 @@ async function getAdminPayload(): Promise<AdminPayload> {
           ORDER BY fp.updated_at DESC
           LIMIT 100
         ) flatmate_row
-      ), '[]'::json) AS flatmates
+      ), '[]'::json) AS flatmates,
+      COALESCE((
+        SELECT json_agg(row_to_json(audit_row) ORDER BY audit_row.created_at DESC)
+        FROM (
+          SELECT id, user_id, email, full_name, phone, deletion_type, listings_count,
+                 active_listings_count, had_flatmate_profile, flatmate_profile_visible, created_at
+          FROM account_deletion_audit
+          ORDER BY created_at DESC
+          LIMIT 50
+        ) audit_row
+      ), '[]'::json) AS deletion_audit
   `);
 
   return rows[0] as AdminPayload;
@@ -126,6 +153,14 @@ function initials(name: string, email: string | null) {
   return email?.slice(0, 2).toUpperCase() || "U";
 }
 
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(value));
+}
+
 export default async function AdminPage() {
   const adminUser = await getServerAdminUser();
   if (!adminUser) redirect("/account");
@@ -135,6 +170,7 @@ export default async function AdminPage() {
     { label: "Users", value: payload.total_users, sub: `${payload.banned_users} banned`, icon: UserRound },
     { label: "Listings", value: payload.total_listings, sub: `${payload.active_listings} active`, icon: Home },
     { label: "Flatmate profiles", value: payload.total_flatmates, sub: `${payload.visible_flatmates} visible`, icon: Users },
+    { label: "Deleted accounts", value: payload.deleted_accounts, sub: "audit retained", icon: Trash2 },
   ];
 
   return (
@@ -151,7 +187,7 @@ export default async function AdminPage() {
         <p className="text-xs text-slate-400">Signed in as {adminUser.email}</p>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ label, value, sub, icon: Icon }) => (
           <div key={label} className="rounded-lg border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between gap-3">
@@ -208,10 +244,44 @@ export default async function AdminPage() {
                     icon={user.is_admin ? "shield-off" : "shield"}
                     confirmMessage={user.is_admin ? "Remove admin access for this user?" : "Give this user admin access?"}
                   />
+                  <AdminActionButton
+                    endpoint={`/api/admin/users/${user.id}`}
+                    method="DELETE"
+                    label="Delete"
+                    icon="trash"
+                    danger
+                    confirmMessage="Delete this user from Firebase and the database? This will also delete their listings and flatmate profile."
+                  />
                 </div>
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold text-slate-950">Deleted Accounts</h2>
+        <div className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          {payload.deletion_audit.length === 0 ? (
+            <div className="p-4 text-sm text-slate-500">No deleted accounts logged yet.</div>
+          ) : null}
+          {payload.deletion_audit.map((entry) => (
+            <div key={entry.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-slate-950">{entry.full_name || "Deleted user"}</p>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                    {entry.deletion_type === "self_service" ? "Self deleted" : "Admin deleted"}
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-xs text-slate-500">{entry.email || "No email"} · {entry.phone || "No phone"}</p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {entry.listings_count} listings, {entry.active_listings_count} active · Flatmate {entry.had_flatmate_profile ? entry.flatmate_profile_visible ? "visible" : "hidden" : "not set"}
+                </p>
+              </div>
+              <p className="text-xs text-slate-400 lg:text-right">{formatDateTime(entry.created_at)}</p>
+            </div>
+          ))}
         </div>
       </section>
 

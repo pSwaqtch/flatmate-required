@@ -41,6 +41,28 @@ CREATE TABLE users (
 CREATE INDEX idx_users_email        ON users (email);
 CREATE INDEX idx_users_firebase_uid ON users (firebase_uid) WHERE firebase_uid IS NOT NULL;
 
+-- ── Account deletion audit ────────────────────────────────────────────────
+
+CREATE TABLE account_deletion_audit (
+    id                       uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id                  uuid,
+    firebase_uid             text,
+    email                    text,
+    full_name                text,
+    phone                    text,
+    deletion_type            text NOT NULL CHECK (deletion_type = ANY (ARRAY['self_service','admin'])),
+    deleted_by_user_id       uuid,
+    deleted_by_firebase_uid  text,
+    listings_count           integer DEFAULT 0 NOT NULL,
+    active_listings_count    integer DEFAULT 0 NOT NULL,
+    had_flatmate_profile     boolean DEFAULT false NOT NULL,
+    flatmate_profile_visible boolean DEFAULT false NOT NULL,
+    created_at               timestamptz DEFAULT now()
+);
+
+CREATE INDEX idx_account_deletion_audit_created_at ON account_deletion_audit (created_at DESC);
+CREATE INDEX idx_account_deletion_audit_email ON account_deletion_audit (email);
+
 -- ── Listings ───────────────────────────────────────────────────────────────
 
 CREATE TABLE listings (
