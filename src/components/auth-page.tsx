@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -22,9 +22,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
-import { SUPPORTED_UNIVERSITY_LABEL, isSupportedUniversityEmail } from "@/constants";
+import { isSupportedUniversityEmail } from "@/constants";
 
-type AuthMode = "login" | "signup";
+type AuthStep = "lookup" | "signin" | "signup";
 type AuthError = { code?: string; message: string; customData?: { operationType?: string } };
 type MultiFactorError = Parameters<typeof getMultiFactorResolver>[1];
 type AuthSyncResponse = { error?: string };
@@ -38,28 +38,43 @@ const GOOGLE_ICON = (
     <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
   </svg>
 );
+const SUPPORT_EMAIL = "krupalvirani@gmail.com";
 
-export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) {
+export function AuthPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [mode, setMode] = useState<AuthMode>(searchParams.get("mode") === "signup" ? "signup" : initialMode);
+  const [step, setStep] = useState<AuthStep>("lookup");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [resolvedEmail, setResolvedEmail] = useState("");
   const [showMfa, setShowMfa] = useState(false);
   const [mfaOtp, setMfaOtp] = useState("");
   const [mfaVerificationId, setMfaVerificationId] = useState("");
   const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  const title = mode === "login" ? "Sign in to FlatMate." : "Create Account";
-  const subtitle =
-    mode === "login"
-      ? ""
-      : "";
+  const isSignup = step === "signup";
+  const isLookup = step === "lookup";
+  const formConfig = {
+    title: isLookup ? "Welcome to FlatMate." : isSignup ? "Create your account." : "Sign in to FlatMate.",
+    subtitle: isLookup
+      ? "Enter your university email to continue."
+      : isSignup
+        ? "Set your details to create your account."
+        : "Enter your password to continue.",
+    submitLabel: isLookup ? "Continue" : isSignup ? "Create account" : "Sign in",
+    emailLabel: "University email",
+    emailPlaceholder: "name@university.edu.in",
+    emailType: "email",
+    emailAutoComplete: "email",
+    passwordAutoComplete: isSignup ? "new-password" : "current-password",
+    showFullName: isSignup,
+    showGoogle: isLookup,
+  } as const;
 
   const initRecaptcha = () => {
     if (recaptchaVerifier.current) {
@@ -85,11 +100,14 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     }
   };
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
+  const resetFlow = () => {
+    setStep("lookup");
+    setResolvedEmail("");
+    setPassword("");
+    setConfirmPassword("");
+    setFullName("");
     setError("");
     setNotice("");
-    router.replace(`/auth?mode=${nextMode}`);
   };
 
   const startMfaFlow = async (err: AuthError) => {
@@ -117,30 +135,18 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
   const resolveLoginEmail = (identifier: string) => {
     const normalizedIdentifier = identifier.trim().toLowerCase();
     if (normalizedIdentifier.includes("@")) {
-      if (!isSupportedUniversityEmail(normalizedIdentifier)) {
-        throw new Error(`Use your ${SUPPORTED_UNIVERSITY_LABEL} email address.`);
-      }
+      if (!isSupportedUniversityEmail(normalizedIdentifier)) throw new Error("Please use your university email address.");
       return normalizedIdentifier;
     }
 
-    throw new Error(`Use your ${SUPPORTED_UNIVERSITY_LABEL} email address.`);
+    throw new Error("Please use your university email address.");
   };
 
-  const handleEmailPasswordAuth = async (event: FormEvent<HTMLFormElement>) => {
+  const handleLookup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const identifier = email.trim();
-    const trimmedName = fullName.trim();
-
-    if (mode === "signup" && !isSupportedUniversityEmail(identifier)) {
-      setError(`Use your ${SUPPORTED_UNIVERSITY_LABEL} email address.`);
-      return;
-    }
-    if (mode === "signup" && trimmedName.length < 2) {
-      setError("Enter your full name.");
-      return;
-    }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (!isSupportedUniversityEmail(identifier)) {
+      setError("Please use your university email address.");
       return;
     }
 
@@ -148,24 +154,82 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
     setError("");
     setNotice("");
     try {
-      const normalizedEmail = mode === "login" ? resolveLoginEmail(identifier) : identifier.toLowerCase();
-      const result =
-        mode === "signup"
-          ? await createUserWithEmailAndPassword(auth, normalizedEmail, password)
-          : await signInWithEmailAndPassword(auth, normalizedEmail, password);
+      const normalizedEmail = resolveLoginEmail(identifier);
+      const res = await fetch("/api/auth/lookup-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      const payload = (await res.json().catch(() => null)) as
+        | { exists?: boolean; providers?: string[]; error?: string }
+        | null;
 
-      if (mode === "signup" && trimmedName && result.user.displayName !== trimmedName) {
+      if (!res.ok) {
+        throw new Error(payload?.error || "Could not verify this email right now.");
+      }
+
+      setResolvedEmail(normalizedEmail);
+
+      if (payload?.exists) {
+        setStep("signin");
+        setPassword("");
+        setConfirmPassword("");
+        setFullName("");
+        return;
+      }
+
+      if (!payload?.exists) {
+        setStep("signup");
+        setPassword("");
+        setConfirmPassword("");
+        setFullName("");
+        return;
+      }
+    } catch (error) {
+      const err = error as AuthError;
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailPasswordAuth = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmedName = fullName.trim();
+
+    if (isSignup && trimmedName.length < 2) {
+      setError("Enter your full name.");
+      return;
+    }
+    if (isSignup && password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    if (isSignup && password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const normalizedEmail = resolvedEmail || resolveLoginEmail(email);
+      const authFn = isSignup ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
+      const result = await authFn(auth, normalizedEmail, password);
+
+      if (isSignup && trimmedName && result.user.displayName !== trimmedName) {
         await updateProfile(result.user, { displayName: trimmedName });
       }
 
       if (!result.user.emailVerified && !EMAIL_VERIFICATION_BYPASS.has(normalizedEmail)) {
         await sendEmailVerification(result.user, {
-          url: `${window.location.origin}/auth?mode=login`,
+          url: `${window.location.origin}/auth`,
         });
         await auth.signOut();
         setPassword("");
-        setMode("login");
-        router.replace("/auth?mode=login");
+        resetFlow();
+        router.replace("/auth");
         setNotice("Verification link sent. Verify your university email, then sign in.");
         return;
       }
@@ -247,28 +311,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
   };
 
   return (
-    <AuthShell
-      title={title}
-      subtitle={subtitle}
-      headerAction={
-        <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1 text-sm font-medium text-slate-500">
-          <button
-            type="button"
-            onClick={() => switchMode("login")}
-            className={`rounded-full px-4 py-2 transition-colors ${mode === "login" ? "bg-white text-slate-950 shadow-sm" : "hover:text-slate-950"}`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => switchMode("signup")}
-            className={`rounded-full px-4 py-2 transition-colors ${mode === "signup" ? "bg-white text-slate-950 shadow-sm" : "hover:text-slate-950"}`}
-          >
-            Create account
-          </button>
-        </div>
-      }
-    >
+    <AuthShell title={formConfig.title} subtitle={formConfig.subtitle}>
       {error && (
         <div className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -315,8 +358,8 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
         </div>
       ) : (
         <div className="space-y-4">
-          <form onSubmit={handleEmailPasswordAuth} className="space-y-4">
-            {mode === "signup" && (
+          <form onSubmit={isLookup ? handleLookup : handleEmailPasswordAuth} className="space-y-4">
+            {formConfig.showFullName && (
               <div className="space-y-2">
                 <Label htmlFor="full-name">Full name</Label>
                 <Input
@@ -332,46 +375,92 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: AuthMode }) 
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email">University email</Label>
+              <Label htmlFor="email">{formConfig.emailLabel}</Label>
               <Input
                 id="email"
-                type="email"
-                autoComplete="email"
+                type={formConfig.emailType}
+                autoComplete={formConfig.emailAutoComplete}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={loading}
                 className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                placeholder="name@university.edu.in"
+                placeholder={formConfig.emailPlaceholder}
+                readOnly={!isLookup}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                disabled={loading}
-                className="h-12 rounded-2xl border-slate-200 bg-white px-4"
-                placeholder="Minimum 6 characters"
-              />
-            </div>
-            <Button type="submit" disabled={loading} className="h-12 w-full rounded-2xl bg-slate-950 font-semibold text-white hover:bg-slate-800">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "login" ? "Sign in with email" : "Create account"}
-            </Button>
+            {!isLookup ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete={formConfig.passwordAutoComplete}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    disabled={loading}
+                    className="h-12 rounded-2xl border-slate-200 bg-white px-4"
+                    placeholder="Minimum 6 characters"
+                  />
+                </div>
+                {isSignup ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="confirm-password">Re-enter password</Label>
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      disabled={loading}
+                      className="h-12 rounded-2xl border-slate-200 bg-white px-4"
+                      placeholder="Re-enter your password"
+                    />
+                  </div>
+                ) : null}
+                <Button type="submit" disabled={loading} className="h-12 w-full rounded-2xl bg-slate-950 font-semibold text-white hover:bg-slate-800">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : formConfig.submitLabel}
+                </Button>
+                <button
+                  type="button"
+                  onClick={resetFlow}
+                  className="w-full text-sm text-slate-500 hover:text-slate-950"
+                >
+                  Change email
+                </button>
+              </>
+            ) : (
+              <>
+                <Button type="submit" disabled={loading} className="h-12 w-full rounded-2xl bg-slate-950 font-semibold text-white hover:bg-slate-800">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : formConfig.submitLabel}
+                </Button>
+
+                {formConfig.showGoogle ? (
+                  <>
+                    <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
+                      <span className="h-px flex-1 bg-slate-200" />
+                      or
+                      <span className="h-px flex-1 bg-slate-200" />
+                    </div>
+
+                    <Button onClick={handleGoogleAuth} disabled={loading} variant="outline" className="h-14 w-full justify-start gap-3 rounded-2xl border-slate-200 bg-white text-slate-950 hover:bg-slate-50">
+                      {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : GOOGLE_ICON}
+                      Continue with Google
+                    </Button>
+
+                    <p className="text-center text-sm text-slate-500">
+                      Trouble signing in?{" "}
+                      <a
+                        href={`mailto:${SUPPORT_EMAIL}?subject=FlatMate%20Required%20sign-in%20help`}
+                        className="font-semibold text-slate-950 hover:underline"
+                      >
+                        Contact us
+                      </a>
+                    </p>
+                  </>
+                ) : null}
+              </>
+            )}
           </form>
-
-          <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
-            <span className="h-px flex-1 bg-slate-200" />
-            or
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <Button onClick={handleGoogleAuth} disabled={loading} variant="outline" className="h-14 w-full justify-start gap-3 rounded-2xl border-slate-200 bg-white text-slate-950 hover:bg-slate-50">
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : GOOGLE_ICON}
-            Continue with Google
-          </Button>
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Sparkles, NotebookText } from "lucide-react";
+import { ArrowRight, NotebookText } from "lucide-react";
 import { HomeSearch } from "@/components/home-search";
 import { ListingsMap } from "@/components/listings-map";
 import { Button } from "@/components/ui/button";
@@ -14,11 +14,6 @@ export default function LandingPage() {
         </h1>
         <div className="grid gap-6 lg:grid-cols-[3fr_7fr] lg:items-stretch">
           <div className="space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold tracking-wide text-slate-600">
-              <Sparkles className="h-3.5 w-3.5 text-slate-950" />
-              Marketplace for students
-            </div>
-
 <div className="max-w-2xl">
               <HomeSearch />
             </div>

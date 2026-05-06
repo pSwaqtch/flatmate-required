@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 export function AuthShell({
   title,
@@ -18,7 +19,8 @@ export function AuthShell({
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <section className="w-full rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.3)] lg:p-8">
         <div className="flex items-center justify-between gap-4">
-          <Link href="/" className="text-sm font-medium text-slate-600 hover:text-slate-950">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950">
+            <ArrowLeft className="h-4 w-4" />
             Back to home
           </Link>
           {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
