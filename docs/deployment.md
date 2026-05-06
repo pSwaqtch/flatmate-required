@@ -124,6 +124,10 @@ Set these in **Vercel → Project → Settings → Environment Variables**:
 ```bash
 # Database
 DATABASE_URL=postgres://flatmate:STRONG_PASSWORD@<oracle-vm-ip>:5432/flatmate
+# Recommended when Postgres TLS uses a private/self-signed CA:
+DATABASE_CA_CERT=<postgres-ca-pem-with-newlines-escaped>
+# Temporary compatibility only if certificate validation is not ready:
+# DATABASE_SSL_REJECT_UNAUTHORIZED=false
 
 # Auth
 JWT_SECRET=<64-char random hex>        # openssl rand -hex 32
@@ -144,6 +148,10 @@ NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
 
 # Google Maps
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
+
+# Destructive/dev-only routes remain disabled unless explicitly enabled.
+ALLOW_SEED_ROUTE=false
+ALLOW_PHONE_LOGIN_RESOLVE=false
 ```
 
 > **Database over the internet**: Vercel → Oracle requires one of:

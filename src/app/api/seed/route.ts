@@ -1,11 +1,16 @@
 import { db } from "@/lib/db";
+import { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { SUPPORTED_EMAIL_DOMAINS } from "@/constants";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
-    if (process.env.NODE_ENV === "production") {
-      return NextResponse.json({ error: "Not allowed in production" }, { status: 403 });
+    const seedToken = process.env.SEED_ROUTE_TOKEN;
+    const allowSeed = process.env.ALLOW_SEED_ROUTE === "true";
+    const providedToken = req.headers.get("x-seed-token");
+
+    if (!allowSeed || !seedToken || providedToken !== seedToken) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     // 0. Clean up existing seed data
@@ -236,8 +241,6 @@ export async function POST() {
     });
   } catch (error: unknown) {
     console.error("Seed error:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
-    const stack = error instanceof Error ? error.stack : undefined;
-    return NextResponse.json({ error: message, stack }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

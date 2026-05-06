@@ -9,11 +9,11 @@ Scope: focused review of API routes, auth helpers, admin moderation, account del
 | High | Unauthenticated admin coordinate backfill | Fixed |
 | High | Admin/user deletion audit gap | Fixed |
 | High | Admin delete could orphan Firebase account if Firebase Admin was not configured | Fixed |
-| High | Destructive seed endpoint guarded only by `NODE_ENV` | Open |
-| Medium | Phone-to-email account enumeration | Open |
-| Medium | Rate limiting fails open when Redis is unavailable | Open |
-| Medium | Production Postgres TLS disables certificate verification | Open |
-| Low/Medium | Production dependency audit findings | Open |
+| High | Destructive seed endpoint guarded only by `NODE_ENV` | Fixed |
+| Medium | Phone-to-email account enumeration | Fixed by disabling phone resolution by default |
+| Medium | Rate limiting fails open when Redis is unavailable | Fixed with in-memory fallback |
+| Medium | Production Postgres TLS disables certificate verification | Fixed in code; Vercel must provide CA or explicit temporary override |
+| Low/Medium | Production dependency audit findings | Partially fixed |
 | Low | Deletion audit stores retained PII | Accepted with admin-only access; needs retention policy |
 
 ## Fixed Findings
@@ -71,87 +71,80 @@ Residual risk:
 
 ## Open Findings
 
-### High - Destructive Seed Endpoint Depends Only On NODE_ENV
+### Low/Medium - Remaining Production Dependency Audit Findings
 
-File: `src/app/api/seed/route.ts`
-
-`POST /api/seed` truncates `users`, `listings`, `bookmarks`, and `flatmate_profiles`. It is blocked only when `process.env.NODE_ENV === "production"`.
-
-Impact:
-- A misconfigured deployment, preview deployment, or non-production environment with real data can be wiped by an unauthenticated request.
-
-Recommendation:
-- Require an explicit seed secret, for example `X-Seed-Token`.
-- Keep destructive seed functionality out of deployed app routes where possible.
-- Add a second hard guard such as `ALLOW_SEED_ROUTE === "true"`.
-
-### Medium - Phone Login Endpoint Enables Account Enumeration
-
-File: `src/app/api/auth/resolve-phone-login/route.ts`
-
-`POST /api/auth/resolve-phone-login` returns an email address when a verified phone number matches exactly one user.
-
-Impact:
-- Attackers can map phone numbers to student email addresses.
-- This increases privacy risk and supports targeted phishing or credential attacks.
-
-Recommendation:
-- Avoid returning the email directly. Consider sending a login hint out-of-band or requiring Firebase phone verification before exposing account linkage.
-- If the product requires this behavior, keep strict rate limiting, generic responses, and monitoring.
-
-### Medium - Rate Limiting Fails Open
-
-File: `src/services/security.service.ts`
-
-`SecurityService.checkRateLimit` returns `true` when Redis is missing, unavailable, or errors.
-
-Impact:
-- Brute-force and enumeration protections silently turn off if `REDIS_URL` is not configured or Redis is unhealthy.
-- This directly affects sensitive endpoints such as phone login resolution and profile/listing mutation limits.
-
-Recommendation:
-- For sensitive auth/account endpoints, fail closed or use a conservative in-memory fallback.
-- Add health/alerting for disabled Redis.
-- Ensure `REDIS_URL` is set for production if rate limiting is required.
-
-### Medium - Postgres TLS Certificate Verification Disabled
-
-File: `src/lib/db.ts`
-
-Production DB connections use:
-
-```ts
-ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false
-```
-
-Impact:
-- TLS may encrypt traffic, but the server certificate is not verified.
-- This weakens protection when Vercel connects to Postgres over a public network.
-
-Recommendation:
-- Use a validated CA certificate or managed database connection settings.
-- Only use `rejectUnauthorized: false` as a temporary workaround.
-- If using a VM-hosted Postgres instance, prefer a private tunnel, pooler with TLS, or strict firewall rules plus certificate validation.
-
-### Low/Medium - Dependency Audit Findings
-
-Command previously run:
+Command run:
 
 ```bash
 npm audit --omit=dev
 ```
 
-Result at the time: 14 vulnerabilities, 8 low and 6 moderate.
+Current result after moving `shadcn` to `devDependencies`: 10 vulnerabilities, 8 low and 2 moderate.
 
-Notable chains:
-- `next@16.2.4` includes `postcss@8.4.31`, affected by a moderate PostCSS advisory.
-- `firebase-admin@13.8.0` pulls `@tootallnate/once@2.0.0` through Google Cloud Storage dependencies.
-- `shadcn@4.6.0` pulls `@modelcontextprotocol/sdk`, `express-rate-limit`, and `ip-address@10.1.0`.
+Remaining notable chains:
+- `next@16.2.4` includes `postcss@8.4.31`, affected by a moderate PostCSS advisory. The audit force fix would install `next@9.3.3`, which is not acceptable for this app.
+- `firebase-admin@13.8.0` pulls `@tootallnate/once@2.0.0` through Google Cloud Storage dependencies. The audit force fix would install `firebase-admin@10.3.0`, a breaking downgrade.
 
 Recommendation:
-- Check for compatible updates before using `npm audit fix --force`, because the suggested force fixes include breaking changes or downgrades.
-- Move `shadcn` from `dependencies` to `devDependencies` if it is used only as a CLI/tooling package.
 - Track Next.js and Firebase Admin patch releases for non-breaking fixes.
+- Do not run `npm audit fix --force` blindly; it suggests breaking downgrades.
+
+## Newly Fixed Findings
+
+### High - Destructive Seed Endpoint Depends Only On NODE_ENV
+
+File: `src/app/api/seed/route.ts`
+
+Previous state: `POST /api/seed` truncated `users`, `listings`, `bookmarks`, and `flatmate_profiles`. It was blocked only when `process.env.NODE_ENV === "production"`.
+
+Current state:
+- The route requires `ALLOW_SEED_ROUTE === "true"`.
+- The route requires `X-Seed-Token` to match `SEED_ROUTE_TOKEN`.
+- Failed authorization returns 404.
+- Internal error details and stacks are no longer returned to clients.
+
+Operational note:
+- Do not set `ALLOW_SEED_ROUTE=true` in Vercel production.
+
+### Medium - Phone Login Endpoint Enables Account Enumeration
+
+File: `src/app/api/auth/resolve-phone-login/route.ts`
+
+Previous state: `POST /api/auth/resolve-phone-login` returned an email address when a verified phone number matched exactly one user.
+
+Current state:
+- The frontend login flow now requires email, not phone.
+- The phone resolution endpoint is disabled unless `ALLOW_PHONE_LOGIN_RESOLVE === "true"`.
+- Non-matches return a generic message.
+
+Residual risk:
+- If `ALLOW_PHONE_LOGIN_RESOLVE=true` is enabled later, returning email by phone reintroduces enumeration risk. Prefer a Firebase-first phone auth flow instead.
+
+### Medium - Rate Limiting Fails Open
+
+File: `src/services/security.service.ts`
+
+Previous state: `SecurityService.checkRateLimit` returned `true` when Redis was missing, unavailable, or errored.
+
+Current state:
+- Redis remains the primary limiter.
+- If Redis fails, an in-memory per-process fallback enforces the same limit/window for that app instance.
+
+Residual risk:
+- The in-memory fallback is per serverless/runtime instance and resets on cold starts. It is a safety fallback, not a full replacement for Redis.
+- Keep `REDIS_URL` configured in production.
+
+### Medium - Postgres TLS Certificate Verification Disabled
+
+File: `src/lib/db.ts`
+
+Previous state: production DB connections used TLS with `rejectUnauthorized: false`.
+
+Current state:
+- Production defaults to certificate verification.
+- `DATABASE_CA_CERT` can provide a PEM CA certificate with escaped newlines.
+- `DATABASE_SSL=disable` can disable SSL for local/private tunnel deployments.
+- `DATABASE_SSL_REJECT_UNAUTHORIZED=false` remains available only as an explicit temporary compatibility override.
 
 ## Additional Operational Notes
 

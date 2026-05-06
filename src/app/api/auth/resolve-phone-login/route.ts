@@ -14,6 +14,10 @@ function normalizePhone(value: unknown) {
 
 export async function POST(req: NextRequest) {
   try {
+    if (process.env.ALLOW_PHONE_LOGIN_RESOLVE !== "true") {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
     const forwardedFor = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const { phone } = await req.json();
     const normalizedPhone = normalizePhone(phone);
@@ -47,7 +51,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (rows.length !== 1) {
-      return NextResponse.json({ error: "No matching verified account" }, { status: 404 });
+      return NextResponse.json({ error: "Unable to resolve login" }, { status: 404 });
     }
 
     return NextResponse.json({ email: rows[0].email });
