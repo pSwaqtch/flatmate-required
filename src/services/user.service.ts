@@ -18,6 +18,14 @@ export const UserService = {
     return rows[0] || null;
   },
 
+  async deleteByFirebaseUid(uid: string): Promise<UserProfile | null> {
+    const { rows } = await db.query(
+      "DELETE FROM users WHERE firebase_uid = $1 RETURNING *",
+      [uid]
+    );
+    return rows[0] || null;
+  },
+
   async createOrUpdate(profileData: Partial<UserProfile> & { firebase_uid: string, email: string }): Promise<UserProfile> {
     const { firebase_uid, email, full_name, avatar_url, phone, phone_verified, gender, year_of_study, branch, bio } = profileData;
     

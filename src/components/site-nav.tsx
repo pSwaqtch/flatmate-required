@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
-import { Home, Search, PlusCircle, Bookmark, UserRound, LogOut, LogIn } from "lucide-react";
+import { Home, Search, PlusCircle, Bookmark, UserRound, LogIn } from "lucide-react";
 
 const PUBLIC_LINKS = [
   { href: "/", label: "Home", icon: Home },
@@ -29,8 +29,7 @@ function isActive(pathname: string, href: string) {
 
 export function SiteNav() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   if (pathname === "/auth" || pathname === "/login" || pathname === "/signup") return null;
 
@@ -68,32 +67,14 @@ export function SiteNav() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
-            {user ? (
-              <>
-                <Link href="/account" className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
-                  {user.displayName || user.email || "Account"}
-                </Link>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={async () => {
-                    await logout();
-                    router.push("/");
-                  }}
-                  className="rounded-full border-slate-200 px-4 py-2 text-sm font-medium text-slate-700"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Sign out
-                </Button>
-              </>
-            ) : (
+            {!user ? (
               <Link href="/auth">
                 <Button className="rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
                   <LogIn className="h-4 w-4" />
                   Sign in
                 </Button>
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </header>

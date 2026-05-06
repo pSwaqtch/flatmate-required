@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowRight, Bookmark, ShieldCheck, Home, Users, MapPin, Plus, Mail, Heart } from "lucide-react";
+import { ArrowRight, Bookmark, ShieldCheck, Home, Users, MapPin, Plus } from "lucide-react";
 import { getServerSessionUid } from "@/lib/auth-helper";
 import { db } from "@/lib/db";
 import Image from "next/image";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
 import { AccountPhoneVerification } from "@/components/account-phone-verification";
+import { AccountSupportActions } from "@/components/account-support-actions";
 import type { UserProfile, Listing } from "@/types";
 import type { FlatmateProfile } from "@/services/flatmate.service";
 import { getSupportedUniversityName } from "@/constants";
@@ -311,40 +312,12 @@ export default async function AccountPage() {
       </section>
 
       <section className="mt-8 rounded-[2rem] border border-slate-200 bg-white p-5">
-        <p className="text-sm font-semibold tracking-tight text-slate-950">Need help or want to help the project?</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <a
-            href={`mailto:${supportEmail}?subject=${supportSubject}`}
-            className="flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-3 transition-colors hover:bg-slate-50"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                <Mail className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-950">Contact us for support</p>
-                <p className="text-xs text-slate-500">Email the team with issues or questions.</p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-slate-400" />
-          </a>
-
-          <a
-            href={`mailto:${supportEmail}?subject=${supportUsSubject}`}
-            className="flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-3 transition-colors hover:bg-slate-50"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                <Heart className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-950">Support us</p>
-                <p className="text-xs text-slate-500">Reach out to contribute, partner, or share feedback.</p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-slate-400" />
-          </a>
-        </div>
+        <p className="text-sm font-semibold tracking-tight text-slate-950">Account Actions</p>
+        <AccountSupportActions
+          supportEmail={supportEmail}
+          supportSubject={supportSubject}
+          supportUsSubject={supportUsSubject}
+        />
       </section>
     </div>
   );
