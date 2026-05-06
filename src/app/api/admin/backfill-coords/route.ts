@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAdminFromRequest } from "@/lib/admin-auth";
 
 function parseCoords(url: string | null): { lat: number; lng: number } | null {
   if (!url) return null;
@@ -13,7 +14,10 @@ function parseCoords(url: string | null): { lat: number; lng: number } | null {
   return null;
 }
 
-export async function POST() {
+export async function POST(req: Request) {
+  const { response } = await requireAdminFromRequest(req);
+  if (response) return response;
+
   const { rows } = await db.query(
     "SELECT id, location_link FROM listings WHERE location_link IS NOT NULL AND latitude IS NULL"
   );

@@ -21,6 +21,7 @@ export async function getAuthUser(req: Request) {
     }
 
     const user = await UserService.getByFirebaseUid(decodedToken.uid);
+    if (user?.is_banned) return null;
 
     return user;
   } catch {
@@ -56,5 +57,6 @@ export async function getServerUser() {
   if (!uid) return null;
 
   const user = await UserService.getByFirebaseUid(uid);
+  if (user?.is_banned) return null;
   return user || null;
 }

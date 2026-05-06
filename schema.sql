@@ -30,7 +30,12 @@ CREATE TABLE users (
     is_admin        boolean DEFAULT false,
     created_at      timestamptz DEFAULT now(),
     updated_at      timestamptz DEFAULT now(),
-    CONSTRAINT nirma_email_only CHECK (email IS NULL OR email LIKE '%@nirmauni.ac.in')
+    CONSTRAINT supported_email_only CHECK (
+        email IS NULL
+        OR email LIKE '%@nirmauni.ac.in'
+        OR email LIKE '%@adaniuni.ac.in'
+        OR lower(email) = 'krupalvirani@gmail.com'
+    )
 );
 
 CREATE INDEX idx_users_email        ON users (email);

@@ -10,7 +10,10 @@ export interface UserProfile {
   year_of_study?: number;
   branch?: string;
   bio?: string;
+  is_banned?: boolean;
+  is_admin?: boolean;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface Listing {

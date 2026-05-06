@@ -152,6 +152,12 @@ export default async function AccountPage() {
           <ArrowRight className="h-3.5 w-3.5" />
           Post
         </Link>
+        {profile.is_admin ? (
+          <Link href="/admin" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Admin
+          </Link>
+        ) : null}
       </div>
 
       <AccountPhoneVerification initialPhoneNumber={profile.phone} phoneVerified={Boolean(profile.phone_verified)} />

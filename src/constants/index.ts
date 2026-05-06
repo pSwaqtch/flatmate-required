@@ -25,11 +25,15 @@ export const SUPPORTED_UNIVERSITIES = [
 ] as const;
 
 export const SUPPORTED_EMAIL_DOMAINS = SUPPORTED_UNIVERSITIES.map((university) => university.emailDomain);
+export const ADMIN_EMAIL_EXCEPTIONS = ["krupalvirani@gmail.com"] as const;
 
 export function isSupportedUniversityEmail(email: string | null | undefined) {
   if (!email) return false;
   const normalizedEmail = email.trim().toLowerCase();
-  return SUPPORTED_EMAIL_DOMAINS.some((domain) => normalizedEmail.endsWith(`@${domain}`));
+  return (
+    ADMIN_EMAIL_EXCEPTIONS.includes(normalizedEmail as (typeof ADMIN_EMAIL_EXCEPTIONS)[number]) ||
+    SUPPORTED_EMAIL_DOMAINS.some((domain) => normalizedEmail.endsWith(`@${domain}`))
+  );
 }
 
 export function getSupportedUniversityName(email: string | null | undefined) {

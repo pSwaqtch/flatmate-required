@@ -49,7 +49,10 @@ export async function POST(req: NextRequest) {
         branch: profileData?.branch || undefined
       };
       
-      await UserService.createOrUpdate(userPayload);
+      const user = await UserService.createOrUpdate(userPayload);
+      if (user.is_banned) {
+        return NextResponse.json({ error: "This account has been banned" }, { status: 403 });
+      }
     } catch (dbError: unknown) {
       console.error("Database upsert failed:", dbError instanceof Error ? dbError.message : dbError);
     }
