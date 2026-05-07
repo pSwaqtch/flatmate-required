@@ -17,7 +17,7 @@ import { CreateFlowShell } from "@/components/create-flow-shell";
 import { POST_ACCENT } from "@/lib/accent";
 import { LISTING_SIZE_OPTIONS } from "@/constants";
 
-const MIN_PHOTOS = 2;
+const MIN_PHOTOS = 1;
 const MAX_PHOTOS = 5;
 
 const AMENITIES = [
@@ -480,7 +480,7 @@ export default function CreateListingPage() {
             </h2>
 
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Amenities</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Amenities</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {AMENITIES.map((a) => {
                   const selected = formData.amenities.includes(a.key);
@@ -497,12 +497,12 @@ export default function CreateListingPage() {
                       }}
                       className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
                         selected
-                          ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.bgSoft}`
+                          ? "border-slate-950 bg-slate-50 shadow-sm"
                           : "border-slate-200 bg-white hover:bg-slate-50"
                       }`}
                     >
                       <Icon className={`h-4 w-4 shrink-0 ${selected ? POST_ACCENT.text : "text-slate-500"}`} />
-                      <span className={`text-sm font-medium ${selected ? POST_ACCENT.text : "text-slate-700"}`}>{a.label}</span>
+                      <span className={`text-sm font-semibold ${selected ? POST_ACCENT.text : "text-slate-700"}`}>{a.label}</span>
                     </button>
                   );
                 })}
@@ -510,7 +510,7 @@ export default function CreateListingPage() {
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Highlights</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Highlights</p>
               <div className="flex flex-wrap gap-2">
                 {HIGHLIGHTS.map((h) => {
                   const selected = formData.highlights.includes(h);
@@ -526,7 +526,7 @@ export default function CreateListingPage() {
                       }}
                       className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                         selected
-                          ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.bgSoft} ${POST_ACCENT.text}`
+                          ? "border-slate-950 bg-slate-50 font-semibold text-slate-950 shadow-sm"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >

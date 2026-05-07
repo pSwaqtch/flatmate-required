@@ -15,7 +15,7 @@ export const ListingSchema = z.object({
   furnishing: z.enum(["unfurnished", "semi_furnished", "furnished"]),
   deposit: z.coerce.number().optional(),
   sharePhone: z.boolean().default(true),
-  photos: z.array(z.string().min(1)).min(2, "At least 2 photos required"),
+  photos: z.array(z.string().min(1)).min(1, "At least 1 photo required"),
   amenities: z.array(z.string()).default([]),
   highlights: z.array(z.string()).default([]),
 });

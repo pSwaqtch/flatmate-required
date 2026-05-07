@@ -42,7 +42,7 @@ import { CreateFlowShell } from "@/components/create-flow-shell";
 import { POST_ACCENT } from "@/lib/accent";
 import { LISTING_SIZE_OPTIONS } from "@/constants";
 
-const MIN_PHOTOS = 2;
+const MIN_PHOTOS = 1;
 const MAX_PHOTOS = 5;
 
 const AMENITIES = [
