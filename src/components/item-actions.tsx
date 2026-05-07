@@ -203,7 +203,7 @@ export function ItemActions({
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
         >
           {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <User className="h-4 w-4" />}
-          {isReady ? "Contact" : "Sign in to continue"}
+          {isReady ? "Contact" : "Sign in to contact"}
         </button>
       )}
 

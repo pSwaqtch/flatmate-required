@@ -17,11 +17,11 @@ export default function PostEntryPage() {
               <House className="h-5 w-5" />
             </div>
             <div className="mt-4 space-y-2">
-              <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${POST_ACCENT.text}`}>Flat listing</p>
-              <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Post a listing</h2>
+              <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${POST_ACCENT.text}`}>Already have a Flat?</p>
+              <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Post your Flat</h2>
             </div>
             <div className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold ${POST_ACCENT.text}`}>
-              Start flat flow
+              Continue adding a listing
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </div>
           </Link>
@@ -31,11 +31,11 @@ export default function PostEntryPage() {
               <Users className="h-5 w-5" />
             </div>
             <div className="mt-4 space-y-2">
-              <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${POST_ACCENT.text}`}>Seeker profile</p>
-              <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Post a seeker profile</h2>
+              <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${POST_ACCENT.text}`}>Finding a flat?</p>
+              <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Post your need as Flatmate</h2>
             </div>
             <div className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold ${POST_ACCENT.text}`}>
-              Start seeker flow
+              Continue as a seeker
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </div>
           </Link>
@@ -46,7 +46,7 @@ export default function PostEntryPage() {
             <div className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-white ${POST_ACCENT.text}`}>
               <Sparkles className="h-4 w-4" />
             </div>
-            <p className="text-sm font-semibold text-slate-950">Focused creation</p>
+            <p className="text-sm font-semibold text-slate-950">Find people who match your vibe</p>
           </div>
         </div>
       </div>
