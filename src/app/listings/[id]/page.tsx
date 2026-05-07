@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertCircle, ArrowLeft, MapPin, ShieldCheck, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, MapPin, PencilLine, ShieldCheck, Users } from "lucide-react";
 import { ItemActions } from "@/components/item-actions";
 import { ItemGallery } from "@/components/item-gallery";
 import { FormattedDate } from "@/components/formatted-date";
@@ -63,11 +63,12 @@ export const preferredRegion = "bom1";
 export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getServerUser();
   const { id } = await params;
-  const listing = (await ListingService.getById(id, user?.id || null)) as ListingDetail | null;
+  const listing = (await ListingService.getById(id, user?.id || null, Boolean(user?.is_admin))) as ListingDetail | null;
 
   const isOwner = Boolean(user && listing?.user_id === user.id);
+  const canInspectHidden = isOwner || Boolean(user?.is_admin);
 
-  if (!listing || (!listing.is_active && !isOwner)) {
+  if (!listing || (!listing.is_active && !canInspectHidden)) {
     redirect("/browse");
   }
 
@@ -78,7 +79,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      {!listing.is_active && isOwner ? (
+      {!listing.is_active && canInspectHidden ? (
         <div className="sticky top-0 z-30 -mx-4 mb-5 border-b border-amber-200 bg-amber-50/95 px-4 py-3 text-amber-900 shadow-sm backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <div className="mx-auto flex max-w-7xl items-start gap-2 text-sm font-medium">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -87,11 +88,17 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         </div>
       ) : null}
 
-      <div className="mb-5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link href="/browse" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-950">
           <ArrowLeft className="h-4 w-4" />
           Back to browse
         </Link>
+        {user?.is_admin ? (
+          <Link href={`/listings/${listing.id}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+            <PencilLine className="h-3.5 w-3.5" />
+            Edit listing
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)] lg:items-start">

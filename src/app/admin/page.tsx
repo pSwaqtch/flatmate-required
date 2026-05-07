@@ -307,6 +307,9 @@ export default async function AdminPage() {
                   <ArrowUpRight className="h-3.5 w-3.5" />
                   View
                 </Link>
+                <Link href={`/listings/${listing.id}/edit`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                  Edit
+                </Link>
                 <AdminActionButton
                   endpoint={`/api/admin/listings/${listing.id}`}
                   body={{ is_active: !listing.is_active }}
@@ -348,6 +351,9 @@ export default async function AdminPage() {
                 <Link href={`/flatmates/${profile.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
                   <ArrowUpRight className="h-3.5 w-3.5" />
                   View
+                </Link>
+                <Link href={`/listings/new/flatmate?profileId=${profile.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                  Edit
                 </Link>
                 <AdminActionButton
                   endpoint={`/api/admin/flatmates/${profile.id}`}

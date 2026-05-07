@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, PencilLine, ShieldCheck, Users } from "lucide-react";
 import { ItemActions } from "@/components/item-actions";
 import { FormattedDate } from "@/components/formatted-date";
 import { safeImageUrl } from "@/lib/image-url";
@@ -35,7 +35,7 @@ export const preferredRegion = "bom1";
 export default async function FlatmateDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getServerUser();
   const { id } = await params;
-  const profile = await FlatmateService.getById(id, user?.id || null);
+  const profile = await FlatmateService.getById(id, user?.id || null, Boolean(user?.is_admin));
 
   if (!profile) {
     redirect("/browse");
@@ -48,11 +48,17 @@ export default async function FlatmateDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <div className="mb-5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link href="/browse?mode=flatmates" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-950">
           <ArrowLeft className="h-4 w-4" />
           Back to flatmates
         </Link>
+        {user?.is_admin ? (
+          <Link href={`/listings/new/flatmate?profileId=${profile.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+            <PencilLine className="h-3.5 w-3.5" />
+            Edit profile
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[35%_minmax(0,65%)] lg:items-start">

@@ -9,7 +9,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const user = await getAuthUser(req);
 
-    const listing = await ListingService.getById(id, user?.id || null);
+    const listing = await ListingService.getById(id, user?.id || null, Boolean(user?.is_admin));
 
     if (!listing) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });
@@ -51,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     // Handle toggle active separately
     if (typeof body.is_active === "boolean" && Object.keys(body).length === 1) {
-      if (body.is_active) {
+      if (body.is_active && !user.is_admin) {
         const activeCountRes = await db.query(
           "SELECT COUNT(*)::int AS active_count FROM listings WHERE user_id = $1 AND id <> $2 AND is_active = true",
           [user.id, id]
@@ -64,7 +64,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         }
       }
 
-      const toggled = await ListingService.toggleActive(id, user.id, body.is_active);
+      const toggled = await ListingService.toggleActive(id, user.id, body.is_active, Boolean(user.is_admin));
       if (!toggled) return NextResponse.json({ error: "Not found or forbidden" }, { status: 403 });
       return NextResponse.json(toggled);
     }
@@ -77,7 +77,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       );
     }
 
-    const updatedListing = await ListingService.update(id, user.id, body);
+    const updatedListing = await ListingService.update(id, user.id, body, Boolean(user.is_admin));
 
     if (!updatedListing) {
       return NextResponse.json({ error: "No fields to update or not found" }, { status: 400 });

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { useAuth } from "@/components/auth-provider";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -118,9 +118,12 @@ function getInitialForm() {
   return DEFAULT_FORM;
 }
 
-export default function NewFlatmatePage() {
+function FlatmateProfileFormPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const adminProfileId = searchParams.get("profileId");
+  const isAdminEdit = Boolean(adminProfileId);
   const [form, setForm] = useState<FlatmateForm>(getInitialForm);
   const [restoring, setRestoring] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -133,14 +136,17 @@ export default function NewFlatmatePage() {
       setRestoring(true);
       try {
         const idToken = await user.getIdToken();
-        const res = await fetch("/api/profile/flatmate", {
+        const endpoint = adminProfileId ? `/api/admin/flatmates/${adminProfileId}` : "/api/profile/flatmate";
+        const res = await fetch(endpoint, {
           headers: { Authorization: `Bearer ${idToken}` },
         });
         if (res.ok) {
           const data = (await res.json()) as FlatmateProfileResponse | null;
           if (data) {
             const nextForm = profileToForm(data);
-            try { sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(nextForm)); } catch {}
+            if (!adminProfileId) {
+              try { sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(nextForm)); } catch {}
+            }
             if (!cancelled) setForm(nextForm);
           }
         }
@@ -152,7 +158,7 @@ export default function NewFlatmatePage() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [adminProfileId, user]);
 
   const set = <K extends keyof FlatmateForm>(key: K, value: FlatmateForm[K]) =>
     setForm(f => ({ ...f, [key]: value }));
@@ -176,15 +182,18 @@ export default function NewFlatmatePage() {
         amenities: form.amenities,
         highlights: form.highlights,
       };
-      const res = await fetch("/api/profile/flatmate", {
+      const endpoint = adminProfileId ? `/api/admin/flatmates/${adminProfileId}` : "/api/profile/flatmate";
+      const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        try { sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(form)); } catch {}
-        toast.success("Profile published — flat owners can now find you!");
-        router.push("/browse?mode=flatmates");
+        if (!adminProfileId) {
+          try { sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(form)); } catch {}
+        }
+        toast.success(isAdminEdit ? "Profile updated." : "Profile published — flat owners can now find you!");
+        router.push(adminProfileId ? `/flatmates/${adminProfileId}` : "/browse?mode=flatmates");
       } else {
         const err = await res.json();
         toast.error(err.message || "Failed to save");
@@ -199,9 +208,9 @@ export default function NewFlatmatePage() {
   return (
     <ProtectedRoute>
       <CreateFlowShell
-        eyebrow="Post a seeker profile"
-        title="Seeker profile"
-        backHref="/post"
+        eyebrow={isAdminEdit ? "Admin edit" : "Post a seeker profile"}
+        title={isAdminEdit ? "Edit seeker profile" : "Seeker profile"}
+        backHref={adminProfileId ? `/flatmates/${adminProfileId}` : "/post"}
         backLabel="Back"
       >
         {restoring && (
@@ -413,11 +422,29 @@ export default function NewFlatmatePage() {
             >
               {saving
                 ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving…</>
-                : <><Save className="mr-2 h-4 w-4" />Publish profile</>}
+                : <><Save className="mr-2 h-4 w-4" />{isAdminEdit ? "Save changes" : "Publish profile"}</>}
             </Button>
           </div>
         </form>
       </CreateFlowShell>
     </ProtectedRoute>
+  );
+}
+
+export default function NewFlatmatePage() {
+  return (
+    <Suspense
+      fallback={
+        <ProtectedRoute>
+          <CreateFlowShell eyebrow="Post a seeker profile" title="Seeker profile" backHref="/post" backLabel="Back">
+            <div className="flex min-h-40 items-center justify-center">
+              <Loader2 className={`h-5 w-5 animate-spin ${POST_ACCENT.text}`} />
+            </div>
+          </CreateFlowShell>
+        </ProtectedRoute>
+      }
+    >
+      <FlatmateProfileFormPage />
+    </Suspense>
   );
 }

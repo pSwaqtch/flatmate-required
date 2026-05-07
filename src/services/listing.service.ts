@@ -90,7 +90,7 @@ export const ListingService = {
     return rows;
   },
 
-  async getById(id: string, currentUserId: string | null = null): Promise<Listing | null> {
+  async getById(id: string, currentUserId: string | null = null, currentUserIsAdmin = false): Promise<Listing | null> {
     const sql = `
       SELECT l.*,
              u.full_name as poster_name, u.avatar_url as poster_avatar, u.gender as poster_gender,
@@ -100,10 +100,10 @@ export const ListingService = {
              ) as is_bookmarked
       FROM listings l
       JOIN users u ON u.id = l.user_id
-      WHERE l.id = $1 AND (l.is_active = true OR l.user_id = $2::uuid)
+      WHERE l.id = $1 AND (l.is_active = true OR l.user_id = $2::uuid OR $3 = true)
     `;
 
-    const { rows } = await db.query(sql, [id, currentUserId]);
+    const { rows } = await db.query(sql, [id, currentUserId, currentUserIsAdmin]);
     return rows[0] || null;
   },
 
@@ -141,8 +141,8 @@ export const ListingService = {
     return rows[0];
   },
 
-  async update(id: string, userId: string, updates: Partial<Listing>): Promise<Listing | null> {
-    const check = await db.query("SELECT id FROM listings WHERE id = $1 AND user_id = $2", [id, userId]);
+  async update(id: string, userId: string, updates: Partial<Listing>, canEditAny = false): Promise<Listing | null> {
+    const check = await db.query("SELECT id FROM listings WHERE id = $1 AND (user_id = $2 OR $3 = true)", [id, userId, canEditAny]);
     if (check.rows.length === 0) throw new Error("Unauthorized or listing not found");
 
     const setClause: string[] = [];
@@ -218,10 +218,10 @@ export const ListingService = {
     return rows;
   },
 
-  async toggleActive(id: string, userId: string, isActive: boolean): Promise<Listing | null> {
+  async toggleActive(id: string, userId: string, isActive: boolean, canEditAny = false): Promise<Listing | null> {
     const { rows } = await db.query(
-      "UPDATE listings SET is_active = $1, updated_at = now() WHERE id = $2 AND user_id = $3 RETURNING *",
-      [isActive, id, userId]
+      "UPDATE listings SET is_active = $1, updated_at = now() WHERE id = $2 AND (user_id = $3 OR $4 = true) RETURNING *",
+      [isActive, id, userId, canEditAny]
     );
     await cacheDel(LISTINGS_KEY, MAP_PINS_KEY);
     return rows[0] || null;

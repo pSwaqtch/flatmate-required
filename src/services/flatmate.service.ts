@@ -114,15 +114,65 @@ export const FlatmateService = {
     return rows[0] ? attachUniversity(rows[0] as FlatmateProfileRow) : null;
   },
 
-  async getById(id: string, currentUserId: string | null = null): Promise<FlatmateProfileWithUniversity | null> {
+  async getById(id: string, currentUserId: string | null = null, currentUserIsAdmin = false): Promise<FlatmateProfileWithUniversity | null> {
     const { rows } = await db.query(
       `SELECT fp.*, u.full_name, u.avatar_url, u.gender, u.year_of_study, u.branch, u.email, u.phone
        FROM flatmate_profiles fp
        JOIN users u ON u.id = fp.user_id
-       WHERE fp.id = $1 AND (fp.is_visible = true OR fp.user_id = $2::uuid)`,
-      [id, currentUserId]
+       WHERE fp.id = $1 AND (fp.is_visible = true OR fp.user_id = $2::uuid OR $3 = true)`,
+      [id, currentUserId, currentUserIsAdmin]
     );
     return rows[0] ? attachUniversity(rows[0] as FlatmateProfileRow) : null;
+  },
+
+  async updateById(id: string, data: Partial<FlatmateProfile>): Promise<FlatmateProfile | null> {
+    const {
+      is_visible,
+      budget_min,
+      budget_max,
+      preferred_areas,
+      gender_preference,
+      move_in_date,
+      room_type,
+      about,
+      share_phone,
+      amenities,
+      highlights,
+    } = data;
+
+    const { rows } = await db.query(
+      `UPDATE flatmate_profiles SET
+         is_visible = $1,
+         budget_min = $2,
+         budget_max = $3,
+         preferred_areas = $4,
+         gender_preference = $5,
+         move_in_date = $6,
+         room_type = $7,
+         about = $8,
+         share_phone = $9,
+         amenities = $10,
+         highlights = $11,
+         updated_at = now()
+       WHERE id = $12
+       RETURNING *`,
+      [
+        is_visible ?? true,
+        budget_min ?? null,
+        budget_max ?? null,
+        preferred_areas ?? [],
+        gender_preference ?? "any",
+        move_in_date ?? null,
+        room_type ?? null,
+        about ?? null,
+        share_phone ?? true,
+        amenities ?? [],
+        highlights ?? [],
+        id,
+      ]
+    );
+    await cacheDel(FLATMATES_KEY);
+    return rows[0] || null;
   },
 
   async upsert(userId: string, data: Partial<FlatmateProfile>): Promise<FlatmateProfile> {
