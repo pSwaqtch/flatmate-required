@@ -8,6 +8,11 @@ type DeleteAuditInput = {
   deleted_by_firebase_uid?: string | null;
 };
 
+type UserProfileUpdate = Partial<Omit<UserProfile, "id" | "firebase_uid" | "email" | "created_at" | "updated_at" | "branch" | "year_of_study">> & {
+  branch?: string | null;
+  year_of_study?: number | null;
+};
+
 async function deleteUserWithAudit(
   whereColumn: "id" | "firebase_uid",
   value: string,
@@ -131,7 +136,7 @@ export const UserService = {
     return rows[0];
   },
 
-  async update(id: string, updates: Partial<UserProfile>): Promise<UserProfile> {
+  async update(id: string, updates: UserProfileUpdate): Promise<UserProfile> {
     const setClause = [];
     const values = [];
     let paramIndex = 1;

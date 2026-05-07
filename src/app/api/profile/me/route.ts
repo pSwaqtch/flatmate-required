@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json(user);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -48,9 +48,9 @@ export async function PATCH(req: NextRequest) {
 
     const updatedUser = await UserService.update(user.id, updates);
     return NextResponse.json(updatedUser);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PATCH profile error:", error);
-    if (error.message === "No fields to update") {
+    if (error instanceof Error && error.message === "No fields to update") {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

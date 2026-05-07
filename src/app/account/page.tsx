@@ -8,6 +8,7 @@ import Image from "next/image";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { FlatmateOwnerActions } from "@/components/flatmate-owner-actions";
 import { AccountPhoneVerification } from "@/components/account-phone-verification";
+import { AccountProfileDetailsForm } from "@/components/account-profile-details-form";
 import { AccountSupportActions } from "@/components/account-support-actions";
 import type { UserProfile, Listing } from "@/types";
 import type { FlatmateProfile } from "@/services/flatmate.service";
@@ -212,6 +213,7 @@ export default async function AccountPage() {
       ) : null}
 
       <AccountPhoneVerification initialPhoneNumber={profile.phone} phoneVerified={Boolean(profile.phone_verified)} />
+      <AccountProfileDetailsForm profile={profile} />
 
       <section className="mt-7">
         <div className="flex items-center justify-between gap-3">

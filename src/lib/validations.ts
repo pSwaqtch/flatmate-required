@@ -23,8 +23,8 @@ export const ListingSchema = z.object({
 export const ProfileSchema = z.object({
   full_name: z.string().min(2).max(50).optional(),
   gender: z.enum(["male", "female", "other"]).optional(),
-  year_of_study: z.number().min(1).max(5).optional(),
-  branch: z.string().optional(),
+  year_of_study: z.coerce.number().min(1).max(5).optional().nullable(),
+  branch: z.string().max(100).optional().nullable(),
   bio: z.string().max(500).optional(),
   avatar_url: z.string().url().optional(),
   phone: z.string().regex(/^\+?[1-9]\d{1,14}$/, "Invalid phone number format").optional(),

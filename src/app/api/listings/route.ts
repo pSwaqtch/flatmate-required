@@ -10,7 +10,6 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const hasAuth = req.headers.get("authorization")?.startsWith("Bearer ") ?? false;
-    const user = hasAuth ? await getAuthUser(req) : null;
     const limitParam = Number(searchParams.get("limit") || "50");
     const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 50) : 50;
     const filters = {
@@ -21,7 +20,6 @@ export async function GET(req: NextRequest) {
       veg_only: searchParams.get("veg") === "true",
       room_type: searchParams.get("room_type") || undefined,
       size: searchParams.get("size") || undefined,
-      exclude_user_id: user?.id,
       limit,
     };
 

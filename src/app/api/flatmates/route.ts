@@ -15,7 +15,6 @@ export async function GET(req: NextRequest) {
       area: searchParams.get("area") || undefined,
       budget_max: searchParams.get("budget_max") ? Number(searchParams.get("budget_max")) : undefined,
       gender: searchParams.get("gender") || undefined,
-      exclude_user_id: user?.id,
       viewer_gender: user?.gender || undefined,
       limit,
     };
