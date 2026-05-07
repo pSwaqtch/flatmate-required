@@ -6,14 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { BrowseResults, type BrowseFlatmateProfile, type BrowseListing } from "@/components/browse-results";
 import { useAuth } from "@/components/auth-provider";
 
-type Mode = "flats" | "flatmates";
+type Mode = "flats" | "flatmates" | "all";
 
 type LoadState =
   | { status: "loading"; listings: BrowseListing[]; flatmates: BrowseFlatmateProfile[] }
   | { status: "ready"; listings: BrowseListing[]; flatmates: BrowseFlatmateProfile[] }
   | { status: "error"; listings: BrowseListing[]; flatmates: BrowseFlatmateProfile[] };
 
-function buildEndpoint(mode: Mode, searchParams: URLSearchParams) {
+function buildEndpoint(mode: Exclude<Mode, "all">, searchParams: URLSearchParams) {
   const endpoint = mode === "flats" ? "/api/listings" : "/api/flatmates";
   const params = new URLSearchParams();
   const q = searchParams.get("q");
@@ -100,7 +100,7 @@ function ResultsSkeleton() {
 export function BrowseClient() {
   const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
-  const mode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
+  const mode = (searchParams.get("mode") === "flats" ? "flats" : searchParams.get("mode") === "flatmates" ? "flatmates" : "all") as Mode;
   const sort = searchParams.get("sort") || "newest";
   const requestParams = useMemo(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -123,17 +123,32 @@ export function BrowseClient() {
       setState((current) => ({ ...current, status: "loading" }));
       try {
         const idToken = user ? await user.getIdToken() : null;
-        const res = await fetch(buildEndpoint(mode, new URLSearchParams(requestKey)), {
-          signal: controller.signal,
-          headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
-        });
-        if (!res.ok) throw new Error(`Browse request failed with ${res.status}`);
-        const data = await res.json();
+        const headers = idToken ? { Authorization: `Bearer ${idToken}` } : undefined;
 
-        if (mode === "flats") {
-          setState({ status: "ready", listings: data, flatmates: [] });
+        if (mode === "all") {
+          const [listingsRes, flatmatesRes] = await Promise.all([
+            fetch(buildEndpoint("flats", new URLSearchParams(requestKey)), { signal: controller.signal, headers }),
+            fetch(buildEndpoint("flatmates", new URLSearchParams(requestKey)), { signal: controller.signal, headers }),
+          ]);
+
+          if (!listingsRes.ok) throw new Error(`Browse request failed with ${listingsRes.status}`);
+          if (!flatmatesRes.ok) throw new Error(`Browse request failed with ${flatmatesRes.status}`);
+
+          const [listingsData, flatmatesData] = await Promise.all([listingsRes.json(), flatmatesRes.json()]);
+          setState({ status: "ready", listings: listingsData, flatmates: flatmatesData });
         } else {
-          setState({ status: "ready", listings: [], flatmates: data });
+          const res = await fetch(buildEndpoint(mode, new URLSearchParams(requestKey)), {
+            signal: controller.signal,
+            headers,
+          });
+          if (!res.ok) throw new Error(`Browse request failed with ${res.status}`);
+          const data = await res.json();
+
+          if (mode === "flats") {
+            setState({ status: "ready", listings: data, flatmates: [] });
+          } else {
+            setState({ status: "ready", listings: [], flatmates: data });
+          }
         }
       } catch (error) {
         if (controller.signal.aborted) return;

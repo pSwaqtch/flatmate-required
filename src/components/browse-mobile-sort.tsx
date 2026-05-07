@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-type Mode = "flats" | "flatmates";
+type Mode = "flats" | "flatmates" | "all";
 
-const SORT_OPTIONS: Record<Mode, Array<{ value: string; label: string; description: string }>> = {
+const SORT_OPTIONS: Record<Exclude<Mode, "all">, Array<{ value: string; label: string; description: string }>> = {
   flats: [
     { value: "newest", label: "Newest", description: "Most recently posted" },
     { value: "price_low", label: "Price: Low to high", description: "Cheapest first" },
@@ -26,7 +26,7 @@ export function BrowseMobileSort({ className }: { className?: string } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
-  const mode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
+  const mode = (searchParams.get("mode") === "flats" ? "flats" : searchParams.get("mode") === "flatmates" ? "flatmates" : "all") as Mode;
   const sort = searchParams.get("sort") || "newest";
 
   const active = useMemo(() => sort !== "newest", [sort]);
@@ -39,7 +39,7 @@ export function BrowseMobileSort({ className }: { className?: string } = {}) {
     setOpen(false);
   };
 
-  const options = SORT_OPTIONS[mode];
+  const options = SORT_OPTIONS[mode === "flatmates" ? "flatmates" : "flats"];
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>

@@ -28,7 +28,7 @@ export function BrowseMobileReset({ className }: { className?: string } = {}) {
   if (!active) return null;
 
   const reset = () => {
-    const mode = searchParams.get("mode") === "flatmates" ? "flatmates" : "flats";
+    const mode = searchParams.get("mode") === "flats" ? "flats" : searchParams.get("mode") === "flatmates" ? "flatmates" : "all";
     router.replace(`/browse?mode=${mode}`);
   };
 

@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-type Mode = "flats" | "flatmates";
+type Mode = "flats" | "flatmates" | "all";
 
 const MODES: Array<{ value: Mode; label: string }> = [
+  { value: "all", label: "All" },
   { value: "flats", label: "Flats" },
   { value: "flatmates", label: "Flatmates" },
 ];
 
 export function BrowseModeSwitch({ className }: { className?: string } = {}) {
   const searchParams = useSearchParams();
-  const currentMode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
+  const currentMode = (searchParams.get("mode") === "flats" ? "flats" : searchParams.get("mode") === "flatmates" ? "flatmates" : "all") as Mode;
 
   const buildHref = (mode: Mode) => {
     const params = new URLSearchParams(searchParams.toString());

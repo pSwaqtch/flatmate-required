@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
-type Mode = "flats" | "flatmates";
+type Mode = "flats" | "flatmates" | "all";
 
 const GENDER_FLAT = [
   { value: "male", label: "Boys" },
@@ -30,7 +30,8 @@ export function BrowseFilters({
 }: { onApply?: () => void; showSort?: boolean; showReset?: boolean } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const mode = (searchParams.get("mode") === "flatmates" ? "flatmates" : "flats") as Mode;
+  const mode = (searchParams.get("mode") === "flats" ? "flats" : searchParams.get("mode") === "flatmates" ? "flatmates" : "all") as Mode;
+  const filterMode = mode === "flatmates" ? "flatmates" : "flats";
 
   const [query, setQuery] = useState(searchParams.get("q") || "");
   const [budget, setBudget] = useState(searchParams.get("budget_max") || "");
@@ -154,7 +155,7 @@ export function BrowseFilters({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {mode === "flats" ? (
+        {filterMode === "flats" ? (
           <>
             {GENDER_FLAT.map((opt) => (
               <button

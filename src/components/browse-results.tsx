@@ -227,11 +227,11 @@ export function BrowseResults({
   listings,
   flatmates,
 }: {
-  mode: "flats" | "flatmates";
+  mode: "flats" | "flatmates" | "all";
   listings: BrowseListing[];
   flatmates: BrowseFlatmateProfile[];
 }) {
-  const count = mode === "flats" ? listings.length : flatmates.length;
+  const count = mode === "all" ? listings.length + flatmates.length : mode === "flats" ? listings.length : flatmates.length;
 
   if (count === 0) {
     return (
@@ -252,11 +252,39 @@ export function BrowseResults({
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {mode === "flats"
-          ? listings.map((item) => <ListingCard key={item.id} item={item} />)
-          : flatmates.map((item) => <FlatmateCard key={item.id} item={item} />)}
-      </div>
+      {mode === "all" ? (
+        <div className="space-y-8">
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Flats</p>
+                <h3 className="mt-1 text-lg font-semibold tracking-tight text-slate-950">{listings.length} result{listings.length !== 1 ? "s" : ""}</h3>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {listings.map((item) => <ListingCard key={item.id} item={item} />)}
+            </div>
+          </section>
+
+          <section className="space-y-4 border-t border-slate-200 pt-8">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Flatmates</p>
+                <h3 className="mt-1 text-lg font-semibold tracking-tight text-slate-950">{flatmates.length} result{flatmates.length !== 1 ? "s" : ""}</h3>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {flatmates.map((item) => <FlatmateCard key={item.id} item={item} />)}
+            </div>
+          </section>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {mode === "flats"
+            ? listings.map((item) => <ListingCard key={item.id} item={item} />)
+            : flatmates.map((item) => <FlatmateCard key={item.id} item={item} />)}
+        </div>
+      )}
     </section>
   );
 }
