@@ -55,7 +55,6 @@ const HIGHLIGHTS = [
 
 interface FlatmateForm {
   is_visible: boolean;
-  budget_min: string;
   budget_max: string;
   preferred_areas: string;
   gender_preference: string;
@@ -69,7 +68,6 @@ interface FlatmateForm {
 
 const DEFAULT_FORM: FlatmateForm = {
   is_visible: true,
-  budget_min: "",
   budget_max: "",
   preferred_areas: "",
   gender_preference: "any",
@@ -83,7 +81,6 @@ const DEFAULT_FORM: FlatmateForm = {
 
 type FlatmateProfileResponse = {
   is_visible?: boolean | null;
-  budget_min?: number | string | null;
   budget_max?: number | string | null;
   preferred_areas?: string[] | null;
   gender_preference?: string | null;
@@ -100,7 +97,6 @@ const PROFILE_CACHE_KEY = "flatmate_profile_form";
 function profileToForm(data: FlatmateProfileResponse): FlatmateForm {
   return {
     is_visible: Boolean(data.is_visible ?? true),
-    budget_min: String(data.budget_min ?? ""),
     budget_max: String(data.budget_max ?? ""),
     preferred_areas: (data.preferred_areas || []).join(", "),
     gender_preference: String(data.gender_preference ?? "any"),
@@ -168,7 +164,6 @@ export default function NewFlatmatePage() {
       const idToken = await user?.getIdToken();
       const payload = {
         is_visible: form.is_visible,
-        budget_min: form.budget_min ? Number(form.budget_min) : null,
         budget_max: form.budget_max ? Number(form.budget_max) : null,
         preferred_areas: form.preferred_areas.split(",").map(s => s.trim()).filter(Boolean),
         gender_preference: form.gender_preference,
@@ -245,27 +240,15 @@ export default function NewFlatmatePage() {
 
           <section className="space-y-5 border-b border-slate-200 pb-8">
             <h2 className="text-sm font-semibold text-slate-950">Budget</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Min per month</Label>
-                <Input
-                  type="number"
-                  placeholder="4000"
-                  value={form.budget_min}
-                  onChange={e => set("budget_min", e.target.value)}
-                  className="h-11 rounded-2xl border-slate-200 bg-white"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Max per month</Label>
-                <Input
-                  type="number"
-                  placeholder="8000"
-                  value={form.budget_max}
-                  onChange={e => set("budget_max", e.target.value)}
-                  className="h-11 rounded-2xl border-slate-200 bg-white"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Max per month</Label>
+              <Input
+                type="number"
+                placeholder="8000"
+                value={form.budget_max}
+                onChange={e => set("budget_max", e.target.value)}
+                className="h-11 rounded-2xl border-slate-200 bg-white"
+              />
             </div>
           </section>
 
@@ -337,7 +320,7 @@ export default function NewFlatmatePage() {
             </h2>
 
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Amenities</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Amenities</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {AMENITIES.map((a) => {
                   const selected = form.amenities.includes(a.key);
@@ -352,12 +335,12 @@ export default function NewFlatmatePage() {
                       )}
                       className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
                         selected
-                          ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.bgSoft}`
+                          ? "border-slate-950 bg-slate-50 shadow-sm"
                           : "border-slate-200 bg-white hover:bg-slate-50"
                       }`}
                     >
                       <Icon className={`h-4 w-4 shrink-0 ${selected ? POST_ACCENT.text : "text-slate-500"}`} />
-                      <span className={`text-sm font-medium ${selected ? POST_ACCENT.text : "text-slate-700"}`}>{a.label}</span>
+                      <span className={`text-sm font-semibold ${selected ? POST_ACCENT.text : "text-slate-700"}`}>{a.label}</span>
                     </button>
                   );
                 })}
@@ -365,7 +348,7 @@ export default function NewFlatmatePage() {
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Highlights</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Highlights</p>
               <div className="flex flex-wrap gap-2">
                 {HIGHLIGHTS.map((h) => {
                   const selected = form.highlights.includes(h);
@@ -379,7 +362,7 @@ export default function NewFlatmatePage() {
                       )}
                       className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                         selected
-                          ? `${POST_ACCENT.hoverBorder} ${POST_ACCENT.bgSoft} ${POST_ACCENT.text}`
+                          ? "border-slate-950 bg-slate-50 font-semibold text-slate-950 shadow-sm"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
