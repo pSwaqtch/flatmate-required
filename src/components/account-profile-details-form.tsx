@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Save } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
-import { NIRMA_BRANCHES } from "@/constants";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { UserProfile } from "@/types";
 
@@ -87,22 +87,16 @@ export function AccountProfileDetailsForm({ profile }: Props) {
           <Label htmlFor="profile-branch" className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
             Branch
           </Label>
-          <select
+          <Input
             id="profile-branch"
             value={branch}
+            placeholder="Computer Science"
             onChange={(event) => {
               setBranch(event.target.value);
               setMessage("");
             }}
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition-colors focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-          >
-            <option value="">Not shared</option>
-            {NIRMA_BRANCHES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+            className="h-11 rounded-2xl border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition-colors focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+          />
         </div>
 
         <div className="space-y-1.5">

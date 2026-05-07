@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 
 export const ACCOUNT_SUPPORT_ACTION_CLASS =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 text-[10px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:text-sm";
+  "inline-flex h-10 w-full items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-1 text-[10px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:gap-2 sm:px-4 sm:text-sm";
 
 export const ACCOUNT_SUPPORT_DESTRUCTIVE_CLASS =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-2 text-[10px] font-semibold whitespace-nowrap text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:text-sm";
+  "inline-flex h-10 w-full items-center justify-center gap-1 rounded-2xl border border-rose-200 bg-rose-50 px-1 text-[10px] font-semibold whitespace-nowrap text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:gap-2 sm:px-4 sm:text-sm";
 
 type AccountSupportActionsProps = {
   supportEmail: string;
@@ -60,7 +60,7 @@ export function AccountSupportActions({
   };
 
   return (
-    <div className="mt-4 grid grid-cols-4 gap-2">
+    <div className="mt-4 grid grid-cols-2 gap-1.5 lg:grid-cols-4">
       <a href={`mailto:${supportEmail}?subject=${supportSubject}`} className={ACCOUNT_SUPPORT_ACTION_CLASS}>
         <Mail className="h-4 w-4" />
         Contact us
