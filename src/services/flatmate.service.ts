@@ -86,8 +86,6 @@ export const FlatmateService = {
     if (filters.viewer_gender) {
       const param = addParam(filters.viewer_gender);
       where.push(`(fp.gender_preference = ${param} OR fp.gender_preference = 'any')`);
-    } else {
-      where.push(`fp.gender_preference = 'any'`);
     }
 
     const limit = Math.min(Math.max(filters.limit || 50, 1), 50);
