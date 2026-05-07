@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Save } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
 import { NIRMA_BRANCHES } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,22 +17,36 @@ const YEAR_OPTIONS = [1, 2, 3, 4, 5];
 
 export function AccountProfileDetailsForm({ profile }: Props) {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const initialBranch = profile.branch || "";
+  const initialYear = profile.year_of_study ? String(profile.year_of_study) : "";
   const [branch, setBranch] = useState(profile.branch || "");
   const [year, setYear] = useState(profile.year_of_study ? String(profile.year_of_study) : "");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const hasChanges = branch !== initialBranch || year !== initialYear;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!hasChanges || authLoading) return;
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
+      const idToken = await user?.getIdToken();
+      if (!idToken) {
+        setError("Please sign in again to save profile details.");
+        return;
+      }
+
       const response = await fetch("/api/profile/me", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           branch: branch || null,
           year_of_study: year ? Number(year) : null,
@@ -58,7 +73,6 @@ export function AccountProfileDetailsForm({ profile }: Props) {
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-slate-950">Profile details</h2>
-          <p className="mt-1 text-xs text-slate-500">Branch and year are shown on your flatmate profile.</p>
         </div>
         {message ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
@@ -76,7 +90,10 @@ export function AccountProfileDetailsForm({ profile }: Props) {
           <select
             id="profile-branch"
             value={branch}
-            onChange={(event) => setBranch(event.target.value)}
+            onChange={(event) => {
+              setBranch(event.target.value);
+              setMessage("");
+            }}
             className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition-colors focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
           >
             <option value="">Not shared</option>
@@ -95,7 +112,10 @@ export function AccountProfileDetailsForm({ profile }: Props) {
           <select
             id="profile-year"
             value={year}
-            onChange={(event) => setYear(event.target.value)}
+            onChange={(event) => {
+              setYear(event.target.value);
+              setMessage("");
+            }}
             className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition-colors focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
           >
             <option value="">Not shared</option>
@@ -107,10 +127,12 @@ export function AccountProfileDetailsForm({ profile }: Props) {
           </select>
         </div>
 
-        <Button type="submit" disabled={loading} className="h-11 rounded-2xl bg-slate-950 px-5 text-sm font-semibold text-white hover:bg-slate-800">
-          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-          Save
-        </Button>
+        {hasChanges ? (
+          <Button type="submit" disabled={loading || authLoading} className="h-11 rounded-2xl bg-slate-950 px-5 text-sm font-semibold text-white hover:bg-slate-800">
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Save
+          </Button>
+        ) : null}
       </div>
 
       {error ? <p className="mt-3 text-xs font-medium text-red-600">{error}</p> : null}
