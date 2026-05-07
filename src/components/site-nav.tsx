@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
-import { Home, Search, PlusCircle, Bookmark, UserRound } from "lucide-react";
+import { Home, Search, PlusCircle, Bookmark, UserRound, LogIn } from "lucide-react";
 
 const PUBLIC_LINKS = [
   { href: "/", label: "Home", icon: Home },
@@ -12,6 +12,7 @@ const PUBLIC_LINKS = [
 
 const GUEST_MOBILE_LINKS = [
   ...PUBLIC_LINKS,
+  { href: "/auth", label: "Sign in", icon: LogIn },
 ];
 
 const AUTH_LINKS = [
@@ -28,8 +29,6 @@ function isActive(pathname: string, href: string) {
 export function SiteNav() {
   const pathname = usePathname();
   const { user } = useAuth();
-
-  if (pathname === "/auth" || pathname === "/login" || pathname === "/signup") return null;
 
   return (
     <>
