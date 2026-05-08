@@ -10,6 +10,17 @@ import {
 
 const COOKIE_NAME = getContactRevealCookieName();
 
+function phoneVerificationRequired() {
+  return NextResponse.json(
+    {
+      error: "Phone verification required",
+      message: "Please verify your phone number before viewing contact details.",
+      requiresPhoneVerification: true,
+    },
+    { status: 403 }
+  );
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -17,6 +28,9 @@ export async function GET(
   const authUser = await getAuthUser(req);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!authUser.phone || !authUser.phone_verified) {
+    return phoneVerificationRequired();
   }
   const { id } = await params;
   const token = req.cookies.get(COOKIE_NAME)?.value;
@@ -49,6 +63,9 @@ export async function POST(
   const authUser = await getAuthUser(req);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!authUser.phone || !authUser.phone_verified) {
+    return phoneVerificationRequired();
   }
 
   const { id } = await params;
