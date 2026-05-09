@@ -4,5 +4,6 @@ import { NextResponse } from "next/server";
 export async function POST() {
   const cookieStore = await cookies();
   cookieStore.delete("session");
+  cookieStore.delete("dev_session_uid");
   return NextResponse.json({ success: true });
 }

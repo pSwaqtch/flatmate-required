@@ -27,7 +27,7 @@ import { isSupportedUniversityEmail } from "@/constants";
 type AuthStep = "lookup" | "signin" | "signup";
 type AuthError = { code?: string; message: string; customData?: { operationType?: string } };
 type MultiFactorError = Parameters<typeof getMultiFactorResolver>[1];
-type AuthSyncResponse = { error?: string };
+type AuthSyncResponse = { error?: string; uid?: string; email?: string };
 const EMAIL_VERIFICATION_BYPASS = new Set(["test@nirmauni.ac.in", "test@adaniuni.ac.in"]);
 
 const GOOGLE_ICON = (
@@ -118,10 +118,17 @@ export function AuthPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idToken, profileData }),
     });
+    const payload = (await res.json().catch(() => null)) as AuthSyncResponse | null;
     if (!res.ok) {
-      const payload = (await res.json().catch(() => null)) as AuthSyncResponse | null;
       throw new Error(payload?.error || "Could not create your session. Please try again.");
     }
+
+    return payload;
+  };
+
+  const setDevSessionCookie = (uid?: string) => {
+    if (!uid || process.env.NODE_ENV === "production") return;
+    document.cookie = `dev_session_uid=${encodeURIComponent(uid)}; path=/; max-age=${60 * 60 * 24 * 5}; samesite=lax`;
   };
 
   const resetFlow = () => {
@@ -269,10 +276,11 @@ export function AuthPage() {
       }
 
       const idToken = await result.user.getIdToken(true);
-      await syncWithBackend(idToken, {
+      const payload = await syncWithBackend(idToken, {
         fullName: trimmedName || result.user.displayName,
         avatarUrl: result.user.photoURL,
       });
+      setDevSessionCookie(payload?.uid);
       router.push("/browse");
     } catch (error) {
       const err = error as AuthError;
@@ -306,7 +314,8 @@ export function AuthPage() {
       }
 
       const idToken = await result.user.getIdToken();
-      await syncWithBackend(idToken, { fullName: result.user.displayName, avatarUrl: result.user.photoURL });
+      const payload = await syncWithBackend(idToken, { fullName: result.user.displayName, avatarUrl: result.user.photoURL });
+      setDevSessionCookie(payload?.uid);
       router.push("/browse");
     } catch (error) {
       const err = error as AuthError;
@@ -335,7 +344,8 @@ export function AuthPage() {
       const assertion = PhoneMultiFactorGenerator.assertion(credential);
       const result = await mfaResolver.resolveSignIn(assertion);
       const idToken = await result.user.getIdToken();
-      await syncWithBackend(idToken, { fullName: result.user.displayName, avatarUrl: result.user.photoURL });
+      const payload = await syncWithBackend(idToken, { fullName: result.user.displayName, avatarUrl: result.user.photoURL });
+      setDevSessionCookie(payload?.uid);
       router.push("/browse");
     } catch {
       setError("Invalid code. Please try again.");

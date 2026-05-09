@@ -1,7 +1,6 @@
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
 import { UserService } from "@/services/user.service";
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { SignJWT } from "jose";
 import { getJwtSecretBytes } from "@/lib/jwt-secret";
 import { isSupportedUniversityEmail } from "@/constants";
@@ -65,8 +64,13 @@ export async function POST(req: NextRequest) {
       .setIssuedAt()
       .sign(getJwtSecretBytes());
 
-    const cookieStore = await cookies();
-    cookieStore.set("session", sessionCookie, { 
+    const response = NextResponse.json({ 
+      success: true, 
+      uid: decodedToken.uid,
+      email: decodedToken.email 
+    });
+
+    response.cookies.set("session", sessionCookie, {
       maxAge: expiresIn, 
       httpOnly: true, 
       secure: process.env.NODE_ENV === "production", 
@@ -74,11 +78,7 @@ export async function POST(req: NextRequest) {
       sameSite: "lax"
     });
 
-    return NextResponse.json({ 
-      success: true, 
-      uid: decodedToken.uid,
-      email: decodedToken.email 
-    });
+    return response;
   } catch (error: unknown) {
     console.error("Error verifying Firebase token:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

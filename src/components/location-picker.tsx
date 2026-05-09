@@ -68,8 +68,8 @@ export function LocationPicker({ value, onChange, hasError = false }: LocationPi
 
     const location = result.geometry.location;
     const pos = {
-      lat: typeof location.lat === "function" ? location.lat() : location.lat,
-      lng: typeof location.lng === "function" ? location.lng() : location.lng,
+      lat: location.lat(),
+      lng: location.lng(),
     };
 
     return {
@@ -131,8 +131,8 @@ export function LocationPicker({ value, onChange, hasError = false }: LocationPi
             if (!location) return;
 
             const pos = {
-              lat: typeof location.lat === "function" ? location.lat() : location.lat,
-              lng: typeof location.lng === "function" ? location.lng() : location.lng,
+              lat: location.lat(),
+              lng: location.lng(),
             };
             syncSelection(pos, place.formatted_address || place.name || "");
           });

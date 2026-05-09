@@ -32,6 +32,7 @@ export async function DELETE(req: NextRequest) {
 
     const cookieStore = await cookies();
     cookieStore.delete("session");
+    cookieStore.delete("dev_session_uid");
 
     return NextResponse.json({ success: true });
   } catch (error) {
