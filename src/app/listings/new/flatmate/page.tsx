@@ -14,6 +14,7 @@ import { Save, Loader2, Eye, EyeOff, Phone, Mail, Sofa, Users, BedDouble, Wifi, 
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { CreateFlowShell } from "@/components/create-flow-shell";
+import { FloatingErrorBanner } from "@/components/floating-error-banner";
 import { POST_ACCENT } from "@/lib/accent";
 import { getSupportedUniversityName } from "@/constants";
 
@@ -127,6 +128,7 @@ function FlatmateProfileFormPage() {
   const [form, setForm] = useState<FlatmateForm>(getInitialForm);
   const [restoring, setRestoring] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const university = getSupportedUniversityName(user?.email);
 
   useEffect(() => {
@@ -166,6 +168,7 @@ function FlatmateProfileFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setError("");
     try {
       const idToken = await user?.getIdToken();
       const payload = {
@@ -196,10 +199,10 @@ function FlatmateProfileFormPage() {
         router.push(adminProfileId ? `/flatmates/${adminProfileId}` : "/browse?mode=flatmates");
       } else {
         const err = await res.json();
-        toast.error(err.message || "Failed to save");
+        setError(err.message || "Failed to save");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      setError(err instanceof Error ? err.message : "Failed to save");
     } finally {
       setSaving(false);
     }
@@ -207,6 +210,8 @@ function FlatmateProfileFormPage() {
 
   return (
     <ProtectedRoute>
+      {error ? <FloatingErrorBanner message={error} /> : null}
+
       <CreateFlowShell
         eyebrow={isAdminEdit ? "Admin edit" : "Post a seeker profile"}
         title={isAdminEdit ? "Edit seeker profile" : "Seeker profile"}

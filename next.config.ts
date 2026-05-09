@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "flatmate-required.com",
+      },
+      {
+        protocol: "https",
         hostname: "commons.wikimedia.org",
       }
     ],

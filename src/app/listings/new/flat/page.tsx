@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import Image from "next/image";
 import { LocationPicker } from "@/components/location-picker";
 import { CreateFlowShell } from "@/components/create-flow-shell";
+import { FloatingErrorBanner } from "@/components/floating-error-banner";
 import { POST_ACCENT } from "@/lib/accent";
 import { LISTING_SIZE_OPTIONS } from "@/constants";
 
@@ -254,19 +255,14 @@ export default function CreateListingPage() {
         backHref="/post"
         backLabel="Back"
       >
+        {error ? <FloatingErrorBanner message={error} /> : null}
+
         {hasDraft && (
           <div className="mb-5 flex items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
             <span className="font-medium text-amber-800">Draft restored from your last session.</span>
             <button onClick={clearDraft} className="shrink-0 text-xs font-semibold text-amber-700 underline underline-offset-2">
               Discard draft
             </button>
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-5 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{error}</p>
           </div>
         )}
 

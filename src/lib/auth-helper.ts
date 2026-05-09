@@ -6,23 +6,34 @@ import { isSupportedUniversityEmail } from "@/constants";
 export async function getAuthUser(req: Request) {
   const bearer = req.headers.get("authorization");
   const idToken = bearer?.startsWith("Bearer ") ? bearer.slice(7) : null;
-  
-  if (!idToken || !firebaseAdminAuth) {
+
+  if (idToken && firebaseAdminAuth) {
+    try {
+      const decodedToken = await firebaseAdminAuth.verifyIdToken(idToken);
+
+      const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
+
+      if (!isPhoneAuth && !isSupportedUniversityEmail(decodedToken.email)) {
+        return null;
+      }
+
+      const user = await UserService.getByFirebaseUid(decodedToken.uid);
+      if (user?.is_banned) return null;
+
+      return user;
+    } catch {
+      // Fall through to the session-cookie path below.
+    }
+  }
+
+  const sessionUid = await getServerSessionUid();
+  if (!sessionUid) {
     return null;
   }
 
   try {
-    const decodedToken = await firebaseAdminAuth.verifyIdToken(idToken);
-
-    const isPhoneAuth = decodedToken.firebase?.sign_in_provider === "phone" || !!decodedToken.phone_number;
-    
-    if (!isPhoneAuth && !isSupportedUniversityEmail(decodedToken.email)) {
-      return null;
-    }
-
-    const user = await UserService.getByFirebaseUid(decodedToken.uid);
+    const user = await UserService.getByFirebaseUid(sessionUid);
     if (user?.is_banned) return null;
-
     return user;
   } catch {
     return null;

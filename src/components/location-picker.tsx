@@ -34,22 +34,65 @@ function parseCoords(url: string): { lat: number; lng: number } | null {
 
 export function LocationPicker({ value, onChange, hasError = false }: LocationPickerProps) {
   const mapRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
   const markerInstanceRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
+  const [searchText, setSearchText] = useState("");
   const [ready, setReady] = useState(false);
   const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
+
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
 
+  async function reverseGeocode(lat: number, lng: number) {
+    const g = window as MapsWindow;
+    const geocoder = new g.google.maps.Geocoder();
+    const { results } = await geocoder.geocode({ location: { lat, lng } });
+    return results[0]?.formatted_address || "";
+  }
+
+  async function geocodeAddress(address: string) {
+    const g = window as MapsWindow;
+    const geocoder = new g.google.maps.Geocoder();
+    const { results } = await geocoder.geocode({ address, region: "in" });
+    const result = results[0];
+    if (!result?.geometry?.location) return null;
+
+    const location = result.geometry.location;
+    const pos = {
+      lat: typeof location.lat === "function" ? location.lat() : location.lat,
+      lng: typeof location.lng === "function" ? location.lng() : location.lng,
+    };
+
+    return {
+      pos,
+      address: result.formatted_address || address,
+    };
+  }
+
+  function syncSelection(pos: { lat: number; lng: number }, address = "") {
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.setCenter(pos);
+      mapInstanceRef.current.setZoom(17);
+    }
+    if (markerInstanceRef.current) {
+      markerInstanceRef.current.position = pos;
+    }
+    onChangeRef.current(mapsUrl(pos.lat, pos.lng));
+    setSearchText(address);
+  }
+
   useEffect(() => {
     let mounted = true;
+    let autocompleteListener: google.maps.MapsEventListener | null = null;
 
     loadGoogleMaps()
       .then(() => {
@@ -70,19 +113,48 @@ export function LocationPicker({ value, onChange, hasError = false }: LocationPi
         mapInstanceRef.current = map;
         markerInstanceRef.current = marker;
 
-        if (coords) {
-          marker.position = coords;
-          map.setCenter(coords);
+        marker.position = coords;
+        map.setCenter(coords);
+
+        if (inputRef.current && g.google.maps.places?.Autocomplete) {
+          const autocomplete = new g.google.maps.places.Autocomplete(inputRef.current, {
+            fields: ["geometry", "formatted_address", "name"],
+            types: ["geocode"],
+            componentRestrictions: { country: "in" },
+          });
+          autocomplete.bindTo("bounds", map);
+          autocompleteRef.current = autocomplete;
+
+          autocompleteListener = autocomplete.addListener("place_changed", () => {
+            const place = autocomplete.getPlace();
+            const location = place.geometry?.location;
+            if (!location) return;
+
+            const pos = {
+              lat: typeof location.lat === "function" ? location.lat() : location.lat,
+              lng: typeof location.lng === "function" ? location.lng() : location.lng,
+            };
+            syncSelection(pos, place.formatted_address || place.name || "");
+          });
         }
 
         map.addListener("click", (e: google.maps.MapMouseEvent) => {
           if (!e.latLng) return;
           const pos = { lat: e.latLng.lat(), lng: e.latLng.lng() };
-          marker.position = pos;
-          map.setCenter(pos);
-          map.setZoom(17);
-          onChangeRef.current(mapsUrl(pos.lat, pos.lng));
+          void reverseGeocode(pos.lat, pos.lng)
+            .then((address) => syncSelection(pos, address))
+            .catch(() => syncSelection(pos));
         });
+
+        if (valueRef.current) {
+          void reverseGeocode(coords.lat, coords.lng)
+            .then((address) => {
+              if (mounted) setSearchText(address);
+            })
+            .catch(() => {
+              if (mounted) setSearchText(valueRef.current);
+            });
+        }
 
         setReady(true);
       })
@@ -90,33 +162,68 @@ export function LocationPicker({ value, onChange, hasError = false }: LocationPi
 
     return () => {
       mounted = false;
+      autocompleteListener?.remove();
+      autocompleteRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    const coords = parseCoords(valueRef.current);
+    const coords = parseCoords(value);
     if (!coords || !mapInstanceRef.current || !markerInstanceRef.current) return;
+
     markerInstanceRef.current.position = coords;
     mapInstanceRef.current.setCenter(coords);
-  }, []);
+    mapInstanceRef.current.setZoom(17);
+
+    void reverseGeocode(coords.lat, coords.lng)
+      .then((address) => setSearchText(address))
+      .catch(() => setSearchText(""));
+  }, [value]);
 
   const locateMe = () => {
     if (!navigator.geolocation) return;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+      async ({ coords }) => {
         const pos = { lat: coords.latitude, lng: coords.longitude };
-        if (mapInstanceRef.current) {
-          mapInstanceRef.current.setCenter(pos);
-          mapInstanceRef.current.setZoom(17);
+        try {
+          const address = await reverseGeocode(pos.lat, pos.lng);
+          syncSelection(pos, address);
+        } catch {
+          syncSelection(pos);
         }
-        if (markerInstanceRef.current) markerInstanceRef.current.position = pos;
-        onChangeRef.current(mapsUrl(pos.lat, pos.lng));
         setLocating(false);
       },
       () => setLocating(false),
       { timeout: 8000 }
     );
+  };
+
+  const resolveTypedValue = async () => {
+    const trimmed = searchText.trim();
+    if (!trimmed) return;
+
+    if (trimmed.includes("google.com/maps") || trimmed.includes("maps.app.goo.gl")) {
+      const coords = parseCoords(trimmed);
+      if (coords) {
+        try {
+          const address = await reverseGeocode(coords.lat, coords.lng);
+          syncSelection(coords, address);
+        } catch {
+          syncSelection(coords);
+        }
+      }
+      return;
+    }
+
+    try {
+      const result = await geocodeAddress(trimmed);
+      if (result) {
+        syncSelection(result.pos, result.address);
+      }
+    } catch {
+      // Leave typed text in place if geocoding fails; the user can still edit it.
+    }
   };
 
   return (
@@ -129,9 +236,19 @@ export function LocationPicker({ value, onChange, hasError = false }: LocationPi
             }`}
           />
           <Input
-            value={value}
-            onChange={(e) => onChangeRef.current(e.target.value)}
-            placeholder="Paste Google Maps link or click the map"
+            ref={inputRef}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            onBlur={() => {
+              void resolveTypedValue();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void resolveTypedValue();
+              }
+            }}
+            placeholder="Search or type an address"
             aria-invalid={hasError}
             className={`h-11 rounded-2xl bg-white pl-10 text-sm ${
               hasError ? "border-red-200 ring-1 ring-red-100" : "border-slate-200"
@@ -167,7 +284,7 @@ export function LocationPicker({ value, onChange, hasError = false }: LocationPi
 
       <p className="flex items-center gap-1.5 text-xs text-slate-500">
         <MapPin className="h-3.5 w-3.5" />
-        Click the map to set a pin or paste a Google Maps link.
+        Click the map to set a pin or search for an address.
       </p>
 
       {value && (

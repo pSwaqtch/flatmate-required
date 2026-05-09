@@ -39,6 +39,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioCapsules } from "@/components/radio-capsules";
 import { LocationPicker } from "@/components/location-picker";
 import { CreateFlowShell } from "@/components/create-flow-shell";
+import { FloatingErrorBanner } from "@/components/floating-error-banner";
 import { POST_ACCENT } from "@/lib/accent";
 import { LISTING_SIZE_OPTIONS } from "@/constants";
 
@@ -322,6 +323,8 @@ export default function EditListingPage() {
 
   return (
     <ProtectedRoute>
+      {submitError ? <FloatingErrorBanner message={submitError} /> : null}
+
       <CreateFlowShell eyebrow="Edit listing" title="Update listing details" backHref={`/listings/${listingId}`} backLabel="Back">
         <form onSubmit={handleSubmit} className="space-y-8">
             <section className="space-y-4 border-b border-slate-200 pb-7">
@@ -628,13 +631,6 @@ export default function EditListingPage() {
                 )}
               </Button>
             </div>
-
-            {submitError ? (
-              <div className="flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>{submitError}</p>
-              </div>
-            ) : null}
         </form>
       </CreateFlowShell>
     </ProtectedRoute>

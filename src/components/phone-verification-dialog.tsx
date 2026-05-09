@@ -149,7 +149,7 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">+91</span>
                 <Input
                   type="tel"
-                  placeholder="94298 56124"
+                  placeholder="00000 00000"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   required
