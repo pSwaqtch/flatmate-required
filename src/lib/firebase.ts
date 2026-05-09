@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, initializeRecaptchaConfig } from "firebase/auth";
 import { getAnalytics, isSupported } from "firebase/analytics";
 
 const firebaseConfig = {
@@ -20,9 +20,14 @@ const auth = getAuth(app);
 
 if (process.env.NODE_ENV === "development") {
   auth.settings.appVerificationDisabledForTesting = true;
+} else if (typeof window !== "undefined") {
+  // Pre-warm reCAPTCHA config at startup so it's resolved before the user
+  // triggers phone auth. Without this, Firebase fetches it lazily on first
+  // verifyPhoneNumber call — if that fetch is slow or blocked (e.g. uBlock
+  // intercepting googleapis.com), the OTP flow times out before the v2
+  // fallback kicks in.
+  initializeRecaptchaConfig(auth).catch(() => {});
 }
-
-
 
 // Initialize Analytics conditionally (only in browser)
 let analytics;

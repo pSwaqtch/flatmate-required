@@ -46,7 +46,7 @@ function getFirebaseErrorMessage(error: unknown, fallback: string) {
   if (code === "auth/quota-exceeded") return "OTP sending is temporarily limited. Try again later.";
   if (code === "auth/too-many-requests") return "Too many attempts. Please wait and try again.";
   if (code === "auth/captcha-check-failed") {
-    return "Firebase reCAPTCHA failed. On localhost, use a Firebase test phone number for phone auth.";
+    return "reCAPTCHA verification failed. Try refreshing the page, or disable any ad blockers and try again.";
   }
   if (code === "auth/code-expired") return "The code expired. Request a new OTP.";
   if (code === "auth/invalid-verification-code") return "The OTP is invalid. Try again.";
