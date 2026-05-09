@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 
 import { AuthProvider } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
+import { Analytics } from "@/components/analytics";
 import { Toaster } from "sonner";
 
 export default function RootLayout({
@@ -32,6 +33,7 @@ export default function RootLayout({
           <AppShell>{children}</AppShell>
         </AuthProvider>
         <Toaster position="bottom-right" richColors />
+        <Analytics />
       </body>
     </html>
   );

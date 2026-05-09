@@ -17,10 +17,10 @@ See [`.env.example`](./.env.example).
 1. Run the service on the VM with Node 20:
    `npm start`
 2. Put Caddy in front of it:
-   - proxy `media.yourdomain.com` to `127.0.0.1:4100`
+   - proxy `media.flatmate-required.com` to `127.0.0.1:4100`
 3. Point the app to it with:
-   - `MEDIA_UPLOAD_URL=https://media.yourdomain.com/api/upload`
-   - `NEXT_PUBLIC_MEDIA_BASE_URL=https://media.yourdomain.com`
+   - `MEDIA_UPLOAD_URL=https://media.flatmate-required.com/api/upload`
+   - `NEXT_PUBLIC_MEDIA_BASE_URL=https://media.flatmate-required.com`
 
 ## Storage
 

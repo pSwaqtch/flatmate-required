@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "media.krupalvirani.com",
+        hostname: "media.flatmate-required.com",
       },
       {
         protocol: "https",

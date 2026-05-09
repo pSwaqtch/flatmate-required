@@ -86,7 +86,7 @@ sudo systemctl enable --now flatemate-media
 Add a second block to `/etc/caddy/Caddyfile`:
 
 ```caddy
-media.yourdomain.com {
+media.flatmate-required.com {
     # Allow Vercel API → media server uploads. Auth is enforced by X-Upload-Token.
     handle /api/upload {
         reverse_proxy 127.0.0.1:4100
@@ -105,13 +105,13 @@ media.yourdomain.com {
 Set `MEDIA_UPLOAD_URL` on Vercel to the HTTPS URL (not the raw VM IP):
 
 ```bash
-MEDIA_UPLOAD_URL=https://media.yourdomain.com/api/upload
+MEDIA_UPLOAD_URL=https://media.flatmate-required.com/api/upload
 ```
 
 Test the endpoint responds (401 = reachable, token auth working):
 
 ```bash
-curl -i https://media.yourdomain.com/api/upload -X POST
+curl -i https://media.flatmate-required.com/api/upload -X POST
 # Expected: HTTP 401 Unauthorized
 ```
 
@@ -133,8 +133,8 @@ DATABASE_CA_CERT=<postgres-ca-pem-with-newlines-escaped>
 JWT_SECRET=<64-char random hex>        # openssl rand -hex 32
 
 # Media — upload goes direct to VM; public reads go through Caddy/HTTPS
-NEXT_PUBLIC_MEDIA_BASE_URL=https://media.yourdomain.com
-MEDIA_UPLOAD_URL=http://<oracle-vm-ip>:4100/api/upload
+NEXT_PUBLIC_MEDIA_BASE_URL=https://media.flatmate-required.com
+MEDIA_UPLOAD_URL=https://media.flatmate-required.com/api/upload
 MEDIA_UPLOAD_TOKEN=<same token as media-server .env>
 
 # Firebase
@@ -148,6 +148,11 @@ NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
 
 # Google Maps
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
+
+# Free self-hosted analytics on Oracle VM
+# Use either NEXT_PUBLIC_UMAMI_URL or NEXT_PUBLIC_UMAMI_SCRIPT_URL.
+NEXT_PUBLIC_UMAMI_URL=https://analytics.flatmate-required.com
+NEXT_PUBLIC_UMAMI_WEBSITE_ID=86be073d-0780-41f5-b281-ef41ef5f20b6
 
 # Destructive/dev-only routes remain disabled unless explicitly enabled.
 ALLOW_SEED_ROUTE=false
@@ -167,8 +172,9 @@ ALLOW_PHONE_LOGIN_RESOLVE=false
 
 | Hostname | Record | Value |
 |----------|--------|-------|
-| `yourdomain.com` | CNAME / A | Vercel (per their dashboard) |
-| `media.yourdomain.com` | A | Oracle VM public IP |
+| `flatmate-required.com` | CNAME / A | Vercel (per their dashboard) |
+| `media.flatmate-required.com` | A | Oracle VM public IP |
+| `analytics.flatmate-required.com` | A | Oracle VM public IP |
 
 ---
 
@@ -196,7 +202,7 @@ ALLOW_PHONE_LOGIN_RESOLVE=false
 - [ ] Postgres `pg_hba.conf` restricts to known IPs; `sslmode=require` in `DATABASE_URL`
 - [ ] Media server confirmed on localhost only: `ss -tlnp | grep 4100` shows `127.0.0.1`
 - [ ] `/var/www/uploads` on a persistent block volume, not ephemeral disk
-- [ ] Caddy blocks public upload endpoint: `curl https://media.yourdomain.com/api/upload` → 404
+- [ ] Caddy blocks public upload endpoint: `curl https://media.flatmate-required.com/api/upload` → 404
 - [ ] `systemctl status flatemate-media` → active (running)
 - [ ] First test upload works end-to-end after deploy
 
@@ -274,8 +280,8 @@ Secrets are stored only in `/opt/flatemate/media-server/.env` (on the VM) and in
 
 ### What still needs doing
 
-1. ~~**Domain** — replace `media.yourdomain.com` in `/etc/caddy/Caddyfile`~~ ✅ set to `media.krupalvirani.com`
-2. **DNS** — add an A record: `media.krupalvirani.com` → `140.238.224.189`
+1. ~~**Domain** — set `/etc/caddy/Caddyfile` to `media.flatmate-required.com`~~ ✅ done
+2. ~~**DNS** — add A records for `media.flatmate-required.com` and `analytics.flatmate-required.com` → `140.238.224.189`~~ ✅ added
 3. **Oracle Security List** — confirm only 22, 80, 443 are open inbound in the cloud console.
-4. **Vercel env vars** — set `DATABASE_URL`, `MEDIA_UPLOAD_URL`, `MEDIA_UPLOAD_TOKEN`, `NEXT_PUBLIC_MEDIA_BASE_URL`, `JWT_SECRET`, and all Firebase/Maps keys (see §5).
+4. **Vercel env vars** — set `DATABASE_URL`, `MEDIA_UPLOAD_URL`, `MEDIA_UPLOAD_TOKEN`, `NEXT_PUBLIC_MEDIA_BASE_URL`, `JWT_SECRET`, all Firebase/Maps keys, and the Umami analytics keys (see §5).
 5. **Persistent storage** — confirm `/var/www/uploads` is on a block volume, not the boot disk.
