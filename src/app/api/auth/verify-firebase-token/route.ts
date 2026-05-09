@@ -54,10 +54,11 @@ export async function POST(req: NextRequest) {
       }
     } catch (dbError: unknown) {
       console.error("Database upsert failed:", dbError instanceof Error ? dbError.message : dbError);
+      return NextResponse.json({ error: "Could not create your session. Please try again." }, { status: 500 });
     }
 
     // Create session cookie using jose
-    const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
+    const expiresIn = 60 * 60 * 24 * 5; // 5 days in seconds
     const sessionCookie = await new SignJWT({ uid: decodedToken.uid })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("5d")

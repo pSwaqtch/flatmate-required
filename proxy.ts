@@ -1,5 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jwtVerify } from "jose";
 import { SecurityService } from "@/services/security.service";
+
+const PROTECTED_ROUTES = [
+  "/account",
+  "/admin",
+  "/saved",
+  "/dashboard",
+  "/post",
+  "/listings/new",
+];
+
+const PROTECTED_PATTERNS = [
+  /^\/listings\/[^/]+\/edit(\/|$)/,
+];
+
+const AUTH_ROUTES = ["/auth", "/login", "/signup"];
+
+async function getSessionUid(request: NextRequest): Promise<string | null> {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) return null;
+
+  const sessionCookie = request.cookies.get("session")?.value;
+  if (!sessionCookie) return null;
+
+  try {
+    const { payload } = await jwtVerify(
+      sessionCookie,
+      new TextEncoder().encode(secret)
+    );
+    return payload.uid && typeof payload.uid === "string" ? payload.uid : null;
+  } catch {
+    return null;
+  }
+}
+
+function isProtectedRoute(pathname: string): boolean {
+  return (
+    PROTECTED_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/")) ||
+    PROTECTED_PATTERNS.some((pattern) => pattern.test(pathname))
+  );
+}
+
+function isAuthRoute(pathname: string): boolean {
+  return AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"));
+}
 
 type LimitRule = {
   key: string;
@@ -65,8 +110,22 @@ function limitedResponse(message = "Too many requests. Please slow down.") {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const rule = getLimitRule(pathname, request.method);
 
+  // Auth guard: optimistic JWT check only (no DB calls per Next.js recommendation)
+  const uid = await getSessionUid(request);
+  if (isProtectedRoute(pathname) && !uid) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth";
+    return NextResponse.redirect(url);
+  }
+  if (isAuthRoute(pathname) && uid) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/browse";
+    return NextResponse.redirect(url);
+  }
+
+  // Rate limiting
+  const rule = getLimitRule(pathname, request.method);
   if (rule) {
     const ip = getClientIp(request);
     const key = `ip:${ip}:${rule.key}`;

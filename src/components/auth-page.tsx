@@ -206,26 +206,12 @@ export function AuthPage() {
       }
 
       setResolvedEmail(normalizedEmail);
-
-      if (payload?.exists) {
-        setStep("signin");
-        setPassword("");
-        setConfirmPassword("");
-        setShowPassword(false);
-        setShowConfirmPassword(false);
-        setFullName("");
-        return;
-      }
-
-      if (!payload?.exists) {
-        setStep("signup");
-        setPassword("");
-        setConfirmPassword("");
-        setShowPassword(false);
-        setShowConfirmPassword(false);
-        setFullName("");
-        return;
-      }
+      setPassword("");
+      setConfirmPassword("");
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+      setFullName("");
+      setStep(payload?.exists ? "signin" : "signup");
     } catch (error) {
       const err = error as AuthError;
       setError(getAuthErrorMessage(err));
@@ -447,17 +433,15 @@ export function AuthPage() {
                       className="h-12 rounded-2xl border-slate-200 bg-white px-4 pr-12"
                       placeholder={isSignup ? "Create a strong password" : "Minimum 6 characters"}
                     />
-                    {!isSignup ? (
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((current) => !current)}
-                        disabled={loading}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((current) => !current)}
+                      disabled={loading}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
                 {isSignup ? (
@@ -480,7 +464,7 @@ export function AuthPage() {
                         aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                         className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {showConfirmPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
                     <p className="text-xs text-slate-500">Password must include at least 8 characters, one uppercase letter, one lowercase letter, one number, and one symbol.</p>

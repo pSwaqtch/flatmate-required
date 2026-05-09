@@ -30,8 +30,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const logout = async () => {
-    await auth.signOut();
     await fetch("/api/auth/logout", { method: "POST" });
+    await auth.signOut();
   };
 
   return (

@@ -116,7 +116,7 @@ export const UserService = {
       INSERT INTO users (firebase_uid, email, full_name, avatar_url, phone, phone_verified, gender, year_of_study, branch, bio)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       ON CONFLICT (email) DO UPDATE SET
-        firebase_uid = COALESCE(users.firebase_uid, EXCLUDED.firebase_uid),
+        firebase_uid = EXCLUDED.firebase_uid,
         full_name = COALESCE(EXCLUDED.full_name, users.full_name),
         avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
         phone = COALESCE(EXCLUDED.phone, users.phone),
