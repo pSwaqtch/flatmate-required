@@ -29,13 +29,39 @@ interface PhoneVerificationDialogProps {
   trigger?: React.ReactElement;
 }
 
+function stripCountryCode(value: string) {
+  const trimmed = value.trim().replace(/\s+/g, "");
+  if (trimmed.startsWith("+91")) return trimmed.slice(3).replace(/^0+/, "");
+  if (trimmed.startsWith("+")) return trimmed.replace(/^\+\d{1,3}/, "").replace(/^0+/, "");
+  return trimmed.replace(/^0+/, "");
+}
+
+function getFirebaseErrorMessage(error: unknown, fallback: string) {
+  const code = (error as { code?: string } | null)?.code;
+  if (!code) {
+    return error instanceof Error && error.message ? error.message : fallback;
+  }
+
+  if (code === "auth/invalid-phone-number") return "Please enter a valid phone number.";
+  if (code === "auth/quota-exceeded") return "OTP sending is temporarily limited. Try again later.";
+  if (code === "auth/too-many-requests") return "Too many attempts. Please wait and try again.";
+  if (code === "auth/captcha-check-failed") {
+    return "Firebase reCAPTCHA failed. On localhost, use a Firebase test phone number for phone auth.";
+  }
+  if (code === "auth/code-expired") return "The code expired. Request a new OTP.";
+  if (code === "auth/invalid-verification-code") return "The OTP is invalid. Try again.";
+  if (code === "auth/credential-already-in-use") return "This phone number is already linked to another account.";
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", trigger }: PhoneVerificationDialogProps) {
   const { user } = useAuth();
-  const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
+  const [phoneNumber, setPhoneNumber] = useState(stripCountryCode(initialPhoneNumber));
   const [otp, setOtp] = useState("");
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [verificationId, setVerificationId] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   
@@ -55,11 +81,15 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
     }
   };
 
-  const initRecaptcha = () => {
+  const initRecaptcha = async () => {
     if (!recaptchaVerifier.current && recaptchaWrapperRef.current) {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaWrapperRef.current, {
         size: "invisible",
       });
+    }
+
+    if (recaptchaVerifier.current) {
+      await recaptchaVerifier.current.render();
     }
   };
 
@@ -72,15 +102,21 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
         setError("Sign in again before verifying your phone.");
         return;
       }
-      initRecaptcha();
+      if (!phoneNumber.trim()) {
+        setError("Enter your phone number first.");
+        return;
+      }
+      await initRecaptcha();
       const formattedPhone = formatPhoneNumber(phoneNumber);
       const phoneProvider = new PhoneAuthProvider(auth);
       const nextVerificationId = await phoneProvider.verifyPhoneNumber(formattedPhone, recaptchaVerifier.current!);
       setPhoneNumber(formattedPhone);
       setVerificationId(nextVerificationId);
+      setNotice(`OTP sent to ${formattedPhone}.`);
       setShowOtpInput(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send verification code.");
+      setError(getFirebaseErrorMessage(err, "Could not send verification code."));
+      setNotice("");
       resetRecaptcha();
     } finally {
       setLoading(false);
@@ -110,20 +146,29 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
       setShowOtpInput(false);
       setOtp("");
       setVerificationId("");
+      setNotice("");
     } catch (err) {
-      const code = (err as { code?: string }).code;
-      if (code === "auth/credential-already-in-use") {
-        setError("This phone number is already linked to another account.");
-      } else {
-        setError("Invalid OTP. Please try again.");
-      }
+      setError(getFirebaseErrorMessage(err, "Invalid OTP. Please try again."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        if (open) {
+          setPhoneNumber(stripCountryCode(initialPhoneNumber));
+          setOtp("");
+          setError("");
+          setNotice("");
+          setShowOtpInput(false);
+          setVerificationId("");
+        }
+      }}
+    >
       <DialogTrigger 
         render={
           trigger || (
@@ -158,6 +203,12 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
         </div>
 
         <div className="space-y-5 px-6 py-6 sm:px-7">
+          {notice ? (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+              {notice}
+            </div>
+          ) : null}
+
           {!showOtpInput ? (
             <form onSubmit={handleSendOtp} className="space-y-5">
               <div className="space-y-2">
@@ -169,7 +220,6 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
                     placeholder="00000 00000"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    required
                     className="h-12 rounded-2xl border-slate-200 bg-white pl-12 text-sm"
                   />
                 </div>
@@ -185,7 +235,7 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
             </form>
           ) : (
             <div className="space-y-5">
-              <div className="space-y-2">
+            <div className="space-y-2">
                 <Label className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Verification code</Label>
                 <div className="flex justify-center rounded-[1.5rem] border border-slate-200 bg-slate-50 px-4 py-5">
                   <InputOTP
