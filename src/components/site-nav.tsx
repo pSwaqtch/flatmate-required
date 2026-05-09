@@ -35,9 +35,6 @@ export function SiteNav() {
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 text-[11px] font-semibold tracking-[0.24em] text-white">
-              FM
-            </span>
             <div className="leading-tight">
               <p className="text-base font-semibold tracking-tight text-slate-950 sm:text-lg">FlatMate Required</p>
             </div>
