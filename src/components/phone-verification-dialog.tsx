@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { 
+import {
   linkWithCredential,
   PhoneAuthProvider,
   RecaptchaVerifier,
   updatePhoneNumber,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { formatFirebasePhoneAuthError } from "@/lib/firebase-phone-auth";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,24 +35,6 @@ function stripCountryCode(value: string) {
   if (trimmed.startsWith("+91")) return trimmed.slice(3).replace(/^0+/, "");
   if (trimmed.startsWith("+")) return trimmed.replace(/^\+\d{1,3}/, "").replace(/^0+/, "");
   return trimmed.replace(/^0+/, "");
-}
-
-function getFirebaseErrorMessage(error: unknown, fallback: string) {
-  const code = (error as { code?: string } | null)?.code;
-  if (!code) {
-    return error instanceof Error && error.message ? error.message : fallback;
-  }
-
-  if (code === "auth/invalid-phone-number") return "Please enter a valid phone number.";
-  if (code === "auth/quota-exceeded") return "OTP sending is temporarily limited. Try again later.";
-  if (code === "auth/too-many-requests") return "Too many attempts. Please wait and try again.";
-  if (code === "auth/captcha-check-failed") {
-    return "reCAPTCHA verification failed. Try refreshing the page, or disable any ad blockers and try again.";
-  }
-  if (code === "auth/code-expired") return "The code expired. Request a new OTP.";
-  if (code === "auth/invalid-verification-code") return "The OTP is invalid. Try again.";
-  if (code === "auth/credential-already-in-use") return "This phone number is already linked to another account.";
-  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", trigger }: PhoneVerificationDialogProps) {
@@ -93,6 +76,8 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
     }
   };
 
+  const getCurrentHost = () => (typeof window !== "undefined" ? window.location.host : "");
+
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -115,7 +100,8 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
       setNotice(`OTP sent to ${formattedPhone}.`);
       setShowOtpInput(true);
     } catch (err) {
-      setError(getFirebaseErrorMessage(err, "Could not send verification code."));
+      const formattedError = formatFirebasePhoneAuthError(err, getCurrentHost());
+      setError(formattedError || "Could not send verification code.");
       setNotice("");
       resetRecaptcha();
     } finally {
@@ -148,7 +134,7 @@ export function PhoneVerificationDialog({ onSuccess, initialPhoneNumber = "", tr
       setVerificationId("");
       setNotice("");
     } catch (err) {
-      setError(getFirebaseErrorMessage(err, "Invalid OTP. Please try again."));
+      setError(formatFirebasePhoneAuthError(err, getCurrentHost()) || "Invalid OTP. Please try again.");
     } finally {
       setLoading(false);
     }

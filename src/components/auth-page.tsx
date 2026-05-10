@@ -17,6 +17,7 @@ import {
 } from "firebase/auth";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { formatFirebasePhoneAuthError } from "@/lib/firebase-phone-auth";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,6 +113,8 @@ export function AuthPage() {
     recaptchaVerifier.current = new RecaptchaVerifier(auth, container, { size: "invisible" });
   };
 
+  const getCurrentHost = () => (typeof window !== "undefined" ? window.location.host : "");
+
   const syncWithBackend = async (idToken: string, profileData?: unknown) => {
     const res = await fetch("/api/auth/verify-firebase-token", {
       method: "POST",
@@ -162,7 +165,7 @@ export function AuthPage() {
     if (err.code === "auth/weak-password") return formatPasswordRequirementError(password) || "Password does not meet the required strength.";
     if (err.code === "auth/too-many-requests") return "Too many attempts. Wait a bit and try again.";
     if (err.code === "auth/operation-not-allowed") return "Email/password login is not enabled in Firebase yet.";
-    if (err.code === "auth/captcha-check-failed") return "reCAPTCHA verification failed. Try refreshing the page, or disable any ad blockers and try again.";
+    if (err.code === "auth/captcha-check-failed") return formatFirebasePhoneAuthError(err, getCurrentHost());
     if (IS_DEVELOPMENT && err.message) return err.message;
     return "Authentication failed. Please try again.";
   };
