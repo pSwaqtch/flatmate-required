@@ -121,7 +121,9 @@ export function AccountSupportActions({
       if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
         setReauthError("Incorrect password. Please try again.");
       } else if (code === "auth/popup-closed-by-user") {
-        setReauthError("");
+        setReauthError("Popup was closed. Press the button again to retry.");
+      } else if (code === "auth/popup-blocked") {
+        setReauthError("Your browser blocked the popup. Allow popups for this site and try again.");
       } else if (code === "auth/too-many-requests") {
         setReauthError("Too many attempts. Please wait and try again.");
       } else {
