@@ -109,18 +109,20 @@ export const UserService = {
     return deleteUserWithAudit("id", id, audit);
   },
 
-  async createOrUpdate(profileData: Partial<UserProfile> & { firebase_uid: string, email: string }): Promise<UserProfile> {
-    const { firebase_uid, email, full_name, avatar_url, phone, phone_verified, gender, year_of_study, branch, bio } = profileData;
-    
+  async createOrUpdate(profileData: Partial<UserProfile> & { firebase_uid: string, email: string, email_verified_flag?: boolean }): Promise<UserProfile> {
+    const { firebase_uid, email, full_name, avatar_url, phone, phone_verified, email_verified_flag, gender, year_of_study, branch, bio } = profileData;
+    const emailVerifiedAt = email_verified_flag ? new Date().toISOString() : null;
+
     const { rows } = await db.query(`
-      INSERT INTO users (firebase_uid, email, full_name, avatar_url, phone, phone_verified, gender, year_of_study, branch, bio)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      INSERT INTO users (firebase_uid, email, full_name, avatar_url, phone, phone_verified, email_verified, gender, year_of_study, branch, bio)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       ON CONFLICT (email) DO UPDATE SET
         firebase_uid = EXCLUDED.firebase_uid,
         full_name = COALESCE(EXCLUDED.full_name, users.full_name),
         avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
         phone = COALESCE(EXCLUDED.phone, users.phone),
         phone_verified = COALESCE(EXCLUDED.phone_verified, users.phone_verified),
+        email_verified = COALESCE(users.email_verified, EXCLUDED.email_verified),
         gender = COALESCE(EXCLUDED.gender, users.gender),
         year_of_study = COALESCE(EXCLUDED.year_of_study, users.year_of_study),
         branch = COALESCE(EXCLUDED.branch, users.branch),
@@ -128,9 +130,9 @@ export const UserService = {
         updated_at = now()
       RETURNING *
     `, [
-      firebase_uid, email, full_name || null, avatar_url || null, 
-      phone || null, phone_verified || false, gender || null, 
-      year_of_study || null, branch || null, bio || null
+      firebase_uid, email, full_name || null, avatar_url || null,
+      phone || null, phone_verified || false, emailVerifiedAt,
+      gender || null, year_of_study || null, branch || null, bio || null
     ]);
     
     return rows[0];

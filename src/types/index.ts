@@ -6,6 +6,7 @@ export interface UserProfile {
   avatar_url?: string;
   phone?: string;
   phone_verified: boolean;
+  email_verified?: string | null;
   gender?: "male" | "female" | "other";
   year_of_study?: number;
   branch?: string;

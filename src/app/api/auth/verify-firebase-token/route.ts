@@ -34,6 +34,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Require email verification for email/password sign-ins
+    if (decodedToken.firebase?.sign_in_provider === "password" && !decodedToken.email_verified) {
+      return NextResponse.json(
+        { error: "Please verify your email before signing in." },
+        { status: 403 }
+      );
+    }
+
     // Upsert user in Postgres database
     try {
       const userPayload = {
@@ -43,6 +51,7 @@ export async function POST(req: NextRequest) {
         avatar_url: profileData?.avatarUrl || decodedToken.picture || undefined,
         phone: phoneNumber || undefined,
         phone_verified: isPhoneAuth,
+        email_verified_flag: !!decodedToken.email_verified,
         gender: profileData?.gender || undefined,
         year_of_study: profileData?.year ? parseInt(profileData.year) : undefined,
         branch: profileData?.branch || undefined

@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  applyActionCode,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   RecaptchaVerifier,
@@ -65,6 +66,7 @@ const formatPasswordRequirementError = (value: string) => {
 
 export function AuthPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState<AuthStep>("lookup");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -81,6 +83,22 @@ export function AuthPage() {
   const [mfaVerificationId, setMfaVerificationId] = useState("");
   const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
+
+  const verifyMode = searchParams.get("mode");
+  const verifyOobCode = searchParams.get("oobCode");
+
+  useEffect(() => {
+    if (verifyMode !== "verifyEmail" || !verifyOobCode) return;
+    applyActionCode(auth, verifyOobCode)
+      .then(() => {
+        setNotice("Email verified! You can now sign in.");
+        router.replace("/auth");
+      })
+      .catch(() => {
+        setError("Verification link is invalid or has expired. Please sign in to receive a new one.");
+        router.replace("/auth");
+      });
+  }, [verifyMode, verifyOobCode, router]);
 
   const isSignup = step === "signup";
   const isLookup = step === "lookup";
@@ -123,7 +141,11 @@ export function AuthPage() {
     });
     const payload = (await res.json().catch(() => null)) as AuthSyncResponse | null;
     if (!res.ok) {
-      throw new Error(payload?.error || "Could not create your session. Please try again.");
+      const msg = payload?.error || "Could not create your session. Please try again.";
+      if (msg.includes("verify your email")) {
+        await auth.signOut();
+      }
+      throw new Error(msg);
     }
 
     return payload;
