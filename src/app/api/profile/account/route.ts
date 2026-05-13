@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { firebaseAdminAuth } from "@/lib/firebase-admin";
+import { cacheDel } from "@/lib/redis";
 import { UserService } from "@/services/user.service";
 
 export async function DELETE(req: NextRequest) {
@@ -13,6 +14,16 @@ export async function DELETE(req: NextRequest) {
     }
 
     const decodedToken = await firebaseAdminAuth.verifyIdToken(idToken);
+    const existingUser = await UserService.getByFirebaseUid(decodedToken.uid);
+    if (!existingUser) {
+      return NextResponse.json({ error: "Account not found" }, { status: 404 });
+    }
+
+    const deletedUser = await UserService.deleteByFirebaseUid(decodedToken.uid, {
+      deletion_type: "self_service",
+      deleted_by_user_id: existingUser.id,
+      deleted_by_firebase_uid: decodedToken.uid,
+    });
 
     await firebaseAdminAuth.deleteUser(decodedToken.uid).catch((error: unknown) => {
       const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
@@ -21,14 +32,11 @@ export async function DELETE(req: NextRequest) {
       }
     });
 
-    const deletedUser = await UserService.deleteByFirebaseUid(decodedToken.uid, {
-      deletion_type: "self_service",
-      deleted_by_firebase_uid: decodedToken.uid,
-    });
-
     if (!deletedUser) {
       return NextResponse.json({ error: "Account not found" }, { status: 404 });
     }
+
+    await cacheDel("listings:all", "listings:map-pins", "flatmates:all");
 
     const cookieStore = await cookies();
     cookieStore.delete("session");
