@@ -1,4 +1,28 @@
-# Deployment Guide — Split Architecture
+# Deployment Guide
+
+## Current setup (since 2026-12-04): everything on the Oracle VM
+
+The app no longer runs on Vercel. `www.flatmate-required.com` is served by the `pswaqtch-cloud` VM:
+
+```
+Caddy (TLS) → flatmate-web container 127.0.0.1:3100 (Next.js standalone, this repo's Dockerfile)
+                ├─ Postgres 127.0.0.1:5432 (role flatmate_web, localhost only; not reachable from the internet)
+                ├─ Redis 127.0.0.1:6379
+                └─ media server 127.0.0.1:4100 (media.flatmate-required.com)
+```
+
+- Deploy from the Mac: `./scripts/deploy-oracle.sh` (needs `ssh pswaqtch-cloud` over Tailscale). It ships the tracked files of this
+  checkout, including uncommitted edits, builds the image on the server and waits for `/api/health`. Pushing to GitHub does **not** deploy.
+- Server files: `/srv/apps/flatmate-web/docker-compose.yml` and `.env` (all env vars, root only). `NEXT_PUBLIC_*` values are build-time:
+  change them in that `.env`, then redeploy.
+- A new `NEXT_PUBLIC_*` variable must also be added as an `ARG`/`ENV` pair in the `Dockerfile` and as a build arg in the server's compose file.
+- Server runbook (Caddy, firewall, DNS, rollback to Vercel): `oracle/pSwaqtch-cloud/README.md`, section "FlatMate Required".
+
+The rest of this file is the older split setup (app on Vercel, Postgres and media on the VM), kept for reference.
+
+---
+
+# Old: Split Architecture
 
 ```
 Vercel                          Oracle VM
